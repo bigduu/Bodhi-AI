@@ -1,11 +1,20 @@
 //! Browser executables and dependencies owned by the desktop application.
 use crate::bamboo_profile::is_link;
+use crate::component_download::open_local_file;
+use crate::frontend::{hash_bytes, valid_sha256};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 const COMPILED_RECEIPT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/browser-receipt.json"));
+pub(crate) const MAX_RECEIPT_BYTES: usize = 64 * 1024;
+
+enum ReceiptIdentity<'a> {
+    Compiled(&'a [u8]),
+    Published(&'a str),
+    Contents(&'a str),
+}
 
 pub(crate) fn host_hashes() -> Result<[String; 2], String> {
     let receipt: serde_json::Value =
@@ -71,7 +80,7 @@ fn inventory(root: &Path, dir: &Path, files: &mut BTreeMap<String, String>) -> R
 
 fn verify(
     root: &Path,
-    expected: &[u8],
+    expected: ReceiptIdentity<'_>,
     target: &str,
     browser_platform: &str,
 ) -> Result<[PathBuf; 3], String> {
@@ -80,40 +89,22 @@ fn verify(
         return Err("browser runtime is not an owned directory".into());
     }
     let root = root.canonicalize().map_err(|e| e.to_string())?;
-    let receipt = read_receipt(&root)?;
-    if receipt != expected {
-        return Err("browser runtime identity does not match this executable".into());
+    let receipt = read_receipt(&root.join("receipt.json"))?;
+    let files_sha256 = receipt_files_sha256(&receipt, target)?;
+    match expected {
+        ReceiptIdentity::Compiled(bytes) if receipt != bytes => {
+            return Err("browser runtime identity does not match this executable".into());
+        }
+        ReceiptIdentity::Published(sha256) => verify_receipt_digest(&receipt, sha256)?,
+        ReceiptIdentity::Contents(sha256) if files_sha256 != sha256 => {
+            return Err("Cached browser runtime has a different file inventory".into());
+        }
+        _ => {}
     }
-    let receipt: serde_json::Value = serde_json::from_slice(&receipt).map_err(|e| e.to_string())?;
-    if receipt["schemaVersion"] != 1 || receipt["target"] != target {
-        return Err("browser runtime target does not match this executable".into());
-    }
-    let mut files = BTreeMap::new();
-    inventory(&root, &root, &mut files)?;
-    let mut digest = Sha256::new();
-    for (name, hash) in files {
-        digest.update(format!("{name}\0{hash}\n").as_bytes());
-    }
-    if receipt["filesSha256"] != format!("{:x}", digest.finalize()) {
+    if files_sha256 != inventory_sha256(&root)? {
         return Err("browser runtime files do not match their receipt".into());
     }
-    let windows = target.contains("windows");
-    let paths = [
-        root.join(if windows {
-            "node/node.exe"
-        } else {
-            "node/node"
-        }),
-        root.join("host.cjs"),
-        root.join(format!(
-            "chromium/chrome-headless-shell-{browser_platform}/{}",
-            if windows {
-                "chrome-headless-shell.exe"
-            } else {
-                "chrome-headless-shell"
-            }
-        )),
-    ];
+    let paths = runtime_paths(&root, target, browser_platform);
     for (index, path) in paths.iter().enumerate() {
         let metadata =
             std::fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -133,45 +124,110 @@ fn verify(
     Ok(paths)
 }
 
-pub fn resolve(resources: &Path) -> Result<[PathBuf; 3], String> {
-    let (target, browser_platform) = platform()?;
-    verify(&resources.join("browser-runtime"), COMPILED_RECEIPT, target, browser_platform)
-        .map_err(|e| format!("Browser runtime is unavailable or damaged: {e}. Rebuild with npm run tauri:dev or npm run tauri:build."))
+fn inventory_sha256(root: &Path) -> Result<String, String> {
+    let mut files = BTreeMap::new();
+    inventory(root, root, &mut files)?;
+    let mut digest = Sha256::new();
+    for (name, hash) in files {
+        digest.update(format!("{name}\0{hash}\n").as_bytes());
+    }
+    Ok(format!("{:x}", digest.finalize()))
 }
 
-fn read_receipt(root: &Path) -> Result<Vec<u8>, String> {
-    let receipt = root.join("receipt.json");
-    let metadata = std::fs::symlink_metadata(&receipt).map_err(|error| error.to_string())?;
-    if !metadata.is_file() || is_link(&metadata) || metadata.len() > 64 * 1024 {
+fn runtime_paths(root: &Path, target: &str, browser_platform: &str) -> [PathBuf; 3] {
+    let windows = target.contains("windows");
+    [
+        root.join(if windows {
+            "node/node.exe"
+        } else {
+            "node/node"
+        }),
+        root.join("host.cjs"),
+        root.join(format!(
+            "chromium/chrome-headless-shell-{browser_platform}/{}",
+            if windows {
+                "chrome-headless-shell.exe"
+            } else {
+                "chrome-headless-shell"
+            }
+        )),
+    ]
+}
+
+pub fn resolve(resources: &Path) -> Result<[PathBuf; 3], String> {
+    let (target, browser_platform) = platform()?;
+    verify(
+        &resources.join("browser-runtime"),
+        ReceiptIdentity::Compiled(COMPILED_RECEIPT),
+        target,
+        browser_platform,
+    )
+    .map_err(|e| format!("Browser runtime is unavailable or damaged: {e}. Rebuild with npm run tauri:dev or npm run tauri:build."))
+}
+
+pub(crate) fn read_receipt(path: &Path) -> Result<Vec<u8>, String> {
+    let file = open_local_file(path).map_err(|error| error.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(MAX_RECEIPT_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|error| error.to_string())?;
+    if bytes.len() > MAX_RECEIPT_BYTES {
         return Err("Invalid browser runtime receipt".into());
     }
-    std::fs::read(receipt).map_err(|error| error.to_string())
+    Ok(bytes)
+}
+
+fn receipt_files_sha256(bytes: &[u8], target: &str) -> Result<String, String> {
+    let receipt: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    if receipt["schemaVersion"] != 1 || receipt["target"] != target {
+        return Err("browser runtime target does not match this executable".into());
+    }
+    receipt["filesSha256"]
+        .as_str()
+        .filter(|sha256| valid_sha256(sha256))
+        .map(str::to_owned)
+        .ok_or_else(|| "Invalid browser runtime file inventory digest".into())
+}
+
+fn verify_receipt_digest(bytes: &[u8], receipt_sha256: &str) -> Result<(), String> {
+    if hash_bytes(bytes) != receipt_sha256 {
+        return Err("Browser runtime receipt differs from the component catalog".into());
+    }
+    Ok(())
+}
+
+pub(crate) fn published_files_sha256(bytes: &[u8], receipt_sha256: &str) -> Result<String, String> {
+    verify_receipt_digest(bytes, receipt_sha256)?;
+    receipt_files_sha256(bytes, platform()?.0)
 }
 
 pub(crate) fn verify_published(root: &Path, receipt_sha256: &str) -> Result<[PathBuf; 3], String> {
-    let metadata = std::fs::symlink_metadata(root).map_err(|error| error.to_string())?;
-    if !metadata.is_dir() || is_link(&metadata) {
-        return Err("Published browser runtime is not an owned directory".into());
-    }
-    let receipt = read_receipt(root)?;
-    if crate::frontend::hash_bytes(&receipt) != receipt_sha256 {
-        return Err("Browser runtime receipt differs from the component catalog".into());
-    }
     let (target, browser_platform) = platform()?;
-    verify(root, &receipt, target, browser_platform)
+    verify(
+        root,
+        ReceiptIdentity::Published(receipt_sha256),
+        target,
+        browser_platform,
+    )
+}
+
+pub(crate) fn verify_contents(root: &Path, files_sha256: &str) -> Result<[PathBuf; 3], String> {
+    let (target, browser_platform) = platform()?;
+    verify(
+        root,
+        ReceiptIdentity::Contents(files_sha256),
+        target,
+        browser_platform,
+    )
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn fixture(root: &Path) -> Vec<u8> {
-        for name in [
-            "node/node",
-            "host.cjs",
-            "chromium/chrome-headless-shell-mac-arm64/chrome-headless-shell",
-        ] {
-            let path = root.join(name);
+    pub(crate) fn fixture(root: &Path) -> Vec<u8> {
+        let (target, browser_platform) = platform().unwrap();
+        for path in runtime_paths(root, target, browser_platform) {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(&path, "browser fixture").unwrap();
             #[cfg(unix)]
@@ -180,13 +236,12 @@ mod tests {
                 std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
             }
         }
-        let mut files = BTreeMap::new();
-        inventory(root, root, &mut files).unwrap();
-        let mut digest = Sha256::new();
-        for (name, hash) in files {
-            digest.update(format!("{name}\0{hash}\n").as_bytes());
-        }
-        let receipt = serde_json::to_vec(&serde_json::json!({"schemaVersion":1,"target":"aarch64-apple-darwin","filesSha256":format!("{:x}",digest.finalize())})).unwrap();
+        let receipt = serde_json::to_vec(&serde_json::json!({
+            "schemaVersion": 1,
+            "target": target,
+            "filesSha256": inventory_sha256(root).unwrap(),
+        }))
+        .unwrap();
         std::fs::write(root.join("receipt.json"), &receipt).unwrap();
         receipt
     }
@@ -195,21 +250,21 @@ mod tests {
     fn bundled_paths_remain_available_without_the_source_checkout() {
         let temp = tempfile::tempdir().unwrap();
         let receipt = fixture(temp.path());
-        let paths = verify(temp.path(), &receipt, "aarch64-apple-darwin", "mac-arm64").unwrap();
+        let expected = || ReceiptIdentity::Compiled(&receipt);
+        let (target, browser_platform) = platform().unwrap();
+        let paths = verify(temp.path(), expected(), target, browser_platform).unwrap();
         let root = temp.path().canonicalize().unwrap();
         assert!(paths
             .iter()
             .all(|p| p.is_absolute() && p.starts_with(&root)));
         assert!(
-            verify(temp.path(), &receipt, "x86_64-apple-darwin", "mac-x64")
+            verify(temp.path(), expected(), "other-target", browser_platform)
                 .unwrap_err()
                 .contains("target")
         );
         std::fs::write(temp.path().join("host.cjs"), "changed host").unwrap();
-        assert!(
-            verify(temp.path(), &receipt, "aarch64-apple-darwin", "mac-arm64")
-                .unwrap_err()
-                .contains("files")
-        );
+        assert!(verify(temp.path(), expected(), target, browser_platform)
+            .unwrap_err()
+            .contains("files"));
     }
 }

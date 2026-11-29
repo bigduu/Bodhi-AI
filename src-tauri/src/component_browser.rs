@@ -1,17 +1,21 @@
 //! Install a target-specific browser runtime from a published Bamboo release.
-use crate::bamboo_profile::{publish_directory, Profile};
+use crate::bamboo_profile::{persist, publish_directory, Profile};
 use crate::bamboo_update::RELEASES;
-use crate::browser_runtime::verify_published;
-use crate::component_channel::{BrowserRuntimeArtifact, Candidate};
+use crate::browser_runtime::{
+    published_files_sha256, read_receipt, verify_contents, verify_published, MAX_RECEIPT_BYTES,
+};
+use crate::component_channel::{read_limited, BrowserRuntimeArtifact, Candidate};
 use crate::component_download::{
-    acquire_asset, copy_local_asset, DownloadSettings, DownloadSource,
+    acquire_asset, copy_local_asset, while_selected, DownloadSettings, DownloadSource,
 };
 use crate::frontend::{safe_relative, valid_sha256};
 use flate2::read::GzDecoder;
+use reqwest::Url;
 use sha2::{Digest, Sha256};
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Seek};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use tokio::sync::watch;
 
 const TARGET: &str = env!("BODHI_BUILD_TARGET");
@@ -28,7 +32,7 @@ pub(crate) fn reopen_runtime(
         .as_ref()
         .map(|artifact| {
             validate_artifact(&candidate.artifact.target, artifact)?;
-            verify_published(&cache_slot(profile, artifact), &artifact.receipt_sha256)
+            reopen_cached_runtime(profile, artifact)
         })
         .transpose()
 }
@@ -36,17 +40,25 @@ pub(crate) fn reopen_runtime(
 pub(crate) async fn prepare_runtime(
     profile_data: &Path,
     candidate: &Candidate<'_>,
-    settings: watch::Receiver<DownloadSettings>,
+    mut settings: watch::Receiver<DownloadSettings>,
     progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
 ) -> Result<[PathBuf; 3], String> {
     let artifact = runtime_artifact(candidate)?;
     let profile = Profile::open(profile_data).map_err(|error| error.to_string())?;
-    let slot = cache_slot(&profile, artifact);
-    if let Ok(paths) = verify_published(&slot, &artifact.receipt_sha256) {
+    if let Ok(paths) = reopen_cached_runtime(&profile, artifact) {
         return Ok(paths);
     }
     let version = semver::Version::parse(&candidate.combination.bamboo.version)
         .map_err(|error| error.to_string())?;
+    if cache_slots(&profile).next().is_some() {
+        let receipt_url = Url::parse(&format!("{RELEASES}/v{version}/{}", receipt_asset_name()))
+            .map_err(|_| "Invalid Bamboo browser receipt URL")?;
+        if let Some(bytes) = download_receipt(&receipt_url, &mut settings).await {
+            if let Ok(paths) = reuse_runtime(&profile, artifact, &bytes) {
+                return Ok(paths);
+            }
+        }
+    }
     let url = format!("{RELEASES}/v{version}/{}", artifact.asset_name);
     let download = acquire_asset(&profile, &url, &artifact.archive, settings, progress).await?;
     let expected = artifact.clone();
@@ -69,9 +81,21 @@ pub(crate) async fn prepare_local_runtime(
 ) -> Result<[PathBuf; 3], String> {
     let artifact = runtime_artifact(candidate)?.clone();
     let profile = Profile::open(profile_data).map_err(|error| error.to_string())?;
-    let path = directory.join(&artifact.asset_name);
+    let directory = directory.to_path_buf();
     tokio::task::spawn_blocking(move || {
-        let staged = copy_local_asset(&profile, &path, &artifact.archive)?;
+        if let Ok(paths) = reopen_cached_runtime(&profile, &artifact) {
+            return Ok(paths);
+        }
+        if let Ok(bytes) = read_receipt(&directory.join(receipt_asset_name())) {
+            if let Ok(paths) = reuse_runtime(&profile, &artifact, &bytes) {
+                return Ok(paths);
+            }
+        }
+        let staged = copy_local_asset(
+            &profile,
+            &directory.join(&artifact.asset_name),
+            &artifact.archive,
+        )?;
         let file = staged.reopen().map_err(|error| error.to_string())?;
         install(&profile, file, &artifact)
     })
@@ -107,6 +131,95 @@ fn cache_slot(profile: &Profile, artifact: &BrowserRuntimeArtifact) -> PathBuf {
     profile
         .state_dir
         .join(format!("browser-{}", artifact.archive.sha256))
+}
+
+fn receipt_asset_name() -> String {
+    format!("bamboo-browser-runtime-v1-{TARGET}.receipt.json")
+}
+
+fn cached_receipt_path(profile: &Profile, artifact: &BrowserRuntimeArtifact) -> PathBuf {
+    profile
+        .state_dir
+        .join(format!("browser-receipt-{}.json", artifact.receipt_sha256))
+}
+
+fn cache_slots(profile: &Profile) -> impl Iterator<Item = PathBuf> {
+    fs::read_dir(&profile.state_dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_str()
+                .and_then(|name| name.strip_prefix("browser-"))
+                .is_some_and(valid_sha256)
+        })
+        .map(|entry| entry.path())
+}
+
+fn find_runtime_by_receipt(
+    profile: &Profile,
+    artifact: &BrowserRuntimeArtifact,
+    bytes: &[u8],
+) -> Result<[PathBuf; 3], String> {
+    // The catalog pins the new release's receipt. Only its file inventory
+    // can authorize cached files from another release.
+    let files_sha256 = published_files_sha256(bytes, &artifact.receipt_sha256)?;
+    cache_slots(profile)
+        .find_map(|slot| verify_contents(&slot, &files_sha256).ok())
+        .ok_or_else(|| "No cached browser runtime matches the published file inventory".into())
+}
+
+fn reopen_cached_runtime(
+    profile: &Profile,
+    artifact: &BrowserRuntimeArtifact,
+) -> Result<[PathBuf; 3], String> {
+    verify_published(&cache_slot(profile, artifact), &artifact.receipt_sha256).or_else(|error| {
+        let Ok(bytes) = read_receipt(&cached_receipt_path(profile, artifact)) else {
+            return Err(error);
+        };
+        find_runtime_by_receipt(profile, artifact, &bytes)
+    })
+}
+
+fn reuse_runtime(
+    profile: &Profile,
+    artifact: &BrowserRuntimeArtifact,
+    bytes: &[u8],
+) -> Result<[PathBuf; 3], String> {
+    let paths = find_runtime_by_receipt(profile, artifact, bytes)?;
+    // Retain the publisher's exact receipt so later startup can verify the
+    // cached files offline, after the update selection is committed.
+    let mut staged =
+        tempfile::NamedTempFile::new_in(&profile.state_dir).map_err(|error| error.to_string())?;
+    staged.write_all(bytes).map_err(|error| error.to_string())?;
+    staged
+        .as_file()
+        .sync_all()
+        .map_err(|error| error.to_string())?;
+    persist(
+        staged.into_temp_path(),
+        &cached_receipt_path(profile, artifact),
+    )
+    .map_err(|error| error.to_string())?;
+    Ok(paths)
+}
+
+async fn download_receipt(
+    official: &Url,
+    settings: &mut watch::Receiver<DownloadSettings>,
+) -> Option<Vec<u8>> {
+    loop {
+        let selected = settings.borrow_and_update().clone();
+        let (url, _) = selected.route(official).ok()?;
+        let client = selected.artifact_client(official, &url).ok()?;
+        let read = read_limited(&client, url, MAX_RECEIPT_BYTES, "Bamboo browser receipt");
+        let probe = tokio::time::timeout(Duration::from_secs(5), read);
+        if let Some(result) = while_selected(settings, &selected, probe).await {
+            return result.ok()?.ok();
+        }
+    }
 }
 
 fn install(
@@ -187,6 +300,107 @@ fn extract(reader: impl Read, directory: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::browser_runtime::tests::fixture;
+    use crate::component_channel::{tests::initial_combination, Asset, Combination};
+    use crate::frontend::hash_bytes;
+
+    fn runtime_artifact_fixture(archive: &[u8], receipt: &[u8]) -> BrowserRuntimeArtifact {
+        BrowserRuntimeArtifact {
+            asset_name: format!("bamboo-browser-runtime-v1-{TARGET}.tar.gz"),
+            archive: Asset {
+                sha256: hash_bytes(archive),
+                size_bytes: archive.len() as u64,
+            },
+            receipt_sha256: hash_bytes(receipt),
+        }
+    }
+
+    async fn release_with_runtime(artifact: BrowserRuntimeArtifact) -> Combination {
+        let mut release = initial_combination().await;
+        release.bamboo.version = "2026.11.100".into();
+        release
+            .bamboo
+            .artifacts
+            .iter_mut()
+            .find(|asset| asset.target == TARGET)
+            .unwrap()
+            .browser_runtime = Some(artifact);
+        release
+    }
+
+    #[tokio::test]
+    async fn update_reuses_an_older_archive_and_reopens_offline_with_the_new_receipt() {
+        let profile_dir = tempfile::tempdir().unwrap();
+        let profile = Profile::open(profile_dir.path()).unwrap();
+        let old_slot = profile
+            .state_dir
+            .join(format!("browser-{}", hash_bytes(b"previous archive")));
+        let old_receipt = fixture(&old_slot);
+        let mut receipt: serde_json::Value = serde_json::from_slice(&old_receipt).unwrap();
+        receipt["sourceRevision"] = "a".repeat(40).into();
+        let new_receipt = serde_json::to_vec(&receipt).unwrap();
+        let artifact = runtime_artifact_fixture(b"new archive", &new_receipt);
+        let release = release_with_runtime(artifact.clone()).await;
+        let candidate = release.candidate().unwrap();
+        let import = tempfile::tempdir().unwrap();
+        let receipt_asset = import.path().join(receipt_asset_name());
+        fs::write(&receipt_asset, &old_receipt).unwrap();
+        assert!(
+            prepare_local_runtime(&profile.data, &candidate, import.path())
+                .await
+                .is_err()
+        );
+        assert!(!cached_receipt_path(&profile, &artifact).exists());
+
+        fs::write(&receipt_asset, &new_receipt).unwrap();
+        let paths = prepare_local_runtime(&profile.data, &candidate, import.path())
+            .await
+            .unwrap();
+        assert!(paths.iter().all(|path| path.starts_with(&old_slot)));
+        assert!(!cache_slot(&profile, &artifact).exists());
+        assert_eq!(
+            fs::read(old_slot.join("receipt.json")).unwrap(),
+            old_receipt
+        );
+        fs::remove_file(receipt_asset).unwrap();
+        assert_eq!(reopen_runtime(&profile, &candidate).unwrap(), Some(paths));
+
+        fs::write(old_slot.join("host.cjs"), "damaged host").unwrap();
+        assert!(reopen_runtime(&profile, &candidate).is_err());
+    }
+
+    #[tokio::test]
+    async fn changed_runtime_is_installed_from_the_verified_archive() {
+        let profile_dir = tempfile::tempdir().unwrap();
+        let profile = Profile::open(profile_dir.path()).unwrap();
+        let old_slot = profile
+            .state_dir
+            .join(format!("browser-{}", hash_bytes(b"previous archive")));
+        fixture(&old_slot);
+        let new_root = tempfile::tempdir().unwrap();
+        fs::write(new_root.path().join("additional-resource"), "new bytes").unwrap();
+        let receipt = fixture(new_root.path());
+        let gzip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        let mut tar = tar::Builder::new(gzip);
+        tar.append_dir_all("browser-runtime", new_root.path())
+            .unwrap();
+        let archive = tar.into_inner().unwrap().finish().unwrap();
+        let artifact = runtime_artifact_fixture(&archive, &receipt);
+        let release = release_with_runtime(artifact.clone()).await;
+        let candidate = release.candidate().unwrap();
+        let import = tempfile::tempdir().unwrap();
+        fs::write(import.path().join(receipt_asset_name()), &receipt).unwrap();
+        fs::write(import.path().join(&artifact.asset_name), &archive).unwrap();
+
+        let paths = prepare_local_runtime(&profile.data, &candidate, import.path())
+            .await
+            .unwrap();
+        assert!(paths
+            .iter()
+            .all(|path| path.starts_with(cache_slot(&profile, &artifact))));
+        assert!(!cached_receipt_path(&profile, &artifact).exists());
+        assert_eq!(reopen_runtime(&profile, &candidate).unwrap(), Some(paths));
+    }
 
     #[test]
     #[ignore = "requires an independently packed native browser runtime"]
