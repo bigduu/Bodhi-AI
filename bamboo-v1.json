@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 6,
-  "recommendedVersion": "2026.11.53",
+  "revision": 7,
+  "recommendedVersion": "2026.11.54",
   "releases": [
     {
       "release": {
@@ -797,6 +797,164 @@
         "Merge pull request #3277 from bigduu/bamboo/feat/1072-project-category-suggestion",
         "fix: resolve effective model context windows with a 475K fallback",
         "Merge pull request #3280 from bigduu/bamboo/fix/3279-effective-model-context"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.11.54",
+        "sourceRevision": "267348ee4633589ad05b8be9a01ed4e0c3d8c23e",
+        "manifest": {
+          "sha256": "6b6efbb53e8b0ed526a7ccf9e6c5b282ec58866d90bb394c3efbb2480ff38b0a",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "cd3764b9d893bcf5322105a198360bca16d38ea0bcb1dd274f53299795638f3b",
+          "sizeBytes": 47381
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "1a35314e08950fda60ed4acb65397a725289957e28f59e2c4b9da4d6a76c102f",
+              "sizeBytes": 283144800
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "210a43836588e30e290536c8ca69745df43a3f9a09ac36512edac6bafb0d2408",
+                "sizeBytes": 135224579
+              },
+              "receiptSha256": "6b773f521c37a40c77bc349f866bdad7d01a9a5d1e2c3c3e71a3bcc0b330184d"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "fd2afa7a3bd4d9cb9cd9e422d66b53390d72e4819812227f7617dd03dc34c406",
+              "sizeBytes": 229677056
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "fe393c9641a485286387552447ccd7f776b7b58b4044c68d5b3817882fcf4d69",
+                "sizeBytes": 154106896
+              },
+              "receiptSha256": "011ca0dc9d62d768a3c75da3cae95c3903327edb3c9aeb02973ffa204c8ab112"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "cbafab731a6240d3101d6cd02ff18ef3c4eb52173aed6504a8529f322ad8708a",
+              "sizeBytes": 310552448
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "73cca62d47e9615aead29486cb7834cc74342867f2d690bc7262d6af189537bb",
+                "sizeBytes": 163861820
+              },
+              "receiptSha256": "c2cde329dba7be0121f2d688e71131aa3295f6ebdca0f3f2aba209fa1200b4b7"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "a63a4064f7332e58f8e36c3f348d029f5762fc05df1ba23a9bab11eddbe865cd",
+              "sizeBytes": 278642176
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "2e6b0dd084d4dd7f7b7b1b66ce384bed4c8b9aa146740047c089ee9e14ad8b2b",
+                "sizeBytes": 158152782
+              },
+              "receiptSha256": "55c5043c37e5b2ac75e47f3a39fe40a98ddd5c46f7e016fdb61bdce483adbc42"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "c3a00a3257ee4ae14bbe4539bbe6938fdf304e0fef040b50140c494016865355",
+              "sizeBytes": 324828168
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "bf035ce770f93bdf8cc5bbfddc49c83a667a19c7736f9c6503bbe5d3f094f588",
+                "sizeBytes": 156682538
+              },
+              "receiptSha256": "524e21568d64ae43e2c390702529e37bc99dc500fe72178933dc6e694a101fc4"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "feat: discover ordinary Markdown skills without display metadata",
+        "Merge commit '9b0ec64215ff7bbe463c522d82e92dee0c376956' into bamboo/feat/3278-ordinary-skill-discovery",
+        "Merge pull request #3281 from bigduu/bamboo/feat/3278-ordinary-skill-discovery",
+        "fix: enable ViewImage in native child sessions",
+        "feat: publish advisory Skill quality with the management catalog",
+        "test: update the native child tool count",
+        "fix: keep native ViewImage scoped to declaring roles",
+        "Merge pull request #3286 from bigduu/bamboo/fix/3284-native-child-viewimage",
+        "fix(engine): recover truncated Responses tool calls",
+        "Merge commit '8bc74630a55ec4922e8875f88b2bb6d1ab87ea8d' into bamboo/feat/3282-skill-quality",
+        "test(engine): cover truncated Responses at lowest effort",
+        "Merge pull request #3289 from bigduu/bamboo/feat/3282-skill-quality",
+        "Merge branch 'dev' into bamboo/fix/3283-truncated-responses-tool-recovery",
+        "Merge pull request #3288 from bigduu/bamboo/fix/3283-truncated-responses-tool-recovery",
+        "feat: trial pruning old tool outputs before summaries",
+        "fix(engine): retain fresh context usage during pruning",
+        "Merge pull request #3290 from bigduu/bamboo/feat/3285-opt-in-old-tool-output-pruning",
+        "feat(tui): preview bounded Mermaid sequence diagrams",
+        "Merge pull request #3292 from bigduu/bamboo/feat/3291-mermaid-sequence",
+        "feat(tui): preview bounded Mermaid state diagrams",
+        "Merge pull request #3294 from bigduu/bamboo/feat/3293-mermaid-state",
+        "fix(tasks): preserve plan steps during status updates",
+        "Merge pull request #3295 from bigduu/bamboo/fix/2656-task-progress",
+        "fix: publish ordinary Root Task completion after commit",
+        "Merge pull request #3296 from bigduu/bamboo/fix/2668-task-completion-readback",
+        "fix(tui): show nested child suspensions as waiting",
+        "Merge pull request #3297 from bigduu/bamboo/fix/924-suspended-child-status",
+        "fix(runtime): recover missing background shell waits",
+        "Merge pull request #3298 from bigduu/bamboo/fix/957-missing-background-wait",
+        "fix(runtime): recover a missing child wait on ordinary Roots",
+        "Merge pull request #3300 from bigduu/bamboo/fix/955-missing-child-wait",
+        "fix(runtime): honor ordinary Root child wait deadlines",
+        "Merge pull request #3301 from bigduu/bamboo/fix/3299-armed-child-wait-expiry",
+        "fix(subagent): preserve nested context budget feedback",
+        "Merge pull request #3302 from bigduu/bamboo/fix/2394-nested-subagent-budget-feedback",
+        "fix: disclose protected history omitted from model requests (#3303)",
+        "Merge pull request #3304 from bigduu/bamboo/fix/3303-protected-history-omission",
+        "fix: bound SubAgent outcomes per ordinary Root input boundary (#3305)",
+        "Merge pull request #3306 from bigduu/bamboo/fix/3305-root-child-outcome-budget",
+        "fix: bound nested SubAgent outcomes per native Child turn",
+        "Merge pull request #3308 from bigduu/bamboo/fix/3307-native-child-outcome-budget",
+        "perf(storage): persist session list rows with SQLite WAL",
+        "fix: bound SubAgent outcomes per SDK provider turn",
+        "fix(storage): recover corrupt SQLite session list indexes",
+        "test(server): exercise reset with SQLite index publication failure",
+        "Merge pull request #3311 from bigduu/bamboo/perf/3309-sqlite-session-list-index",
+        "Merge branch 'dev' into bamboo/fix/3310-sdk-outcome-budget",
+        "Merge pull request #3312 from bigduu/bamboo/fix/3310-sdk-outcome-budget",
+        "feat: locate Supervisor managed sessions by exact ID",
+        "Merge pull request #3314 from bigduu/bamboo/feat/3313-exact-managed-session",
+        "perf(storage): persist presentation metadata per session",
+        "fix(storage): keep presentation reads coherent and share directory watches",
+        "fix(storage): observe committed presentation across recovery paths",
+        "fix(storage): retire only the observed material notification hint",
+        "Merge pull request #3318 from bigduu/bamboo/perf/3315-session-local-metadata",
+        "fix(session): keep Inbox admission owned and refresh list snapshots",
+        "fix(session): retain Root authority observations at Inbox boundaries",
+        "Merge pull request #3319 from bigduu/bamboo/fix/3316-session-inbox-admission",
+        "fix(runtime): release the runner registry during persistent I/O",
+        "Merge pull request #3322 from bigduu/bamboo/fix/3317-session-runner-registry"
       ]
     }
   ]
