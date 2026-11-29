@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 4,
-  "recommendedVersion": "2026.11.38",
+  "revision": 5,
+  "recommendedVersion": "2026.11.39",
   "releases": [
     {
       "release": {
@@ -113,6 +113,35 @@
         "Merge pull request #771 from bigduu/lotus-next/fix/770-project-work-focus",
         "Merge remote-tracking branch 'origin/dev' into lotus-next/fix/768-effective-model-context",
         "Merge pull request #769 from bigduu/lotus-next/fix/768-effective-model-context"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.11.39",
+        "sourceRevision": "1ebdd86ac4afdfc7f42d3550938929c580550f90",
+        "manifestSha256": "829044997362a9de59dd9fd80b80b35ecf05a186d1d5ff79788f0a063b37ff60",
+        "resourcesSha256": "1ac8fdb94769524e056142c87b9e108103bd6b13edc0cf1bae14e9ff609d7730",
+        "tarball": {
+          "sha256": "7e0548c1e5527245a45b7888781c9e880085959e76afbae13579fd269facfdb2",
+          "sizeBytes": 4164550
+        }
+      },
+      "changes": [
+        "fix(chat): hand off saved streaming progress",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/fix/766-progress-history",
+        "fix(chat): pin the observed progress turn",
+        "fix(chat): bound resumed progress to its loaded turn",
+        "fix: widen the chat column and stabilize assistant message width",
+        "Merge commit '9e4a94ccf314c4aaeb8138f9dad0ff4a3a68820e' into lotus-next/fix/772-chat-message-width",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/fix/766-progress-history",
+        "Merge commit 'd93ec86b48afa7f946503714b089f5ed7081b671' into lotus-next/fix/772-chat-message-width",
+        "Merge pull request #767 from bigduu/lotus-next/fix/766-progress-history",
+        "Merge commit '63b7e6e1c42441802aee8836d2009f9dcac6fd94' into lotus-next/fix/772-chat-message-width",
+        "Merge pull request #773 from bigduu/lotus-next/fix/772-chat-message-width",
+        "fix(settings): show automatic model output limits",
+        "Merge pull request #776 from bigduu/lotus-next/fix/775-automatic-model-output",
+        "fix: share sidebar actions with Priority sessions",
+        "Merge pull request #778 from bigduu/lotus-next/fix/777-priority-session-actions"
       ]
     }
   ]
