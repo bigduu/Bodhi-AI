@@ -16,6 +16,7 @@
 
 pub(crate) mod planned_update;
 
+use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -39,6 +40,9 @@ pub struct SidecarState {
 }
 
 const SHUTDOWN_DIR_ENV: &str = "BAMBOO_MANAGED_SHUTDOWN_DIR";
+const HTTP_WORKERS_ENV: &str = "BAMBOO_WORKERS";
+const DEFAULT_DESKTOP_HTTP_WORKERS: &str = "2";
+const PREVIOUS_HTTP_WORKERS_DEFAULT: usize = 10;
 
 #[derive(Debug)]
 pub(crate) enum UpdateShutdownError {
@@ -579,6 +583,47 @@ pub(crate) async fn owned_version(port: u16, owner: &StartupStatus) -> Result<St
     Ok(version)
 }
 
+#[derive(serde::Deserialize)]
+struct BambooCoreSettings {
+    server: Option<BambooServerSettings>,
+}
+
+#[derive(serde::Deserialize)]
+struct BambooServerSettings {
+    workers: Option<usize>,
+}
+
+fn use_desktop_http_worker_default(data_dir: &Path, inherited_workers: Option<&OsStr>) -> bool {
+    if inherited_workers.is_some() {
+        return false;
+    }
+
+    #[derive(serde::Deserialize)]
+    struct CoreSection {
+        data: BambooCoreSettings,
+    }
+
+    // Bamboo materializes its original default in the server settings. A
+    // different saved count is an operator choice that Bamboo should resolve.
+    let settings = match fs::read(data_dir.join("core.json")) {
+        Ok(bytes) => serde_json::from_slice::<CoreSection>(&bytes).map(|section| section.data),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            match fs::read(data_dir.join("config.json")) {
+                Ok(bytes) => serde_json::from_slice::<BambooCoreSettings>(&bytes),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => return true,
+                Err(_) => return false,
+            }
+        }
+        Err(_) => return false,
+    };
+    settings.is_ok_and(|settings| {
+        matches!(
+            settings.server.and_then(|server| server.workers),
+            None | Some(PREVIOUS_HTTP_WORKERS_DEFAULT)
+        )
+    })
+}
+
 /// Prepare the same owned Bamboo command for initial startup and kernel switches.
 pub(crate) fn command<R: Runtime>(
     app: &AppHandle<R>,
@@ -608,6 +653,9 @@ pub(crate) fn command<R: Runtime>(
             "--data-dir",
         ])
         .arg(data_dir);
+    if use_desktop_http_worker_default(data_dir, std::env::var_os(HTTP_WORKERS_ENV).as_deref()) {
+        command.env(HTTP_WORKERS_ENV, DEFAULT_DESKTOP_HTTP_WORKERS);
+    }
     if let Some(dir) = static_dir {
         command.arg("--static-dir").arg(dir);
     }
@@ -702,6 +750,40 @@ pub fn kill<R: Runtime>(app: &AppHandle<R>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn desktop_worker_default_replaces_the_materialized_bamboo_default() {
+        let profile = tempfile::tempdir().unwrap();
+        let data = profile.path();
+        assert!(use_desktop_http_worker_default(data, None));
+        fs::write(
+            data.join("core.json"),
+            r#"{"schema_version":1,"revision":1,"data":{"server":{"workers":10}}}"#,
+        )
+        .unwrap();
+        assert!(use_desktop_http_worker_default(data, None));
+        assert!(!use_desktop_http_worker_default(
+            data,
+            Some(OsStr::new("10"))
+        ));
+        assert_eq!(DEFAULT_DESKTOP_HTTP_WORKERS, "2");
+    }
+
+    #[test]
+    fn desktop_worker_default_defers_to_tuned_profiles_and_bamboo_validation() {
+        let profile = tempfile::tempdir().unwrap();
+        let data = profile.path();
+        fs::write(data.join("config.json"), r#"{"server":{"workers":4}}"#).unwrap();
+        assert!(!use_desktop_http_worker_default(data, None));
+
+        let core = data.join("core.json");
+        fs::write(&core, r#"{"data":{"server":{"workers":10}}}"#).unwrap();
+        assert!(use_desktop_http_worker_default(data, None));
+        fs::write(&core, r#"{"data":{"server":{"workers":6}}}"#).unwrap();
+        assert!(!use_desktop_http_worker_default(data, None));
+        fs::write(&core, b"{invalid").unwrap();
+        assert!(!use_desktop_http_worker_default(data, None));
+    }
 
     const TEST_SHUTDOWN_WORK: &str = "BODHI_SHUTDOWN_FIXTURE_WORK";
     const TEST_SHUTDOWN_PORT: &str = "BODHI_SHUTDOWN_FIXTURE_PORT";
