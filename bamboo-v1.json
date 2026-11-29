@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 7,
-  "recommendedVersion": "2026.11.54",
+  "revision": 8,
+  "recommendedVersion": "2026.11.55",
   "releases": [
     {
       "release": {
@@ -955,6 +955,133 @@
         "Merge pull request #3319 from bigduu/bamboo/fix/3316-session-inbox-admission",
         "fix(runtime): release the runner registry during persistent I/O",
         "Merge pull request #3322 from bigduu/bamboo/fix/3317-session-runner-registry"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.11.55",
+        "sourceRevision": "355b664662e6d5bc00b76a7ff2d15d3f694f31f7",
+        "manifest": {
+          "sha256": "0fe677f3157a6c18517a819e49dea9dc874847a037ec09baab8f3b0c11f8d626",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "cd3764b9d893bcf5322105a198360bca16d38ea0bcb1dd274f53299795638f3b",
+          "sizeBytes": 47381
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "1ce108763e4d33b45f1f8d6c73497bbba870b5f5df762237cd422156836e1910",
+              "sizeBytes": 283130336
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "db1e6e2b3782d9774d63eaa961e3b6f6a78bc80b8d4dae2536c7454d41daff19",
+                "sizeBytes": 135224536
+              },
+              "receiptSha256": "1f7aa6494c7bd35c47e5fa0bc475ac4e2c22a35423ce115d228285e17c598d34"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "2fe9ec477d8b5b1be48ef777a7f0c11f1b61dada62797d8686e833f9ec27f11c",
+              "sizeBytes": 229680640
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "561662889125813843f9657bca623b818d5439147417e83808b7a21dfe8788d5",
+                "sizeBytes": 154106959
+              },
+              "receiptSha256": "1596b871cc5bc720044c4232ba4208fe4ad2556ed76fd8f28e47ca0a440a2d04"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "b2ff0fb96c2461cde086ff704ac2460f42ba794c9868ee074f715bac3191259d",
+              "sizeBytes": 310204448
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "06b76eccff3a1b08d3dbd37103a166d19611af867d0c8804634c80be4a02cf2d",
+                "sizeBytes": 163862211
+              },
+              "receiptSha256": "60685ccc006d5e98b5cfdb2ed8de584e8a8f1d60b592574ac554912fd0aabae8"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "37d9470510c4ddf5cffa1f9937a52e73c416c017e8fcc3952f4290ee59625669",
+              "sizeBytes": 278000640
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "3ab74a26bb57de86aad1574821fa2f1e5a09ab6730b2361b000037e7fb3e1f68",
+                "sizeBytes": 158152990
+              },
+              "receiptSha256": "e95d944c66c0a07c1c41e3d79b7bb9f402dd17ede607c110d696efb085d104bc"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "f7f74ca6e25df1688a5b2377979126e7d4eb6cd9659836b59253f83a60f25ebe",
+              "sizeBytes": 325176440
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "74b4d76a4d3484359a7f10fcf87750317c47c18a9c5ff89e73712743288f1131",
+                "sizeBytes": 156683661
+              },
+              "receiptSha256": "95d823ea78fad6c9472da56e1724fdcf1a495a08e97769d6b6eb3f5d1863321f"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "fix: notify the subscribed Supervisor after background Stop",
+        "Merge protected dev for Stop notification acceptance",
+        "Merge branch 'dev' into bamboo/fix/2675-background-stop-notice",
+        "Merge pull request #3321 from bigduu/bamboo/fix/2675-background-stop-notice",
+        "fix(llm): use verified model output limits",
+        "fix(llm): honor the fast model output limit for titles",
+        "fix(llm): share resolved ceilings across Title and ViewImage",
+        "test(cli): report Messages output limits in headless fixtures",
+        "fix: restore Supervisor approval receipts after reload",
+        "fix(llm): use the selected route limits for side chat",
+        "fix(llm): fit final evidence to the evaluator model window",
+        "fix: wait for npm registry publication",
+        "Merge pull request #3324 from bigduu/bamboo/fix/3323-verified-model-output",
+        "Merge protected dev for Supervisor approval receipt acceptance",
+        "Merge branch 'dev' into bamboo/fix/3327-npm-registry-verification",
+        "feat: publish authenticated browser runtime receipts separately",
+        "fix: upgrade locked curve25519-dalek v5 to 5.1.0",
+        "chore: record the Dalek 4 audit exception",
+        "ci: record temporary RustSec advisory exception",
+        "Merge pull request #3331 from bigduu/bamboo/fix/3330-dalek-advisory",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3329-desktop-browser-receipts",
+        "Merge branch 'dev' into bamboo/fix/3327-npm-registry-verification",
+        "Merge protected dev after dependency audit repair",
+        "Merge pull request #3328 from bigduu/bamboo/fix/3327-npm-registry-verification",
+        "Merge branch 'dev' into bamboo/fix/2693-supervisor-approval-receipt",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3329-desktop-browser-receipts",
+        "Merge pull request #3332 from bigduu/bamboo/fix/2693-supervisor-approval-receipt",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3329-desktop-browser-receipts",
+        "Merge pull request #3335 from bigduu/bamboo/feat/3329-desktop-browser-receipts"
       ]
     }
   ]
