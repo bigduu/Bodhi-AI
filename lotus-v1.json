@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 5,
-  "recommendedVersion": "2026.11.39",
+  "revision": 6,
+  "recommendedVersion": "2026.11.40",
   "releases": [
     {
       "release": {
@@ -142,6 +142,25 @@
         "Merge pull request #776 from bigduu/lotus-next/fix/775-automatic-model-output",
         "fix: share sidebar actions with Priority sessions",
         "Merge pull request #778 from bigduu/lotus-next/fix/777-priority-session-actions"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.11.40",
+        "sourceRevision": "cedd60a5a4cfb1fd17ddc7e3bb9d2f0d4c4f5791",
+        "manifestSha256": "7665afb881aae18175aea787c16d6b9cd1dcaa69aac5a38f00c2f48884ff9461",
+        "resourcesSha256": "1442389fd112c24daa72ef000b70048c8df1f25e2c45527c69ee290a7b682e28",
+        "tarball": {
+          "sha256": "cb07063cfc87b5537ad459b36cdd40d03a3de1e22e6cc51f2120e05bd5c71440",
+          "sizeBytes": 4164719
+        }
+      },
+      "changes": [
+        "fix: size the chat column correctly in WebKit",
+        "fix(chat): wait for idle before predicting drafts",
+        "Merge pull request #782 from bigduu/lotus-next/fix/781-webkit-chat-width",
+        "Merge commit 'b768aeb78eff31244b1c804b07190346e831f854' into lotus-next/fix/780-composer-prediction-idle",
+        "Merge pull request #783 from bigduu/lotus-next/fix/780-composer-prediction-idle"
       ]
     }
   ]
