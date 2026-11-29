@@ -301,7 +301,7 @@ fn producer_client(settings: &DownloadSettings, label: &str) -> Result<Client, S
         .map_err(|error| format!("{label}: {}", error.without_url()))
 }
 
-async fn read_limited(
+pub(crate) async fn read_limited(
     client: &Client,
     url: Url,
     limit: usize,

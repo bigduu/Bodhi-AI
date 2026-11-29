@@ -147,6 +147,12 @@ or **Restart and update** for other component updates after long-running work
 finishes. Bodhi requests Bamboo's normal shutdown, waits for the owned process
 to release the profile lease and port, then verifies the effective versions.
 
+When Bamboo publishes a standalone browser receipt, Bodhi checks its catalog
+SHA-256 and compares its file inventory with local browser installations.
+Matching files are verified and reused across Bamboo versions. Bodhi saves the
+verified receipt for offline startup. If the receipt is unavailable or no
+cache verifies, Bodhi downloads and verifies the full browser archive.
+
 For a one-click switch, choose **Update and restart now** for any downloaded,
 verified target that is still eligible. A Bamboo process with immediate
 checkpoint support can discard an in-progress model response and flush the
@@ -214,6 +220,9 @@ If the GitHub Release API is unavailable, download three files from the same [of
 - `bamboo-browser-runtime-v1-<target>.tar.gz`
 
 On Apple Silicon, the target is `aarch64-apple-darwin`. In **Versions and Updates**, choose **Import local update…** in the Bamboo panel and select `bamboo-sidecars-v3.json`.
+
+You can substitute `bamboo-browser-runtime-v1-<target>.receipt.json` from the
+same release if Bodhi already has the matching browser files in its cache.
 
 Bodhi reads the two small official release manifests over HTTPS, using the configured **Proxy URL** if present. This skips the GitHub REST API and reads the executable and browser runtime from the selected local folder. **Download source** controls automatic artifact downloads. It is independent of **Proxy URL** and does not route release metadata. Import verifies each local file against the official release and checks compatibility with the running Lotus Next. After verification, choose **Restart and update** when ready. A verified import can be applied without internet access.
 
