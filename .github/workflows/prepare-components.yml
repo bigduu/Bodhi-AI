@@ -1,6 +1,7 @@
 name: Prepare published components
 run-name: >-
   ${{ (github.event_name == 'schedule' || inputs.component == 'discover') && 'Discover published Bodhi component updates'
+  || inputs.component == 'npm-catalog' && format('Bodhi npm catalogs ({0})', inputs.npm_operation)
   || inputs.component == 'catalog' && format('Stable catalog candidate for {0}', inputs.bamboo != '' && format('Bamboo {0}', inputs.bamboo) || format('Lotus {0}', inputs.lotus))
   || format('Component inputs for {0}', inputs.component == 'bamboo' && format('Bamboo {0}', inputs.bamboo || 'latest')
   || inputs.component == 'lotus' && format('Lotus {0}', inputs.lotus || 'latest')
@@ -21,6 +22,15 @@ on:
           - lotus
           - discover
           - catalog
+          - npm-catalog
+      npm_operation:
+        description: Operation for the npm catalog only
+        type: choice
+        default: verify
+        options:
+          - verify
+          - stage
+          - publish
       bamboo:
         description: Exact published Bamboo version (required for pair, defaults to latest for bamboo)
         type: string
@@ -40,7 +50,7 @@ permissions:
 jobs:
   candidate:
     name: Verify original component identities
-    if: github.event_name == 'workflow_dispatch' && inputs.component != 'discover'
+    if: github.event_name == 'workflow_dispatch' && inputs.component != 'discover' && inputs.component != 'npm-catalog'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -204,3 +214,97 @@ jobs:
             ${{ runner.temp }}/component-compatibility.json
           if-no-files-found: error
           retention-days: 30
+
+  prepare_npm_catalog:
+    if: inputs.component == 'npm-catalog' && github.repository == 'bigduu/Bodhi-AI' && github.ref == 'refs/heads/dev' && github.ref_protected
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.snapshot.outputs.artifact }}
+      receipt_sha256: ${{ steps.snapshot.outputs.receipt_sha256 }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - &catalog_node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - &catalog_npm
+        name: Select npm CLI
+        run: npm install --global npm@11.20.0 --ignore-scripts --no-audit --no-fund
+      - name: Pack the current protected catalog snapshot
+        id: snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "artifact=bodhi-npm-catalog-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          node scripts/npm-catalog-release.cjs prepare "$RUNNER_TEMP/bodhi-npm-catalog"
+      - name: Retain the original catalog archive and its receipt
+        if: inputs.npm_operation != 'verify'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.snapshot.outputs.artifact }}
+          path: |
+            ${{ runner.temp }}/bodhi-npm-catalog/*.tgz
+            ${{ runner.temp }}/bodhi-npm-catalog/receipt.json
+          if-no-files-found: error
+
+  stage_npm_catalog:
+    if: inputs.npm_operation == 'stage'
+    needs: prepare_npm_catalog
+    concurrency:
+      group: bodhi-stable-catalog-npm
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - &catalog_source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - *catalog_node
+      - *catalog_npm
+      - &catalog_restore
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.prepare_npm_catalog.outputs.artifact }}
+          path: ${{ runner.temp }}/bodhi-npm-catalog
+      - name: Stage the verified catalog on npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.BODHI_NPM_STAGE_TOKEN }}
+          RECEIPT_SHA256: ${{ needs.prepare_npm_catalog.outputs.receipt_sha256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
+            echo '::error::Configure the BODHI_NPM_STAGE_TOKEN Actions secret.'
+            exit 1
+          fi
+          node scripts/npm-catalog-release.cjs stage "$RUNNER_TEMP/bodhi-npm-catalog" "$RECEIPT_SHA256"
+
+  publish_npm_catalog:
+    if: inputs.npm_operation == 'publish'
+    needs: prepare_npm_catalog
+    concurrency:
+      group: bodhi-stable-catalog-npm
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - *catalog_source
+      - *catalog_node
+      - *catalog_npm
+      - *catalog_restore
+      - name: Publish and verify the exact catalog revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECEIPT_SHA256: ${{ needs.prepare_npm_catalog.outputs.receipt_sha256 }}
+        run: node scripts/npm-catalog-release.cjs publish "$RUNNER_TEMP/bodhi-npm-catalog" "$RECEIPT_SHA256"
