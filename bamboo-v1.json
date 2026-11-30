@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 8,
-  "recommendedVersion": "2026.11.55",
+  "revision": 9,
+  "recommendedVersion": "2026.11.56",
   "releases": [
     {
       "release": {
@@ -1082,6 +1082,126 @@
         "Merge pull request #3332 from bigduu/bamboo/fix/2693-supervisor-approval-receipt",
         "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3329-desktop-browser-receipts",
         "Merge pull request #3335 from bigduu/bamboo/feat/3329-desktop-browser-receipts"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.11.56",
+        "sourceRevision": "4ba5fc0094b18ac5373582c88274245182508179",
+        "manifest": {
+          "sha256": "0617548af3f58e67542d8a0cf8fbc27cdd78e1d1b938fd6a7f56d7ba9d058397",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "cd3764b9d893bcf5322105a198360bca16d38ea0bcb1dd274f53299795638f3b",
+          "sizeBytes": 47381
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "6b66774f634d18eaecd86256d981103b3a87773debdf3fcef971e059853c5a0b",
+              "sizeBytes": 283656368
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "2952c77a83bdc0334a36d54316d232b85e15601a15cba45ba8ca8ec46451f7a2",
+                "sizeBytes": 135224616
+              },
+              "receiptSha256": "531e0f6f6a5e09237dea5f04150fee4e09c1888b1a51acc83cae4de35758ad12"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "d86f502637a879b6ad07dabe1251a0945ad79e89f7e71644112fa1bedfd3c36b",
+              "sizeBytes": 230084096
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "35b9ac70e2a9d3d744a1580bf66ea193986f03e19fc0c23bd039a669febf2fb3",
+                "sizeBytes": 154107052
+              },
+              "receiptSha256": "2a101b0307d4236f0d3bfc044be043c62bca426ca2d9080b0d858c7d380bf910"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "e7cb9d377d662962c9a090407ad8df3423581cd39419bddcb887b3f689b9d16d",
+              "sizeBytes": 310818696
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "111bb6fad1137149b14edbd82637c3c87af6ddf2fe4637be05e9cd00fa945222",
+                "sizeBytes": 163862652
+              },
+              "receiptSha256": "0aa0d5d8980261b9535be7831360b29fc62f6ace77646e166d2043aa03bcc8dd"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "b9834b72b91dfd5ecdd88df71ce97d752248042b79a1b3df34c24e2ff5be3d3f",
+              "sizeBytes": 278475264
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "14f443fa628efe5829954d3d462a859d240ffd90bed73849b3d2047b3a1b2fe1",
+                "sizeBytes": 158152889
+              },
+              "receiptSha256": "613b866035e14e4cc14a7b269a42e797a7e42b4dc273780d0b842053ecb10fde"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "ffc1802c1495b47e94856b4d946b57c9bdc7f3f2eaa772b0212464a6883771ae",
+              "sizeBytes": 324776216
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "b8478eafba23562a3fa6a2820471f0dd138b13f1081f3f8597b00c4a23f76428",
+                "sizeBytes": 156681431
+              },
+              "receiptSha256": "e538c0f0235650d4c8316dc04e7164530c7a4f7d331bf4d92ecd2c635c87c7ba"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "fix: skip terminal recovery for settled sessions",
+        "fix: keep recovery candidate enum compact",
+        "fix: validate indexed recovery paths before probing",
+        "test: register terminal recovery regressions",
+        "ci: document the disabled AVX-512 advisory exception",
+        "Revert \"ci: document the disabled AVX-512 advisory exception\"",
+        "Merge commit '0174da893d78b46431ab79e2ec9182a80c4e35c0' into bamboo/fix/3333-terminal-recovery-candidates",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3333-terminal-recovery-candidates",
+        "test: wait for the cold Inbox claim before the crash cut",
+        "Merge commit 'e06df23be006ba75bc42576ec02dac7f6a41e04e' into bamboo/fix/3333-terminal-recovery-candidates",
+        "fix: forward Task status commits through Arc",
+        "Merge commit '355b664662e6d5bc00b76a7ff2d15d3f694f31f7' into bamboo/fix/3333-terminal-recovery-candidates",
+        "Merge protected dev for Arc Task status acceptance",
+        "Merge pull request #3334 from bigduu/bamboo/fix/3333-terminal-recovery-candidates",
+        "Merge branch 'dev' into bamboo/fix/3326-arc-task-status",
+        "Merge pull request #3337 from bigduu/bamboo/fix/3326-arc-task-status",
+        "fix: preserve permission pauses under tool output caps",
+        "Merge pull request #3339 from bigduu/bamboo/fix/1857-permission-pause-output-budget",
+        "fix: reopen raw Model Limits after initial config split",
+        "Merge pull request #3340 from bigduu/bamboo/fix/1871-initial-split-model-limits",
+        "fix: keep config set on its original layout",
+        "Merge pull request #3341 from bigduu/bamboo/fix/1870-legacy-cli-layout"
       ]
     }
   ]
