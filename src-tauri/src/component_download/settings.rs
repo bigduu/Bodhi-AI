@@ -8,6 +8,7 @@ pub(crate) enum DownloadSource {
     #[default]
     #[serde(rename = "github")]
     GitHub,
+    Npm,
     GhProxy,
     GhFast,
     Custom,
@@ -57,6 +58,10 @@ impl DownloadSettings {
         use DownloadSource::*;
         let github = official.host_str() == Some("github.com");
         match (self.source, github) {
+            (Npm, _) if official.host_str() == Some("registry.npmjs.org") => {
+                Ok((official.clone(), Some(Npm)))
+            }
+            (Npm, _) => Err("The selected component is not available through npm Registry.".into()),
             (Custom, _) => {
                 let mut url = mirror(self.mirror_url.as_deref().unwrap_or_default())?;
                 url.set_path(&format!(
