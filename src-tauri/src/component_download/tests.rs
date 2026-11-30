@@ -145,6 +145,54 @@ async fn interrupted_bytes_survive_reopening_and_resume_from_another_source() {
 }
 
 #[tokio::test]
+async fn a_source_change_keeps_completed_bytes_and_releases_the_transfer_lock() {
+    let scratch = tempfile::tempdir().unwrap();
+    let profile = Profile::open(scratch.path()).unwrap();
+    let url = Url::parse("https://registry.npmjs.org/@bigduu/bamboo-agent/-/test.tgz").unwrap();
+    let expected = identity();
+    let mut partial = Partial::open(&profile, &url, &expected).unwrap();
+    partial.file.write_all(BODY).unwrap();
+    drop(partial);
+
+    let npm = DownloadSettings {
+        source: DownloadSource::Npm,
+        ..Default::default()
+    };
+    let (change, settings) = watch::channel(npm.clone());
+    let download = acquire_asset_for_settings(
+        &profile,
+        url.as_str(),
+        &expected,
+        settings.clone(),
+        Some(&npm),
+        |source, received, total| {
+            assert_eq!(source, Some(DownloadSource::Npm));
+            assert_eq!(received, total);
+            change.send_replace(DownloadSettings::default());
+        },
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_eq!(fs::read(download.file.path()).unwrap(), BODY);
+    assert_eq!(settings.borrow().source, DownloadSource::GitHub);
+    drop(download);
+
+    assert!(acquire_asset_for_settings(
+        &profile,
+        url.as_str(),
+        &expected,
+        settings,
+        Some(&npm),
+        |_, _, _| panic!("The obsolete route must be cancelled before transfer"),
+    )
+    .await
+    .unwrap()
+    .is_none());
+    assert!(Partial::open(&profile, &url, &expected).is_ok());
+}
+
+#[tokio::test]
 async fn automatic_retry_requests_only_the_missing_bytes() {
     let (url, requests) = serve(&[
         "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabc",

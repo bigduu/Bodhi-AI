@@ -6,7 +6,7 @@ mod tests;
 use super::{asset, producer_client, Asset, Candidate, ReleaseCheckError};
 use crate::bamboo_profile::Profile;
 use crate::component_download::{
-    acquire_asset, DownloadSettings, DownloadSource, VerifiedDownload,
+    acquire_asset_for_settings, DownloadSettings, DownloadSource, VerifiedDownload,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use flate2::read::GzDecoder;
@@ -272,16 +272,27 @@ impl Component {
         self,
         profile: &Profile,
         settings: watch::Receiver<DownloadSettings>,
+        selected: &DownloadSettings,
         progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
-    ) -> Result<VerifiedDownload, String> {
-        let mut download =
-            acquire_asset(profile, &self.url, &self.archive, settings, progress).await?;
+    ) -> Result<Option<VerifiedDownload>, String> {
+        let Some(mut download) = acquire_asset_for_settings(
+            profile,
+            &self.url,
+            &self.archive,
+            settings,
+            Some(selected),
+            progress,
+        )
+        .await?
+        else {
+            return Ok(None);
+        };
         let profile = profile.clone();
         tokio::task::spawn_blocking(move || {
             download.file = self
                 .unpack(&profile, download.file.as_file_mut())
                 .map_err(|error| error.to_string())?;
-            Ok(download)
+            Ok(Some(download))
         })
         .await
         .map_err(|error| error.to_string())?

@@ -5,7 +5,7 @@ use crate::bamboo_profile::{create_directory, is_link, persist, Profile};
 use crate::bamboo_update::{check_executable_version, RELEASES};
 use crate::component_channel::{npm, Asset, Candidate, NativeArtifact};
 use crate::component_download::{
-    acquire_asset, copy_local_asset, while_selected, DownloadSettings, DownloadSource,
+    acquire_asset_for_settings, copy_local_asset, while_selected, DownloadSettings, DownloadSource,
 };
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
@@ -89,26 +89,28 @@ pub(crate) async fn prepare_kernel(
 
     let download = loop {
         let selected = settings.borrow_and_update().clone();
-        let transfer_settings = settings.clone();
-        let transfer = async {
-            if selected.source == DownloadSource::Npm {
-                let package = npm::load_bamboo(&selected, candidate).await?;
-                return package
-                    .executable
-                    .download(&profile, transfer_settings, &mut progress)
-                    .await;
-            }
-            acquire_asset(
+        let transfer = if selected.source == DownloadSource::Npm {
+            let load = npm::load_bamboo(&selected, candidate);
+            let Some(package) = while_selected(&mut settings, &selected, load).await else {
+                continue;
+            };
+            package?
+                .executable
+                .download(&profile, settings.clone(), &selected, &mut progress)
+                .await?
+        } else {
+            acquire_asset_for_settings(
                 &profile,
                 &official,
                 &artifact.executable,
-                transfer_settings,
+                settings.clone(),
+                Some(&selected),
                 &mut progress,
             )
-            .await
+            .await?
         };
-        if let Some(result) = while_selected(&mut settings, &selected, transfer).await {
-            break result?;
+        if let Some(download) = transfer {
+            break download;
         }
     };
     install_kernel(&profile, artifact, version, executable, download.file).await

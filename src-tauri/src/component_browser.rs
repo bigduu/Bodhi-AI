@@ -6,7 +6,7 @@ use crate::browser_runtime::{
 };
 use crate::component_channel::{npm, read_limited, BrowserRuntimeArtifact, Candidate};
 use crate::component_download::{
-    acquire_asset, copy_local_asset, while_selected, DownloadSettings, DownloadSource,
+    acquire_asset_for_settings, copy_local_asset, while_selected, DownloadSettings, DownloadSource,
 };
 use crate::frontend::{safe_relative, valid_sha256};
 use flate2::read::GzDecoder;
@@ -68,9 +68,11 @@ pub(crate) async fn prepare_runtime(
             let browser = package
                 .browser
                 .ok_or("The Bamboo npm package has no browser runtime")?;
-            let transfer = browser.download(&profile, settings.clone(), &mut progress);
-            if let Some(result) = while_selected(&mut settings, &selected, transfer).await {
-                break result?;
+            if let Some(download) = browser
+                .download(&profile, settings.clone(), &selected, &mut progress)
+                .await?
+            {
+                break download;
             }
             continue;
         }
@@ -78,21 +80,23 @@ pub(crate) async fn prepare_runtime(
             let receipt_url =
                 Url::parse(&format!("{RELEASES}/v{version}/{}", receipt_asset_name()))
                     .map_err(|_| "Invalid Bamboo browser receipt URL")?;
-            if let Some(bytes) = download_receipt(&receipt_url, &mut settings).await {
+            if let Some(bytes) = download_receipt(&receipt_url, &selected, &mut settings).await {
                 if let Ok(paths) = reuse_runtime(&profile, artifact, &bytes) {
                     return Ok(paths);
                 }
             }
         }
-        let transfer = acquire_asset(
+        if let Some(download) = acquire_asset_for_settings(
             &profile,
             &url,
             &artifact.archive,
             settings.clone(),
+            Some(&selected),
             &mut progress,
-        );
-        if let Some(result) = while_selected(&mut settings, &selected, transfer).await {
-            break result?;
+        )
+        .await?
+        {
+            break download;
         }
     };
     let expected = artifact.clone();
@@ -242,18 +246,14 @@ fn reuse_runtime(
 
 async fn download_receipt(
     official: &Url,
+    selected: &DownloadSettings,
     settings: &mut watch::Receiver<DownloadSettings>,
 ) -> Option<Vec<u8>> {
-    loop {
-        let selected = settings.borrow_and_update().clone();
-        let (url, _) = selected.route(official).ok()?;
-        let client = selected.artifact_client(official, &url).ok()?;
-        let read = read_limited(&client, url, MAX_RECEIPT_BYTES, "Bamboo browser receipt");
-        let probe = tokio::time::timeout(Duration::from_secs(5), read);
-        if let Some(result) = while_selected(settings, &selected, probe).await {
-            return result.ok()?.ok();
-        }
-    }
+    let (url, _) = selected.route(official).ok()?;
+    let client = selected.artifact_client(official, &url).ok()?;
+    let read = read_limited(&client, url, MAX_RECEIPT_BYTES, "Bamboo browser receipt");
+    let probe = tokio::time::timeout(Duration::from_secs(5), read);
+    while_selected(settings, selected, probe).await?.ok()?.ok()
 }
 
 fn install(
