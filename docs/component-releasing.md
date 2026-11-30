@@ -101,6 +101,25 @@ node scripts/prepare-component-candidate.cjs --seed-catalog bamboo "$seed_dir/ch
 node scripts/prepare-component-candidate.cjs --seed-catalog lotus "$seed_dir/channel-v1.json" 9 > "$seed_dir/lotus-v1.json"
 ```
 
+## Stable catalogs on npm
+
+The `@bigduu/bodhi-stable-catalog` package carries the original reviewed
+`channel-v1.json`, `bamboo-v1.json`, and `lotus-v1.json` from the protected
+`components-stable` branch. Each npm version is tied to one exact source
+revision and keeps the catalog revisions and digests intact. The `latest` tag
+selects the current mirror snapshot. The catalogs still decide which Bamboo
+and Lotus Next versions clients may install.
+
+After a reviewed catalog change, dispatch **Prepare published components**
+from protected `dev` with `component=npm-catalog`. Use `npm_operation=verify` to assemble the snapshot and
+check its members. For the first live version, configure the
+`BODHI_NPM_STAGE_TOKEN` Actions secret with an npm stage-only token authorized
+for `@bigduu`, run `stage`, and approve the retained package in npm's staged
+packages list. Set Trusted Publishing on the package for `bigduu/Bodhi-AI` and
+workflow `prepare-components.yml`. Use `publish` for later snapshots. The
+workflow checks the current protected catalog revision again before upload
+and verifies the exact registry version and integrity.
+
 ## Catalog publication for older shells and initial bootstrap
 
 The workflow defaults to `pair` for the existing catalog. Enter both exact published versions. If change history is needed, enter both previous versions too. The equivalent local command produces a `bodhi-component-candidate/v1` artifact.

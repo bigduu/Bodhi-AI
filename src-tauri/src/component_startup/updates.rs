@@ -495,13 +495,8 @@ impl Manager {
     }
 
     async fn check(&self) -> bool {
-        self.check_with_catalogs(|settings| async move {
-            tokio::join!(
-                stable::load_bamboo(&settings),
-                stable::load_lotus(&settings)
-            )
-        })
-        .await
+        self.check_with_catalogs(|settings| async move { stable::load_pair(&settings).await })
+            .await
     }
 
     async fn check_with_catalogs<F: Future<Output = StableCatalogs> + Send>(

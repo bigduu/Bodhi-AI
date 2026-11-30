@@ -69,14 +69,32 @@ pub(crate) async fn acquire_asset(
     profile: &Profile,
     official: &str,
     expected: &Asset,
-    mut settings: watch::Receiver<DownloadSettings>,
-    mut progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
+    settings: watch::Receiver<DownloadSettings>,
+    progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
 ) -> Result<VerifiedDownload, String> {
+    acquire_asset_for_settings(profile, official, expected, settings, None, progress)
+        .await?
+        .ok_or_else(|| "The component download settings changed".into())
+}
+
+/// Cancel an obsolete transfer before restarting with a different artifact URL.
+/// Once the transfer completes, its verification retains the lock until it settles.
+pub(crate) async fn acquire_asset_for_settings(
+    profile: &Profile,
+    official: &str,
+    expected: &Asset,
+    mut settings: watch::Receiver<DownloadSettings>,
+    bound: Option<&DownloadSettings>,
+    mut progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
+) -> Result<Option<VerifiedDownload>, String> {
     let official = Url::parse(official).map_err(|_| "Invalid official artifact URL")?;
     let mut partial = Partial::open(profile, &official, expected)?;
     let mut tried_clean = false;
     loop {
         let selected = settings.borrow_and_update().clone();
+        if bound.is_some_and(|bound| bound != &selected) {
+            return Ok(None);
+        }
         let (url, source) = selected.route(&official)?;
         let client = selected.artifact_client(&official, &url)?;
         let mut report = |received| progress(source, received, expected.size_bytes);
@@ -89,6 +107,9 @@ pub(crate) async fn acquire_asset(
             !tried_clean,
         );
         let Some(result) = while_selected(&mut settings, &selected, work).await else {
+            if bound.is_some() {
+                return Ok(None);
+            }
             continue;
         };
         let can_retry_clean = result?;
@@ -103,10 +124,13 @@ pub(crate) async fn acquire_asset(
         partial = checked;
         if valid {
             let path = TempPath::from_path(partial.path);
-            return Ok(VerifiedDownload {
+            return Ok(Some(VerifiedDownload {
                 file: NamedTempFile::from_parts(partial.file, path),
                 _lock: partial.lock,
-            });
+            }));
+        }
+        if bound.is_some_and(|bound| bound != &*settings.borrow()) {
+            return Ok(None);
         }
         if !can_retry_clean || tried_clean {
             return Err("The downloaded bytes failed the component catalog SHA-256 check.".into());
