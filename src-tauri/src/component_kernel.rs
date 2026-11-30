@@ -5,7 +5,8 @@ use crate::bamboo_profile::{create_directory, is_link, persist, Profile};
 use crate::bamboo_update::{check_executable_version, RELEASES};
 use crate::component_channel::{npm, Asset, Candidate, NativeArtifact};
 use crate::component_download::{
-    acquire_asset_for_settings, copy_local_asset, while_selected, DownloadSettings, DownloadSource,
+    acquire_asset_for_settings, copy_local_asset, while_selected, AssetDownloadError,
+    DownloadSettings, DownloadSource, NpmFallback,
 };
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
@@ -62,6 +63,7 @@ pub(crate) async fn prepare_kernel(
     profile_data: &Path,
     candidate: &Candidate<'_>,
     mut settings: watch::Receiver<DownloadSettings>,
+    mut on_fallback: impl FnMut(NpmFallback) + Send,
     mut progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
 ) -> Result<VerifiedKernel, String> {
     let artifact = candidate.artifact;
@@ -89,27 +91,35 @@ pub(crate) async fn prepare_kernel(
 
     let download = loop {
         let selected = settings.borrow_and_update().clone();
-        let transfer = if selected.source == DownloadSource::Npm {
+        if selected.source == DownloadSource::Npm {
             let load = npm::load_bamboo(&selected, candidate);
             let Some(package) = while_selected(&mut settings, &selected, load).await else {
                 continue;
             };
-            package?
-                .executable
-                .download(&profile, settings.clone(), &selected, &mut progress)
-                .await?
-        } else {
-            acquire_asset_for_settings(
-                &profile,
-                &official,
-                &artifact.executable,
-                settings.clone(),
-                Some(&selected),
-                &mut progress,
-            )
-            .await?
-        };
-        if let Some(download) = transfer {
+            if let Some(package) = package? {
+                match package
+                    .executable
+                    .download(&profile, settings.clone(), &selected, &mut progress)
+                    .await
+                {
+                    Ok(Some(download)) => break download,
+                    Ok(None) => continue,
+                    Err(AssetDownloadError::NotFound) => {}
+                    Err(error) => return Err(error.into()),
+                }
+            }
+            on_fallback(NpmFallback::Bamboo);
+        }
+        if let Some(download) = acquire_asset_for_settings(
+            &profile,
+            &official,
+            &artifact.executable,
+            settings.clone(),
+            Some(&selected),
+            &mut progress,
+        )
+        .await?
+        {
             break download;
         }
     };
@@ -226,6 +236,7 @@ mod tests {
             scratch.path(),
             &candidate,
             source.clone(),
+            |_| panic!("the GitHub source should need no npm fallback"),
             |source, bytes, total| {
                 assert_eq!(source, Some(DownloadSource::GitHub));
                 assert_eq!(total, candidate.artifact.executable.size_bytes);
@@ -237,9 +248,13 @@ mod tests {
         .unwrap();
         assert_eq!(downloaded, candidate.artifact.executable.size_bytes);
         assert_eq!(kernel.version, candidate.combination.bamboo.version);
-        let cached = prepare_kernel(scratch.path(), &candidate, source, |_, _, _| {
-            panic!("a verified native cache should need no download");
-        })
+        let cached = prepare_kernel(
+            scratch.path(),
+            &candidate,
+            source,
+            |_| panic!("a verified native cache should need no npm fallback"),
+            |_, _, _| panic!("a verified native cache should need no download"),
+        )
         .await
         .unwrap();
         assert_eq!(cached.executable, kernel.executable);

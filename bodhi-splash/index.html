@@ -17,6 +17,7 @@
       #component-download { width: min(340px, 75vw); margin: 12px auto; }
       #component-download progress { width: 100%; accent-color: #8ab4f8; }
       #component-error { color: #ffb8ae; font-size: 13px; overflow-wrap: anywhere; }
+      #source-notice { color: #c4ddff; font-size: 13px; }
       #component-actions { margin-top: 16px; }
       button { font: inherit; border: 1px solid #505763; border-radius: 7px;
         padding: 7px 11px; color: #e9ecf0; background: #2b3038; cursor: pointer; }
@@ -36,6 +37,7 @@
         <progress aria-label="Download progress" data-i18n-label="progress.label"></progress>
         <div class="hint" id="component-download-detail"></div>
       </div>
+      <p id="source-notice" role="status" hidden></p>
       <p id="component-error" role="status" hidden></p>
       <div id="component-actions" hidden>
         <button id="open-download-settings" type="button" data-i18n="source.settings">Download settings</button>

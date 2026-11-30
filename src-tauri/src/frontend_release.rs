@@ -7,7 +7,9 @@ use crate::bamboo_profile::{is_link, publish_directory, Profile};
 #[cfg(test)]
 use crate::component_channel::Asset;
 use crate::component_channel::LotusRelease;
-use crate::component_download::{acquire_asset, DownloadSettings, DownloadSource};
+use crate::component_download::{
+    acquire_asset, AssetDownloadError, DownloadSettings, DownloadSource,
+};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -72,7 +74,15 @@ pub(crate) async fn prepare_release(
         return Ok(frontend);
     }
     let official = download::archive_url(&release.version)?;
-    let download = acquire_asset(&profile, &official, &release.tarball, settings, progress).await?;
+    let download = acquire_asset(&profile, &official, &release.tarball, settings, progress)
+        .await
+        .map_err(|error| match error {
+            AssetDownloadError::NotFound => format!(
+                "The Lotus Next {} archive was not found (HTTP 404). Check for updates again later.",
+                release.version,
+            ),
+            error => error.into(),
+        })?;
     let release = release.clone();
     tokio::task::spawn_blocking(move || {
         let mut download = download;

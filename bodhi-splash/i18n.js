@@ -49,5 +49,18 @@
     return file + " · " + sourceName + " · " + counter;
   }
 
-  window.bodhiI18n = { text, sync, transferText, date: (value) => new Date(value).toLocaleString(locale) };
+  function renderNpmFallback(node, { display, settings }) {
+    const notices = settings.source === "npm"
+      ? display.npmFallbacks.map((reason) => text(`source.npmFallback.${reason}`))
+      : [];
+    if (notices.length && display.error) notices.push(text("source.npmFallback.retry"));
+    const message = notices.join(" ");
+    node.hidden = !message;
+    if (node.textContent !== message) node.textContent = message;
+  }
+
+  window.bodhiI18n = {
+    text, sync, transferText, renderNpmFallback,
+    date: (value) => new Date(value).toLocaleString(locale),
+  };
 })();

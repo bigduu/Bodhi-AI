@@ -99,12 +99,16 @@ fn unpacks_the_exact_original_member_as_a_verified_local_file() {
 }
 
 #[tokio::test]
-async fn consumes_exact_registry_metadata_and_rejects_missing_or_modified_archives() {
-    let bytes = package(&[("package/bamboo-v1.json", b"{\"revision\":42}\n")]);
-    for (status, archive, failure) in [
-        ("200 OK", bytes.as_slice(), None),
-        ("200 OK", b"unexpected package", Some("integrity")),
-        ("404 Not Found", b"", Some("not available on npm Registry")),
+async fn falls_back_on_missing_catalog_metadata_or_archive_and_rejects_modified_bytes() {
+    let name = "package/bamboo-v1.json";
+    let catalog = b"{\"revision\":42}\n";
+    let bytes = package(&[(name, catalog)]);
+    for (metadata_status, archive_status, archive) in [
+        ("200 OK", "200 OK", bytes.as_slice()),
+        ("200 OK", "200 OK", b"unexpected package"),
+        ("200 OK", "404 Not Found", b""),
+        ("404 Not Found", "", b""),
+        ("503 Service Unavailable", "", b""),
     ] {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let registry = format!("http://{}", listener.local_addr().unwrap());
@@ -117,16 +121,20 @@ async fn consumes_exact_registry_metadata_and_rejects_missing_or_modified_archiv
             },
         }))
         .unwrap();
-        let fixture = archive.to_vec();
+        let mut responses = vec![(
+            "/@bigduu%2fbodhi-stable-catalog/latest",
+            metadata_status,
+            metadata,
+        )];
+        if metadata_status == "200 OK" {
+            responses.push((
+                "/@bigduu/bodhi-stable-catalog/-/bodhi-stable-catalog-1.0.42.tgz",
+                archive_status,
+                archive.to_vec(),
+            ));
+        }
         let server = tokio::spawn(async move {
-            for (path, status, payload) in [
-                ("/@bigduu%2fbodhi-stable-catalog/latest", "200 OK", metadata),
-                (
-                    "/@bigduu/bodhi-stable-catalog/-/bodhi-stable-catalog-1.0.42.tgz",
-                    status,
-                    fixture,
-                ),
-            ] {
+            for (path, status, payload) in responses {
                 let (mut stream, _) = listener.accept().await.unwrap();
                 let mut request = Vec::new();
                 while !request.ends_with(b"\r\n\r\n") {
@@ -146,21 +154,35 @@ async fn consumes_exact_registry_metadata_and_rejects_missing_or_modified_archiv
             .timeout(Duration::from_secs(3))
             .build()
             .unwrap();
-        let result = fetch_package(&client, &registry, CATALOG_PACKAGE, "latest").await;
-        if let Some(failure) = failure {
-            assert!(result.unwrap_err().to_string().contains(failure));
-        } else {
-            assert_eq!(
-                read_members(&result.unwrap(), ["package/bamboo-v1.json"]).unwrap()[0],
-                b"{\"revision\":42}\n"
-            );
+        let mut fallback = None;
+        let result =
+            fetch_catalog(&client, &registry, [name], |notice| fallback = Some(notice)).await;
+        match (metadata_status, archive_status) {
+            ("404 Not Found", _) | (_, "404 Not Found") => {
+                assert!(result.unwrap().is_none());
+                assert_eq!(fallback, Some(NpmFallback::Catalog));
+            }
+            ("503 Service Unavailable", _) => {
+                assert!(matches!(result, Err(ReleaseCheckError::Unavailable(_))));
+                assert_eq!(fallback, None);
+            }
+            _ if archive == bytes => {
+                assert_eq!(result.unwrap().unwrap()[0], catalog);
+                assert_eq!(fallback, None);
+            }
+            _ => {
+                assert!(
+                    matches!(result, Err(ReleaseCheckError::Rejected(error)) if error.contains("integrity"))
+                );
+                assert_eq!(fallback, None);
+            }
         }
         server.await.unwrap();
     }
 }
 
 #[test]
-fn npm_route_requires_the_registry_and_reports_the_selected_source() {
+fn npm_route_reports_the_effective_official_source() {
     let settings = DownloadSettings {
         source: DownloadSource::Npm,
         ..Default::default()
@@ -171,7 +193,15 @@ fn npm_route_requires_the_registry_and_reports_the_selected_source() {
         settings.route(&registry).unwrap(),
         (registry, Some(DownloadSource::Npm))
     );
+    let github = Url::parse(
+        "https://github.com/bigduu/Bamboo-agent/releases/download/v2026.11.58/bamboo-test",
+    )
+    .unwrap();
+    assert_eq!(
+        settings.route(&github).unwrap(),
+        (github, Some(DownloadSource::GitHub))
+    );
     assert!(settings
-        .route(&Url::parse("https://github.com/bigduu/Bamboo-agent").unwrap())
+        .route(&Url::parse("https://other.example/asset").unwrap())
         .is_err());
 }

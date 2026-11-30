@@ -297,6 +297,7 @@ function render(snapshot) {
   renderSettings(snapshot.settings);
   renderGithubToken();
   renderUpdates(snapshot);
+  i18n.renderNpmFallback(get("source-notice"), snapshot);
   get("last-check").textContent = snapshot.lastCheck
     ? i18n.text("updates.lastCheck", { date: i18n.date(snapshot.lastCheck) })
     : "";

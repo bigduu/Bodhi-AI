@@ -9,8 +9,9 @@ if (window.__TAURI_INTERNALS__) {
   let unavailable = 0;
   async function refresh() {
     try {
-      const { display, locale } = await invoke("component_snapshot");
-      await i18n.sync(locale);
+      const snapshot = await invoke("component_snapshot");
+      const { display } = snapshot;
+      await i18n.sync(snapshot.locale);
       const failed = display.phase === "startupFailed";
       const title = get("startup-title");
       title.dataset.i18n = failed ? "startup.failed" : "startup.title";
@@ -20,6 +21,7 @@ if (window.__TAURI_INTERNALS__) {
       get("component-actions").hidden = false;
       get("retry-startup").hidden = !failed;
       const error = actionError || display.error;
+      i18n.renderNpmFallback(get("source-notice"), snapshot);
       get("component-error").hidden = !error;
       get("component-error").textContent = error || "";
       const progress = display.progress;

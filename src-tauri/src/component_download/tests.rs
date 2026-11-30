@@ -193,6 +193,22 @@ async fn a_source_change_keeps_completed_bytes_and_releases_the_transfer_lock() 
 }
 
 #[tokio::test]
+async fn transfer_distinguishes_a_missing_archive_from_other_http_failures() {
+    for (response, missing) in [
+        ("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", true),
+        ("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n", false),
+    ] {
+        let (url, requests) = serve(&[response]).await;
+        let mut file = tempfile::tempfile().unwrap();
+        let error = transfer_asset(&local_client(), &url, &mut file, 10, &mut |_| {}, true)
+            .await
+            .unwrap_err();
+        assert_eq!(matches!(error, AssetDownloadError::NotFound), missing);
+        assert_eq!(requests.await.unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
 async fn automatic_retry_requests_only_the_missing_bytes() {
     let (url, requests) = serve(&[
         "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabc",
@@ -415,9 +431,13 @@ async fn the_configured_forward_proxy_authenticates_catalog_and_mirror_requests(
     }
     .validated()
     .unwrap();
-    assert!(crate::component_channel::stable::load_lotus(&settings)
+    assert!(
+        crate::component_channel::stable::load_lotus(&settings, |_| {
+            panic!("custom mirrors read the GitHub catalog directly");
+        })
         .await
-        .is_err());
+        .is_err()
+    );
     let official =
         Url::parse("https://registry.npmjs.org/@bigduu/lotus-next/-/lotus-next-1.0.0.tgz").unwrap();
     let selected = settings.route(&official).unwrap().0;
