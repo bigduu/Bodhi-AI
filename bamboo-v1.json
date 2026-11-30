@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 9,
-  "recommendedVersion": "2026.11.56",
+  "revision": 10,
+  "recommendedVersion": "2026.11.57",
   "releases": [
     {
       "release": {
@@ -1202,6 +1202,114 @@
         "Merge pull request #3340 from bigduu/bamboo/fix/1871-initial-split-model-limits",
         "fix: keep config set on its original layout",
         "Merge pull request #3341 from bigduu/bamboo/fix/1870-legacy-cli-layout"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.11.57",
+        "sourceRevision": "ef6ee3e5445c9b56ac5c7a5ad2c8c79a2dc20751",
+        "manifest": {
+          "sha256": "b5d4600cadbee10bcd815eca3c4fcf6a0b97007f683c985ee845becc01f1aa56",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "3f90d5878275784d2438d98901acb744f6fb985b7c7e1175eba195824841df1e",
+          "sizeBytes": 49048
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "c9ce754da7aaed166d7660fd3ecdbd26e5a8572b3efb87cdfc055f6033b21bf3",
+              "sizeBytes": 283605040
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "37c209295810822eaf809a87df859aebac3615a91022d7247769ae99ff34f92d",
+                "sizeBytes": 135226687
+              },
+              "receiptSha256": "0ac077114ca14df1e0ce3d7e5aea9f942e815de5ed31c37dba702b5d380674f9"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "84fdef74dd498981a8c08aa6c45d44896e80fc0864e3d09d588ad3f05ac95c8f",
+              "sizeBytes": 230381056
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "4712d68b235e2ca14b9622f63e60d7b854090117174e34f7319dd5deecbdf842",
+                "sizeBytes": 154110825
+              },
+              "receiptSha256": "267b58b674659a866a11fe78288a2292c7333f218ab5e5f5016d7771a5b8ae61"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "3a8dfe37b298d99b1424130e86d206505deb2acef2777b31bdb7b852fe756aee",
+              "sizeBytes": 310994392
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "52278c68145d3b683179b319a25745d0fa700b7f473b2f77a6ec2bb3e70f00b0",
+                "sizeBytes": 163869369
+              },
+              "receiptSha256": "b5f084dc4c9442dfb3f479db493b080aab4ac9f48d62e1093ecb794db0ac360e"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "dc23f4e1b318ed321cbea185e74424099b70615258e83091cabfcb8839949ccf",
+              "sizeBytes": 278602240
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "dea82d9f7979ce6c6c22eb9c5bcfe39f16a79e65aa9987e535f1b869e33a39f6",
+                "sizeBytes": 158150818
+              },
+              "receiptSha256": "a7dadffb7ee1ede66cd83bfa91388b0e1f9176479022e325e530d530624bf0e6"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "60882c5e32c783dfd87497bda64b218cfe11ff2720a9cc85fca9199b1d2aa55f",
+              "sizeBytes": 325566744
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "50fe6ba8bd538d8e43ff20e45bc2d01ac439f6b6b0ba1d9da06fb8a2b7737205",
+                "sizeBytes": 156682714
+              },
+              "receiptSha256": "e8ad62e114718d0059e87ea0cded9c775d6b958869331c71e815ca99f06b5497"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "fix: report Actor claim readback by write phase",
+        "Merge pull request #3342 from bigduu/bamboo/fix/1842-claim-readback-outcome",
+        "fix(browser): settle pointer navigation to reused tabs",
+        "Merge pull request #3343 from bigduu/bamboo/fix/1245-named-tab-navigation",
+        "feat: ship native Bamboo executables through npm",
+        "refactor: reuse the legacy model limits atomic writer",
+        "Merge pull request #3346 from bigduu/bamboo/feat/3345-native-npm-packages",
+        "Merge the accepted dev base into the Model Limits writer",
+        "test: observe legacy model limits write before cancelling",
+        "Merge pull request #3347 from bigduu/bamboo/refactor/1591-legacy-model-limits-writer"
       ]
     }
   ]
