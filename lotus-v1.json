@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 6,
-  "recommendedVersion": "2026.11.40",
+  "revision": 7,
+  "recommendedVersion": "2026.11.41",
   "releases": [
     {
       "release": {
@@ -161,6 +161,22 @@
         "Merge pull request #782 from bigduu/lotus-next/fix/781-webkit-chat-width",
         "Merge commit 'b768aeb78eff31244b1c804b07190346e831f854' into lotus-next/fix/780-composer-prediction-idle",
         "Merge pull request #783 from bigduu/lotus-next/fix/780-composer-prediction-idle"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.11.41",
+        "sourceRevision": "42587247484f9aa371a0e06c0aec13d294b88e35",
+        "manifestSha256": "aadd0836fd08b9fdca50020b7a3287d4459756a742c532b03af1f8c4e1d43f34",
+        "resourcesSha256": "c5191c4b5cf08bf716f8a9ee3fdc24940976018fdd8fee101498f59ae6cb3d8f",
+        "tarball": {
+          "sha256": "934432b0b09aad1e023d7c8ed42700dd851bcfaf5500ded0bee9085c2375e06e",
+          "sizeBytes": 4165696
+        }
+      },
+      "changes": [
+        "feat(sidebar): open the Project Manager conversation",
+        "Merge pull request #786 from bigduu/lotus-next/feat/785-project-manager-chat"
       ]
     }
   ]
