@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 10,
-  "recommendedVersion": "2026.11.57",
+  "revision": 11,
+  "recommendedVersion": "2026.11.58",
   "releases": [
     {
       "release": {
@@ -1310,6 +1310,129 @@
         "Merge the accepted dev base into the Model Limits writer",
         "test: observe legacy model limits write before cancelling",
         "Merge pull request #3347 from bigduu/bamboo/refactor/1591-legacy-model-limits-writer"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.11.58",
+        "sourceRevision": "f37c1bd97dfed7d7aa7d56bdd28ea617a6da9e18",
+        "manifest": {
+          "sha256": "140db557d9641582af3542524079c0ca2c6ac726df0c87cfc555be37e03401d4",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "3f90d5878275784d2438d98901acb744f6fb985b7c7e1175eba195824841df1e",
+          "sizeBytes": 49048
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "d9b654f0d057db2acacd05b4fba46b6411505e84722f5805c12f60a952d4c7b4",
+              "sizeBytes": 283563520
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "038997c3231e9d1891d028c5e861ba08ca602183b5fba684cab54397de8cae8e",
+                "sizeBytes": 135226688
+              },
+              "receiptSha256": "c2dcbac54bc3d312cd90bfef611557fbed61e636a4436f4c3b30bb3617b8f0e8"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "d6e08c76a2d74f788b1fe747c627bec9c91e9678de66c099cd95a050337c73af",
+              "sizeBytes": 230812160
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "ad58913c17983cde034fdf6e02b9c68ae6b6bf83f56170ffad51865b11c69ea0",
+                "sizeBytes": 154110636
+              },
+              "receiptSha256": "ecfba97168ea354b9ae2f3de0d309e3ab226dc6b2b188b1f6a4aa25ebb07908a"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "6e40f08e026bfe0eb6a241aceff2fbfb7da38497b3c80b153313e9cc834fc599",
+              "sizeBytes": 310826728
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "b749e9c7c765f102443e414a8801fbfd6e9336b25e3f3d30796f9a8dc0233023",
+                "sizeBytes": 163869008
+              },
+              "receiptSha256": "a4b1847a0533ea9d8791d5eefa551d0232986974882b4e255043ee1f1223d9d0"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "027c89954ec99c1824c6741e382bbd5582b7489bd3228da2b9b6209296a54afd",
+              "sizeBytes": 279003136
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "717a026e70efa04f03c633ed61f93a6ef9f410d9b52e89057408b2d9ece58ca4",
+                "sizeBytes": 158150988
+              },
+              "receiptSha256": "688c5cae65d7a81a681a60bf93f33e4e07ad5ad330aeb7ea1a45becd632424a6"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "85445cd63026603b923ab0b644f0da29bfffc0001129d4e6887910b011a1a225",
+              "sizeBytes": 325485376
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "5d26c8cd5dc8a334650308f2e54335b99ed94c4f6eeea5f6e6e7db02de48ea69",
+                "sizeBytes": 156681524
+              },
+              "receiptSha256": "fb27c160add7fd82941e3b91740b713eecfb6e66f0de42a1b7e3305d14c7d3cd"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "feat: package Bamboo desktop runtimes for npm",
+        "perf: count Session detail children without cloning the index",
+        "Merge pull request #3350 from bigduu/bamboo/feat/3348-npm-desktop-runtime",
+        "Merge the accepted dev base into Session detail counts",
+        "fix: recover automatic compaction without a Messages limit",
+        "test: retain Session detail test ownership",
+        "feat(projects): expose the Project Manager conversation",
+        "fix(projects): keep owner-scoped Project reads out of caches",
+        "Merge pull request #3352 from bigduu/bamboo/fix/3351-messages-summary-output-limit",
+        "Merge branch 'dev' into bamboo/perf/3349-session-detail-counts",
+        "test: use physical homes for Observer subscription fixtures",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3353-project-manager-session-projection",
+        "fix(projects): preserve the response for Projects without a Manager",
+        "Merge pull request #3354 from bigduu/bamboo/perf/3349-session-detail-counts",
+        "Merge branch 'dev' into bamboo/fix/2585-observer-fixture-temp-path",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3353-project-manager-session-projection",
+        "fix(storage): reopen initialized search during indexing",
+        "Merge pull request #3357 from bigduu/bamboo/fix/2585-observer-fixture-temp-path",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3353-project-manager-session-projection",
+        "Merge branch 'dev' into bamboo/fix/3358-search-index-reopen",
+        "Merge pull request #3355 from bigduu/bamboo/feat/3353-project-manager-session-projection",
+        "Merge branch 'dev' into bamboo/fix/3358-search-index-reopen",
+        "Merge pull request #3359 from bigduu/bamboo/fix/3358-search-index-reopen",
+        "chore(deps): ship Lotus Next Project Manager conversations in Bamboo",
+        "Merge pull request #3361 from bigduu/bamboo/chore/3360-embed-lotus-2026-11-41"
       ]
     }
   ]
