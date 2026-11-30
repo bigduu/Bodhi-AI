@@ -6,7 +6,8 @@ use crate::browser_runtime::{
 };
 use crate::component_channel::{npm, read_limited, BrowserRuntimeArtifact, Candidate};
 use crate::component_download::{
-    acquire_asset_for_settings, copy_local_asset, while_selected, DownloadSettings, DownloadSource,
+    acquire_asset_for_settings, copy_local_asset, while_selected, AssetDownloadError,
+    DownloadSettings, DownloadSource, NpmFallback,
 };
 use crate::frontend::{safe_relative, valid_sha256};
 use flate2::read::GzDecoder;
@@ -41,6 +42,7 @@ pub(crate) async fn prepare_runtime(
     profile_data: &Path,
     candidate: &Candidate<'_>,
     mut settings: watch::Receiver<DownloadSettings>,
+    mut on_fallback: impl FnMut(NpmFallback) + Send,
     mut progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
 ) -> Result<[PathBuf; 3], String> {
     let artifact = runtime_artifact(candidate)?;
@@ -59,22 +61,26 @@ pub(crate) async fn prepare_runtime(
             let Some(package) = while_selected(&mut settings, &selected, load).await else {
                 continue;
             };
-            let package = package?;
-            if has_cache {
-                if let Ok(paths) = reuse_runtime(&profile, artifact, &package.receipt) {
-                    return Ok(paths);
+            if let Some(package) = package? {
+                if has_cache {
+                    if let Ok(paths) = reuse_runtime(&profile, artifact, &package.receipt) {
+                        return Ok(paths);
+                    }
+                }
+                let browser = package
+                    .browser
+                    .ok_or("The Bamboo npm package has no browser runtime")?;
+                match browser
+                    .download(&profile, settings.clone(), &selected, &mut progress)
+                    .await
+                {
+                    Ok(Some(download)) => break download,
+                    Ok(None) => continue,
+                    Err(AssetDownloadError::NotFound) => {}
+                    Err(error) => return Err(error.into()),
                 }
             }
-            let browser = package
-                .browser
-                .ok_or("The Bamboo npm package has no browser runtime")?;
-            if let Some(download) = browser
-                .download(&profile, settings.clone(), &selected, &mut progress)
-                .await?
-            {
-                break download;
-            }
-            continue;
+            on_fallback(NpmFallback::BrowserRuntime);
         }
         if has_cache {
             let receipt_url =

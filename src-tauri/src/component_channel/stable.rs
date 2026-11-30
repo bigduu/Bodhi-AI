@@ -3,7 +3,7 @@ use super::{
     bamboo_version, notes, producer_client, read_bounded_body, read_error, validate_bamboo_release,
     validate_lotus_release, BambooRelease, LotusRelease, ReleaseCheckError, MAX_CHANNEL_BYTES,
 };
-use crate::component_download::{DownloadSettings, DownloadSource};
+use crate::component_download::{DownloadSettings, NpmFallback};
 use reqwest::{Client, StatusCode, Url};
 use semver::Version;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -60,22 +60,38 @@ struct Document<T> {
 
 pub(crate) async fn load_bamboo(
     settings: &DownloadSettings,
+    on_fallback: impl FnOnce(NpmFallback) + Send,
 ) -> Result<StableCatalog<BambooRelease>, ReleaseCheckError> {
-    if settings.source == DownloadSource::Npm {
-        let [bytes] = super::npm::load_catalog_files(settings, [NPM_BAMBOO]).await?;
+    if let Some([bytes]) =
+        super::npm::load_catalog_files(settings, [NPM_BAMBOO], on_fallback).await?
+    {
         return parse_bamboo(&bytes);
     }
+    download_bamboo(settings).await
+}
+
+async fn download_bamboo(
+    settings: &DownloadSettings,
+) -> Result<StableCatalog<BambooRelease>, ReleaseCheckError> {
     let bytes = download(settings, BAMBOO_CATALOG_URL, "Bodhi Bamboo stable catalog").await?;
     parse_bamboo(&bytes)
 }
 
 pub(crate) async fn load_lotus(
     settings: &DownloadSettings,
+    on_fallback: impl FnOnce(NpmFallback) + Send,
 ) -> Result<StableCatalog<LotusRelease>, ReleaseCheckError> {
-    if settings.source == DownloadSource::Npm {
-        let [bytes] = super::npm::load_catalog_files(settings, [NPM_LOTUS]).await?;
+    if let Some([bytes]) =
+        super::npm::load_catalog_files(settings, [NPM_LOTUS], on_fallback).await?
+    {
         return parse_lotus(&bytes);
     }
+    download_lotus(settings).await
+}
+
+async fn download_lotus(
+    settings: &DownloadSettings,
+) -> Result<StableCatalog<LotusRelease>, ReleaseCheckError> {
     let bytes = download(
         settings,
         LOTUS_CATALOG_URL,
@@ -100,12 +116,13 @@ type CatalogPair = (
     Result<StableCatalog<LotusRelease>, ReleaseCheckError>,
 );
 
-pub(crate) async fn load_pair(settings: &DownloadSettings) -> CatalogPair {
-    if settings.source != DownloadSource::Npm {
-        return tokio::join!(load_bamboo(settings), load_lotus(settings));
-    }
-    match super::npm::load_catalog_files(settings, [NPM_BAMBOO, NPM_LOTUS]).await {
-        Ok([bamboo, lotus]) => (parse_bamboo(&bamboo), parse_lotus(&lotus)),
+pub(crate) async fn load_pair(
+    settings: &DownloadSettings,
+    on_fallback: impl FnOnce(NpmFallback) + Send,
+) -> CatalogPair {
+    match super::npm::load_catalog_files(settings, [NPM_BAMBOO, NPM_LOTUS], on_fallback).await {
+        Ok(Some([bamboo, lotus])) => (parse_bamboo(&bamboo), parse_lotus(&lotus)),
+        Ok(None) => tokio::join!(download_bamboo(settings), download_lotus(settings)),
         Err(error) => (Err(error.clone()), Err(error)),
     }
 }

@@ -61,7 +61,9 @@ impl DownloadSettings {
             (Npm, _) if official.host_str() == Some("registry.npmjs.org") => {
                 Ok((official.clone(), Some(Npm)))
             }
-            (Npm, _) => Err("The selected component is not available through npm Registry.".into()),
+            (Npm, false) => {
+                Err("The selected component is not available through npm Registry.".into())
+            }
             (Custom, _) => {
                 let mut url = mirror(self.mirror_url.as_deref().unwrap_or_default())?;
                 url.set_path(&format!(

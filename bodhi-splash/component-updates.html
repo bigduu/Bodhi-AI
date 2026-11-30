@@ -50,6 +50,7 @@
     p { margin: 9px 0; overflow-wrap: anywhere; }
     progress { width: 100%; accent-color: #8ab4f8; }
     .error { color: #ffb8ae; }
+    #source-notice { color: #c4ddff; }
     ol, ul { padding-left: 22px; }
     li { margin: 5px 0; overflow-wrap: anywhere; }
     #history li { border-bottom: 1px solid #3a3e46; padding: 7px 0; }
@@ -72,6 +73,7 @@
     <small id="last-check"></small>
   </div>
   <p id="phase" role="status" aria-atomic="true"></p>
+  <p id="source-notice" role="status" hidden></p>
   <p id="error" class="error" role="alert" hidden></p>
   <div id="download" hidden>
     <progress id="progress" aria-label="Download progress" data-i18n-label="progress.label"></progress>
