@@ -6,18 +6,19 @@ pub(crate) use bamboo_release::{
 mod github_api;
 pub(crate) mod github_token;
 pub(crate) mod lotus_release;
+pub(crate) mod npm;
 pub(crate) mod producer;
 pub(crate) mod stable;
 
 use crate::bamboo_update::version as bamboo_version;
-use crate::component_download::DownloadSettings;
+use crate::component_download::{DownloadSettings, DownloadSource};
 use reqwest::{redirect::Policy, Client, Response, StatusCode, Url};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Clone, Debug, thiserror::Error)]
 pub(crate) enum ReleaseCheckError {
     #[error("{0}")]
     Unavailable(String),
@@ -284,6 +285,10 @@ fn native_target_index(target: &str) -> Result<usize, String> {
 pub(crate) async fn load_stable(
     settings: &DownloadSettings,
 ) -> Result<VerifiedChannel, ReleaseCheckError> {
+    if settings.source == DownloadSource::Npm {
+        let [bytes] = npm::load_catalog_files(settings, ["package/channel-v1.json"]).await?;
+        return Ok(parse(&bytes)?);
+    }
     let client = producer_client(settings, "Bodhi bootstrap catalog")?;
     let url = Url::parse(STABLE_CATALOG_URL).map_err(|error| error.to_string())?;
     let bytes = read_limited(&client, url, MAX_CHANNEL_BYTES, "The component catalog").await?;

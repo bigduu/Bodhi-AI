@@ -1,0 +1,338 @@
+//! Read approved component identities and archive bytes from the official npm registry.
+
+#[cfg(test)]
+mod tests;
+
+use super::{asset, producer_client, Asset, Candidate, ReleaseCheckError};
+use crate::bamboo_profile::Profile;
+use crate::component_download::{
+    acquire_asset_for_settings, DownloadSettings, DownloadSource, VerifiedDownload,
+};
+use base64::{engine::general_purpose::STANDARD, Engine};
+use flate2::read::GzDecoder;
+use reqwest::{Client, StatusCode, Url};
+use semver::Version;
+use serde::Deserialize;
+use sha2::{Digest, Sha256, Sha512};
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::{self, Read, Seek};
+use tempfile::{Builder, NamedTempFile};
+use tokio::sync::watch;
+
+const REGISTRY: &str = "https://registry.npmjs.org";
+const CATALOG_PACKAGE: &str = "bodhi-stable-catalog";
+const BAMBOO_PACKAGE: &str = "bamboo-agent";
+const BAMBOO_MANIFEST: &str = "package/bamboo-sidecars-v3.json";
+const NPM_MANIFEST: &str = "package/bamboo-npm-assets-v1.json";
+const MAX_PACKAGE: usize = 4 * 1024 * 1024;
+const MAX_ARTIFACT: u64 = 1024 * 1024 * 1024;
+
+#[derive(Deserialize)]
+struct RegistryVersion {
+    name: String,
+    version: String,
+    dist: RegistryArchive,
+}
+
+#[derive(Deserialize)]
+struct RegistryArchive {
+    tarball: String,
+    integrity: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Index {
+    schema_version: u32,
+    version: String,
+    source_revision: String,
+    bamboo_manifest_sha256: String,
+    artifacts: BTreeMap<String, Transport>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Transport {
+    executable: Asset,
+    browser_runtime: Asset,
+    browser_receipt: String,
+}
+
+pub(crate) struct BambooPackage {
+    pub executable: Component,
+    pub browser: Option<Component>,
+    pub receipt: Vec<u8>,
+}
+
+pub(crate) struct Component {
+    url: String,
+    archive: Asset,
+    member: String,
+    original: Asset,
+}
+
+fn archive_url(registry: &str, package: &str, version: &str) -> String {
+    format!("{registry}/@bigduu/{package}/-/{package}-{version}.tgz")
+}
+
+async fn fetch(client: &Client, address: &str, limit: usize) -> Result<Vec<u8>, ReleaseCheckError> {
+    let url = Url::parse(address).map_err(|_| "Invalid npm component URL")?;
+    let response = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|error| super::read_error(error, "npm Registry"))?;
+    let status = response.status();
+    if status == StatusCode::OK {
+        return super::read_bounded_body(response, limit, "npm Registry").await;
+    }
+    if status == StatusCode::NOT_FOUND {
+        return Err("The selected release is not available on npm Registry.".into());
+    }
+    let error = format!("npm Registry returned HTTP {status}");
+    if status.is_server_error()
+        || matches!(
+            status,
+            StatusCode::FORBIDDEN | StatusCode::REQUEST_TIMEOUT | StatusCode::TOO_MANY_REQUESTS
+        )
+    {
+        return Err(ReleaseCheckError::Unavailable(error));
+    }
+    Err(error.into())
+}
+
+async fn fetch_package(
+    client: &Client,
+    registry: &str,
+    package: &str,
+    reference: &str,
+) -> Result<Vec<u8>, ReleaseCheckError> {
+    let metadata_url = format!("{registry}/@bigduu%2f{package}/{reference}");
+    let bytes = fetch(client, &metadata_url, super::MAX_CHANNEL_BYTES).await?;
+    let metadata: RegistryVersion =
+        serde_json::from_slice(&bytes).map_err(|_| "Invalid npm component package metadata")?;
+    let version = Version::parse(&metadata.version).map_err(|_| "Invalid npm component version")?;
+    if metadata.name != format!("@bigduu/{package}")
+        || version.to_string() != metadata.version
+        || !version.pre.is_empty()
+        || !version.build.is_empty()
+        || (reference != "latest" && reference != metadata.version)
+        || (package == CATALOG_PACKAGE && (version.major != 1 || version.minor != 0))
+    {
+        return Err("npm component package identity does not match the request".into());
+    }
+    let location = archive_url(registry, package, &metadata.version);
+    if metadata.dist.tarball != location {
+        return Err("Unexpected npm component archive URL".into());
+    }
+    let integrity = metadata
+        .dist
+        .integrity
+        .strip_prefix("sha512-")
+        .and_then(|encoded| STANDARD.decode(encoded).ok())
+        .filter(|digest| digest.len() == 64)
+        .ok_or("Invalid npm component archive integrity")?;
+    let archive = fetch(client, &location, MAX_PACKAGE).await?;
+    if Sha512::digest(&archive)[..] != integrity[..] {
+        return Err("The npm package failed its integrity check".into());
+    }
+    Ok(archive)
+}
+
+fn read_members<const N: usize>(bytes: &[u8], names: [&str; N]) -> Result<[Vec<u8>; N], String> {
+    let mut archive = tar::Archive::new(GzDecoder::new(bytes).take(2 * MAX_PACKAGE as u64));
+    let mut contents: [Option<Vec<u8>>; N] = std::array::from_fn(|_| None);
+    for entry in archive.entries().map_err(|error| error.to_string())? {
+        let mut entry = entry.map_err(|error| error.to_string())?;
+        if let Some(index) = names
+            .iter()
+            .position(|name| entry.path_bytes() == name.as_bytes())
+        {
+            if contents[index].is_some()
+                || !entry.header().entry_type().is_file()
+                || !(1..=super::MAX_CHANNEL_BYTES as u64).contains(&entry.size())
+            {
+                return Err("Invalid member in the npm component package".into());
+            }
+            let mut bytes = Vec::with_capacity(entry.size() as usize);
+            entry
+                .read_to_end(&mut bytes)
+                .map_err(|error| error.to_string())?;
+            contents[index] = Some(bytes);
+        }
+    }
+    let mut result = std::array::from_fn(|_| Vec::new());
+    for (index, bytes) in contents.into_iter().enumerate() {
+        result[index] = bytes.ok_or_else(|| format!("The npm package lacks {}", names[index]))?;
+    }
+    Ok(result)
+}
+
+pub(super) async fn load_catalog_files<const N: usize>(
+    settings: &DownloadSettings,
+    names: [&str; N],
+) -> Result<[Vec<u8>; N], ReleaseCheckError> {
+    let client = producer_client(settings, "npm component catalog")?;
+    let package = fetch_package(&client, REGISTRY, CATALOG_PACKAGE, "latest").await?;
+    Ok(read_members(&package, names)?)
+}
+
+fn platform(target: &str) -> Result<&'static str, String> {
+    match target {
+        "aarch64-apple-darwin" => Ok("darwin-arm64"),
+        "aarch64-unknown-linux-gnu" => Ok("linux-arm64"),
+        "x86_64-unknown-linux-gnu" => Ok("linux-x64"),
+        "aarch64-pc-windows-msvc" => Ok("win32-arm64"),
+        "x86_64-pc-windows-msvc" => Ok("win32-x64"),
+        _ => Err("The current platform has no Bamboo npm package".into()),
+    }
+}
+
+fn bamboo_package(bytes: &[u8], candidate: &Candidate<'_>) -> Result<BambooPackage, String> {
+    let [manifest, index] = read_members(bytes, [BAMBOO_MANIFEST, NPM_MANIFEST])?;
+    let release = &candidate.combination.bamboo;
+    let manifest_sha256 = format!("{:x}", Sha256::digest(&manifest));
+    let mut index: Index =
+        serde_json::from_slice(&index).map_err(|_| "Invalid Bamboo npm artifact manifest")?;
+    if index.schema_version != 1
+        || index.version != release.version
+        || index.source_revision != release.source_revision
+        || index.bamboo_manifest_sha256 != manifest_sha256
+        || release.manifest.sha256 != manifest_sha256
+        || manifest.len() as u64 != release.manifest.size_bytes
+    {
+        return Err("Bamboo npm artifacts do not match the approved release".into());
+    }
+    let native = candidate.artifact;
+    let platform = platform(&native.target)?;
+    let transport = index
+        .artifacts
+        .remove(&native.target)
+        .ok_or("The Bamboo npm manifest lacks the current platform")?;
+    if !asset(&transport.executable, 1, MAX_ARTIFACT)
+        || !asset(&transport.browser_runtime, 1, MAX_ARTIFACT)
+    {
+        return Err("Invalid Bamboo npm archive size or digest".into());
+    }
+    let receipt = STANDARD
+        .decode(transport.browser_receipt)
+        .map_err(|_| "Invalid Bamboo npm browser receipt")?;
+    if let Some(runtime) = &native.browser_runtime {
+        if receipt.len() > crate::browser_runtime::MAX_RECEIPT_BYTES
+            || format!("{:x}", Sha256::digest(&receipt)) != runtime.receipt_sha256
+        {
+            return Err("The npm browser receipt differs from the approved release".into());
+        }
+    }
+    let executable = Component {
+        url: archive_url(
+            REGISTRY,
+            &format!("{BAMBOO_PACKAGE}-{platform}"),
+            &release.version,
+        ),
+        archive: transport.executable,
+        member: format!("package/bin/{}", native.asset_name),
+        original: native.executable.clone(),
+    };
+    let browser = native.browser_runtime.as_ref().map(|runtime| Component {
+        url: archive_url(
+            REGISTRY,
+            &format!("bamboo-browser-runtime-{platform}"),
+            &release.version,
+        ),
+        archive: transport.browser_runtime,
+        member: format!("package/{}", runtime.asset_name),
+        original: runtime.archive.clone(),
+    });
+    Ok(BambooPackage {
+        executable,
+        browser,
+        receipt,
+    })
+}
+
+pub(crate) async fn load_bamboo(
+    settings: &DownloadSettings,
+    candidate: &Candidate<'_>,
+) -> Result<BambooPackage, String> {
+    let client = producer_client(settings, "npm Bamboo component")?;
+    let package = fetch_package(
+        &client,
+        REGISTRY,
+        BAMBOO_PACKAGE,
+        &candidate.combination.bamboo.version,
+    )
+    .await?;
+    bamboo_package(&package, candidate)
+}
+
+impl Component {
+    pub(crate) async fn download(
+        self,
+        profile: &Profile,
+        settings: watch::Receiver<DownloadSettings>,
+        selected: &DownloadSettings,
+        progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
+    ) -> Result<Option<VerifiedDownload>, String> {
+        let Some(mut download) = acquire_asset_for_settings(
+            profile,
+            &self.url,
+            &self.archive,
+            settings,
+            Some(selected),
+            progress,
+        )
+        .await?
+        else {
+            return Ok(None);
+        };
+        let profile = profile.clone();
+        tokio::task::spawn_blocking(move || {
+            download.file = self
+                .unpack(&profile, download.file.as_file_mut())
+                .map_err(|error| error.to_string())?;
+            Ok(Some(download))
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    }
+
+    fn unpack(&self, profile: &Profile, input: &mut File) -> io::Result<NamedTempFile> {
+        let decoder = GzDecoder::new(input);
+        let mut archive =
+            tar::Archive::new(decoder.take(self.original.size_bytes + MAX_PACKAGE as u64));
+        let mut staged = None;
+        for entry in archive.entries()? {
+            let mut entry = entry?;
+            if entry.path_bytes() == self.member.as_bytes() {
+                if staged.is_some()
+                    || !entry.header().entry_type().is_file()
+                    || entry.size() != self.original.size_bytes
+                {
+                    return Err(io::Error::other("Invalid Bamboo member in the npm archive"));
+                }
+                let mut builder = Builder::new();
+                if self.member.ends_with(".exe") {
+                    builder.suffix(".exe");
+                }
+                let mut output = builder.tempfile_in(&profile.state_dir)?;
+                let length = io::copy(&mut entry, &mut output)?;
+                output.as_file_mut().rewind()?;
+                let mut hash = Sha256::new();
+                io::copy(output.as_file_mut(), &mut hash)?;
+                if length != self.original.size_bytes
+                    || format!("{:x}", hash.finalize()) != self.original.sha256
+                {
+                    return Err(io::Error::other(
+                        "The npm payload differs from the approved Bamboo asset",
+                    ));
+                }
+                output.as_file().sync_all()?;
+                output.as_file_mut().rewind()?;
+                staged = Some(output);
+            }
+        }
+        staged.ok_or_else(|| io::Error::other("The npm archive lacks the approved Bamboo asset"))
+    }
+}

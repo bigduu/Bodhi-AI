@@ -3,7 +3,7 @@ use super::{
     bamboo_version, notes, producer_client, read_bounded_body, read_error, validate_bamboo_release,
     validate_lotus_release, BambooRelease, LotusRelease, ReleaseCheckError, MAX_CHANNEL_BYTES,
 };
-use crate::component_download::DownloadSettings;
+use crate::component_download::{DownloadSettings, DownloadSource};
 use reqwest::{Client, StatusCode, Url};
 use semver::Version;
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -14,6 +14,8 @@ const BAMBOO_CATALOG_URL: &str =
     "https://raw.githubusercontent.com/bigduu/Bodhi-AI/components-stable/bamboo-v1.json";
 const LOTUS_CATALOG_URL: &str =
     "https://raw.githubusercontent.com/bigduu/Bodhi-AI/components-stable/lotus-v1.json";
+const NPM_BAMBOO: &str = "package/bamboo-v1.json";
+const NPM_LOTUS: &str = "package/lotus-v1.json";
 const MAX_RELEASES: usize = 64;
 
 #[derive(Debug, Deserialize)]
@@ -59,6 +61,10 @@ struct Document<T> {
 pub(crate) async fn load_bamboo(
     settings: &DownloadSettings,
 ) -> Result<StableCatalog<BambooRelease>, ReleaseCheckError> {
+    if settings.source == DownloadSource::Npm {
+        let [bytes] = super::npm::load_catalog_files(settings, [NPM_BAMBOO]).await?;
+        return parse_bamboo(&bytes);
+    }
     let bytes = download(settings, BAMBOO_CATALOG_URL, "Bodhi Bamboo stable catalog").await?;
     parse_bamboo(&bytes)
 }
@@ -66,6 +72,10 @@ pub(crate) async fn load_bamboo(
 pub(crate) async fn load_lotus(
     settings: &DownloadSettings,
 ) -> Result<StableCatalog<LotusRelease>, ReleaseCheckError> {
+    if settings.source == DownloadSource::Npm {
+        let [bytes] = super::npm::load_catalog_files(settings, [NPM_LOTUS]).await?;
+        return parse_lotus(&bytes);
+    }
     let bytes = download(
         settings,
         LOTUS_CATALOG_URL,
@@ -83,6 +93,21 @@ async fn download(
     let client = producer_client(settings, label)?;
     let url = Url::parse(url).map_err(|error| error.to_string())?;
     fetch(&client, url, label).await
+}
+
+type CatalogPair = (
+    Result<StableCatalog<BambooRelease>, ReleaseCheckError>,
+    Result<StableCatalog<LotusRelease>, ReleaseCheckError>,
+);
+
+pub(crate) async fn load_pair(settings: &DownloadSettings) -> CatalogPair {
+    if settings.source != DownloadSource::Npm {
+        return tokio::join!(load_bamboo(settings), load_lotus(settings));
+    }
+    match super::npm::load_catalog_files(settings, [NPM_BAMBOO, NPM_LOTUS]).await {
+        Ok([bamboo, lotus]) => (parse_bamboo(&bamboo), parse_lotus(&lotus)),
+        Err(error) => (Err(error.clone()), Err(error)),
+    }
 }
 
 async fn fetch(client: &Client, url: Url, label: &str) -> Result<Vec<u8>, ReleaseCheckError> {

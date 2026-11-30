@@ -3,9 +3,9 @@ mod native;
 
 use crate::bamboo_profile::{create_directory, is_link, persist, Profile};
 use crate::bamboo_update::{check_executable_version, RELEASES};
-use crate::component_channel::{Asset, Candidate, NativeArtifact};
+use crate::component_channel::{npm, Asset, Candidate, NativeArtifact};
 use crate::component_download::{
-    acquire_asset, copy_local_asset, DownloadSettings, DownloadSource,
+    acquire_asset_for_settings, copy_local_asset, while_selected, DownloadSettings, DownloadSource,
 };
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
@@ -61,8 +61,8 @@ pub(crate) async fn reopen_kernel(
 pub(crate) async fn prepare_kernel(
     profile_data: &Path,
     candidate: &Candidate<'_>,
-    settings: watch::Receiver<DownloadSettings>,
-    progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
+    mut settings: watch::Receiver<DownloadSettings>,
+    mut progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
 ) -> Result<VerifiedKernel, String> {
     let artifact = candidate.artifact;
     validate_artifact(artifact)?;
@@ -87,14 +87,32 @@ pub(crate) async fn prepare_kernel(
         return Ok(result());
     }
 
-    let download = acquire_asset(
-        &profile,
-        &official,
-        &artifact.executable,
-        settings,
-        progress,
-    )
-    .await?;
+    let download = loop {
+        let selected = settings.borrow_and_update().clone();
+        let transfer = if selected.source == DownloadSource::Npm {
+            let load = npm::load_bamboo(&selected, candidate);
+            let Some(package) = while_selected(&mut settings, &selected, load).await else {
+                continue;
+            };
+            package?
+                .executable
+                .download(&profile, settings.clone(), &selected, &mut progress)
+                .await?
+        } else {
+            acquire_asset_for_settings(
+                &profile,
+                &official,
+                &artifact.executable,
+                settings.clone(),
+                Some(&selected),
+                &mut progress,
+            )
+            .await?
+        };
+        if let Some(download) = transfer {
+            break download;
+        }
+    };
     install_kernel(&profile, artifact, version, executable, download.file).await
 }
 
