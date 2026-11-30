@@ -9,6 +9,7 @@ use crate::component_channel::Asset;
 use crate::frontend::valid_sha256;
 use reqwest::header::{ACCEPT_ENCODING, CONTENT_ENCODING, CONTENT_RANGE, RANGE};
 use reqwest::{Client, StatusCode, Url};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -18,6 +19,40 @@ use tempfile::{Builder, NamedTempFile, TempPath};
 use tokio::sync::watch;
 
 const MAX_ATTEMPTS: u64 = 3;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum NpmFallback {
+    Catalog,
+    Bamboo,
+    BrowserRuntime,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum AssetDownloadError {
+    #[error("The component download source returned HTTP 404.")]
+    NotFound,
+    #[error("{0}")]
+    Other(String),
+}
+
+impl From<String> for AssetDownloadError {
+    fn from(message: String) -> Self {
+        Self::Other(message)
+    }
+}
+
+impl From<&str> for AssetDownloadError {
+    fn from(message: &str) -> Self {
+        Self::Other(message.into())
+    }
+}
+
+impl From<AssetDownloadError> for String {
+    fn from(error: AssetDownloadError) -> Self {
+        error.to_string()
+    }
+}
 
 pub(crate) struct VerifiedDownload {
     pub file: NamedTempFile,
@@ -71,7 +106,7 @@ pub(crate) async fn acquire_asset(
     expected: &Asset,
     settings: watch::Receiver<DownloadSettings>,
     progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
-) -> Result<VerifiedDownload, String> {
+) -> Result<VerifiedDownload, AssetDownloadError> {
     acquire_asset_for_settings(profile, official, expected, settings, None, progress)
         .await?
         .ok_or_else(|| "The component download settings changed".into())
@@ -86,7 +121,7 @@ pub(crate) async fn acquire_asset_for_settings(
     mut settings: watch::Receiver<DownloadSettings>,
     bound: Option<&DownloadSettings>,
     mut progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
-) -> Result<Option<VerifiedDownload>, String> {
+) -> Result<Option<VerifiedDownload>, AssetDownloadError> {
     let official = Url::parse(official).map_err(|_| "Invalid official artifact URL")?;
     let mut partial = Partial::open(profile, &official, expected)?;
     let mut tried_clean = false;
@@ -240,7 +275,7 @@ async fn transfer_asset(
     total: u64,
     progress: &mut (impl FnMut(u64) + Send),
     allow_parallel: bool,
-) -> Result<bool, String> {
+) -> Result<bool, AssetDownloadError> {
     let size = file.metadata().map_err(|error| error.to_string())?.len();
     if allow_parallel
         && total.saturating_sub(size) >= parallel::MIN_REMAINING
@@ -260,24 +295,25 @@ async fn transfer(
     file: &mut File,
     total: u64,
     progress: &mut (impl FnMut(u64) + Send),
-) -> Result<u64, String> {
+) -> Result<u64, AssetDownloadError> {
     for attempt in 1..MAX_ATTEMPTS {
         match request(client, url, file, total, progress).await {
             Err(TransferError::Interrupted(_)) => {
                 tokio::time::sleep(Duration::from_secs(attempt)).await;
             }
-            result => return result.map_err(TransferError::message),
+            result => return result.map_err(Into::into),
         }
     }
     request(client, url, file, total, progress)
         .await
-        .map_err(TransferError::message)
+        .map_err(Into::into)
 }
 
 #[derive(Debug)]
 enum TransferError {
     Interrupted(String),
     Invalid(String),
+    NotFound,
 }
 
 impl TransferError {
@@ -290,11 +326,16 @@ impl TransferError {
             Self::Invalid(message)
         }
     }
+}
 
-    fn message(self) -> String {
-        match self {
-            Self::Interrupted(message) => format!("Component download interrupted: {message}"),
-            Self::Invalid(message) => message,
+impl From<TransferError> for AssetDownloadError {
+    fn from(error: TransferError) -> Self {
+        match error {
+            TransferError::Interrupted(message) => {
+                format!("Component download interrupted: {message}").into()
+            }
+            TransferError::Invalid(message) => message.into(),
+            TransferError::NotFound => Self::NotFound,
         }
     }
 }
@@ -339,6 +380,7 @@ async fn request(
                 range_start = 0;
                 continue;
             }
+            StatusCode::NOT_FOUND => return Err(TransferError::NotFound),
             status => {
                 return Err(TransferError::Invalid(format!(
                     "The component download source returned HTTP {status}."

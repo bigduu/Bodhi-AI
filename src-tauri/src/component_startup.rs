@@ -56,7 +56,9 @@ impl Manager {
         let mut settings = self.settings.subscribe();
         loop {
             let selected = settings.borrow_and_update().clone();
-            let load = component_channel::load_stable(&selected);
+            let load = component_channel::load_stable(&selected, |notice| {
+                self.updates.report_npm_fallback(notice);
+            });
             if let Some(result) = while_selected(&mut settings, &selected, load).await {
                 return result;
             }
@@ -94,6 +96,7 @@ impl Manager {
             &self.profile.data,
             &candidate,
             self.settings.subscribe(),
+            |notice| self.updates.report_npm_fallback(notice),
             |source, received, total| {
                 self.updates
                     .progress(&candidate.artifact.asset_name, source, received, total)
@@ -106,6 +109,7 @@ impl Manager {
                     &self.profile.data,
                     &candidate,
                     self.settings.subscribe(),
+                    |notice| self.updates.report_npm_fallback(notice),
                     |source, received, total| {
                         self.updates
                             .progress("Bamboo Browser Runtime", source, received, total)

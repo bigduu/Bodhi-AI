@@ -20,10 +20,12 @@ The terminal installer puts a fresh macOS install in `~/Applications`. On APT-ba
 
 If a component download stalls, open **Download settings** from the startup screen or **Versions and Updates**, choose a mirror or proxy, then retry. Bodhi can resume downloads if the source supports HTTP Range.
 
-Choose **npm Registry** to read the reviewed catalogs and download the exact
-Bamboo executable, managed browser runtime and Lotus Next frontend from npm.
-Bodhi verifies the original component sizes and SHA-256 values before installing.
-The npm option requires those exact approved versions to be available on npm.
+Choose **npm Registry** to prefer npm for the stable catalogs and Bamboo
+downloads. Bodhi automatically tries the official GitHub source when npm
+returns HTTP 404 for a catalog, Bamboo executable or browser runtime. The
+download setting stays on npm so the next check can pick up newly published
+packages. Bodhi verifies the original component sizes and SHA-256 values
+before installing. The approved Lotus Next archive is published on npm.
 
 For a custom mirror, use an HTTPS base such as `https://mirror.example.com/bodhi/`. Append the original asset hostname and path to that base. Bamboo release files go under `/bodhi/github.com/bigduu/Bamboo-agent/releases/download/`. Lotus Next packages go under `/bodhi/registry.npmjs.org/@bigduu/lotus-next/-/`.
 
@@ -49,9 +51,10 @@ brew install --cask bigduu/tap/bodhi
 
 组件下载卡住时，在启动页或「版本与更新」打开「下载设置」，选择镜像或代理后重试。下载源支持 HTTP Range 时可以续传。
 
-选择 **npm Registry** 后，菩提会从 npm 读取已审核的稳定目录，并下载对应版本的
-Bamboo 原生程序、托管浏览器运行时和 Lotus Next 前端。菩提会校验原始文件的大小和
-SHA-256，再安装组件。这个选项需要相应的审核版本已经发布到 npm。
+选择 **npm Registry** 后，菩提会优先从 npm 读取稳定目录并下载 Bamboo 制品。如果
+npm 对目录、Bamboo 原生程序或浏览器运行时返回 HTTP 404，菩提会自动尝试官方
+GitHub 来源。下载设置保留 npm，下次检查仍可发现新发布的包。菩提会在安装前校验
+原始组件大小和 SHA-256。已审核的 Lotus Next 安装包通过 npm 发布。
 
 自定义镜像使用 HTTPS 地址，例如 `https://mirror.example.com/bodhi/`。把原始下载地址的域名和路径接在镜像地址后面。Bamboo 发布文件放在 `/bodhi/github.com/bigduu/Bamboo-agent/releases/download/`，Lotus Next 安装包放在 `/bodhi/registry.npmjs.org/@bigduu/lotus-next/-/`。
 

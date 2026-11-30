@@ -11,7 +11,7 @@ pub(crate) mod producer;
 pub(crate) mod stable;
 
 use crate::bamboo_update::version as bamboo_version;
-use crate::component_download::{DownloadSettings, DownloadSource};
+use crate::component_download::{DownloadSettings, NpmFallback};
 use reqwest::{redirect::Policy, Client, Response, StatusCode, Url};
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -24,6 +24,8 @@ pub(crate) enum ReleaseCheckError {
     Unavailable(String),
     #[error("{0}")]
     Rejected(String),
+    #[error("npm Registry returned HTTP 404 for {0}.")]
+    NpmNotFound(String),
 }
 
 impl From<String> for ReleaseCheckError {
@@ -284,9 +286,11 @@ fn native_target_index(target: &str) -> Result<usize, String> {
 /// mirrors apply to archives whose size and digest the catalog already fixes.
 pub(crate) async fn load_stable(
     settings: &DownloadSettings,
+    on_fallback: impl FnOnce(NpmFallback) + Send,
 ) -> Result<VerifiedChannel, ReleaseCheckError> {
-    if settings.source == DownloadSource::Npm {
-        let [bytes] = npm::load_catalog_files(settings, ["package/channel-v1.json"]).await?;
+    if let Some([bytes]) =
+        npm::load_catalog_files(settings, ["package/channel-v1.json"], on_fallback).await?
+    {
         return Ok(parse(&bytes)?);
     }
     let client = producer_client(settings, "Bodhi bootstrap catalog")?;

@@ -6,7 +6,8 @@ mod tests;
 use super::{asset, producer_client, Asset, Candidate, ReleaseCheckError};
 use crate::bamboo_profile::Profile;
 use crate::component_download::{
-    acquire_asset_for_settings, DownloadSettings, DownloadSource, VerifiedDownload,
+    acquire_asset_for_settings, AssetDownloadError, DownloadSettings, DownloadSource, NpmFallback,
+    VerifiedDownload,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use flate2::read::GzDecoder;
@@ -88,7 +89,7 @@ async fn fetch(client: &Client, address: &str, limit: usize) -> Result<Vec<u8>, 
         return super::read_bounded_body(response, limit, "npm Registry").await;
     }
     if status == StatusCode::NOT_FOUND {
-        return Err("The selected release is not available on npm Registry.".into());
+        return Err(ReleaseCheckError::NpmNotFound(address.into()));
     }
     let error = format!("npm Registry returned HTTP {status}");
     if status.is_server_error()
@@ -172,10 +173,30 @@ fn read_members<const N: usize>(bytes: &[u8], names: [&str; N]) -> Result<[Vec<u
 pub(super) async fn load_catalog_files<const N: usize>(
     settings: &DownloadSettings,
     names: [&str; N],
-) -> Result<[Vec<u8>; N], ReleaseCheckError> {
+    on_fallback: impl FnOnce(NpmFallback) + Send,
+) -> Result<Option<[Vec<u8>; N]>, ReleaseCheckError> {
+    if settings.source != DownloadSource::Npm {
+        return Ok(None);
+    }
     let client = producer_client(settings, "npm component catalog")?;
-    let package = fetch_package(&client, REGISTRY, CATALOG_PACKAGE, "latest").await?;
-    Ok(read_members(&package, names)?)
+    fetch_catalog(&client, REGISTRY, names, on_fallback).await
+}
+
+async fn fetch_catalog<const N: usize>(
+    client: &Client,
+    registry: &str,
+    names: [&str; N],
+    on_fallback: impl FnOnce(NpmFallback) + Send,
+) -> Result<Option<[Vec<u8>; N]>, ReleaseCheckError> {
+    match fetch_package(client, registry, CATALOG_PACKAGE, "latest").await {
+        Ok(package) => Ok(Some(read_members(&package, names)?)),
+        Err(ReleaseCheckError::NpmNotFound(address)) => {
+            log::info!("npm Registry returned HTTP 404 for {address}. Trying GitHub.");
+            on_fallback(NpmFallback::Catalog);
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    }
 }
 
 fn platform(target: &str) -> Result<&'static str, String> {
@@ -255,7 +276,7 @@ fn bamboo_package(bytes: &[u8], candidate: &Candidate<'_>) -> Result<BambooPacka
 pub(crate) async fn load_bamboo(
     settings: &DownloadSettings,
     candidate: &Candidate<'_>,
-) -> Result<BambooPackage, String> {
+) -> Result<Option<BambooPackage>, String> {
     let client = producer_client(settings, "npm Bamboo component")?;
     let package = fetch_package(
         &client,
@@ -263,8 +284,15 @@ pub(crate) async fn load_bamboo(
         BAMBOO_PACKAGE,
         &candidate.combination.bamboo.version,
     )
-    .await?;
-    bamboo_package(&package, candidate)
+    .await;
+    match package {
+        Ok(package) => bamboo_package(&package, candidate).map(Some),
+        Err(ReleaseCheckError::NpmNotFound(address)) => {
+            log::info!("npm Registry returned HTTP 404 for {address}. Trying GitHub.");
+            Ok(None)
+        }
+        Err(error) => Err(error.into()),
+    }
 }
 
 impl Component {
@@ -274,7 +302,7 @@ impl Component {
         settings: watch::Receiver<DownloadSettings>,
         selected: &DownloadSettings,
         progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
-    ) -> Result<Option<VerifiedDownload>, String> {
+    ) -> Result<Option<VerifiedDownload>, AssetDownloadError> {
         let Some(mut download) = acquire_asset_for_settings(
             profile,
             &self.url,

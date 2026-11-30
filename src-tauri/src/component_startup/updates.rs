@@ -9,7 +9,7 @@ use crate::component_channel::{
     load_manual_bamboo_release, read_local_bamboo_manifest, BambooRelease, Changes, Combination,
     LotusRelease, PairIdentity, ReleaseCheckError, UpdateKind, VerifiedChannel,
 };
-use crate::component_download::{while_selected, DownloadSettings, DownloadSource};
+use crate::component_download::{while_selected, DownloadSettings, DownloadSource, NpmFallback};
 use crate::i18n::{self, Locale};
 use crate::sidecar::UpdateShutdownError;
 use chrono::{DateTime, Utc};
@@ -59,6 +59,7 @@ struct Display {
     error: Option<String>,
     progress: Option<Progress>,
     download_sequence: Option<u64>,
+    npm_fallbacks: Vec<NpmFallback>,
     #[serde(skip)]
     selections: Vec<Arc<SelectedUpdate>>,
 }
@@ -189,6 +190,14 @@ impl Updates {
         self.force_shutdown_started.store(false, Ordering::Release);
     }
 
+    pub(super) fn report_npm_fallback(&self, notice: NpmFallback) {
+        if let Ok(mut display) = self.display.lock() {
+            if !display.npm_fallbacks.contains(&notice) {
+                display.npm_fallbacks.push(notice);
+            }
+        }
+    }
+
     pub(super) fn progress(
         &self,
         file: &str,
@@ -221,6 +230,12 @@ impl Updates {
 
     fn status_for_download(&self, phase: Phase, error: Option<String>, sequence: Option<u64>) {
         if let Ok(mut display) = self.display.lock() {
+            if matches!(
+                phase,
+                Phase::Preparing | Phase::Checking | Phase::Downloading
+            ) {
+                display.npm_fallbacks.clear();
+            }
             display.phase = phase;
             display.error = error;
             display.progress = None;
@@ -384,6 +399,11 @@ impl Manager {
         let settings = settings.validated()?;
         let _lock = self.profile.update_lock()?;
         journal::save_settings(&self.profile, &settings)?;
+        if *self.settings.borrow() != settings {
+            if let Ok(mut display) = self.updates.display.lock() {
+                display.npm_fallbacks.clear();
+            }
+        }
         self.settings.send_replace(settings);
         Ok(())
     }
@@ -495,8 +515,10 @@ impl Manager {
     }
 
     async fn check(&self) -> bool {
-        self.check_with_catalogs(|settings| async move { stable::load_pair(&settings).await })
-            .await
+        self.check_with_catalogs(|settings| async move {
+            stable::load_pair(&settings, |notice| self.updates.report_npm_fallback(notice)).await
+        })
+        .await
     }
 
     async fn check_with_catalogs<F: Future<Output = StableCatalogs> + Send>(
@@ -1232,8 +1254,14 @@ impl Manager {
             update,
             active,
             locale,
-            |settings| async move { stable::load_bamboo(&settings).await },
-            |settings| async move { stable::load_lotus(&settings).await },
+            |settings| async move {
+                stable::load_bamboo(&settings, |notice| self.updates.report_npm_fallback(notice))
+                    .await
+            },
+            |settings| async move {
+                stable::load_lotus(&settings, |notice| self.updates.report_npm_fallback(notice))
+                    .await
+            },
         )
         .await
     }
@@ -1293,11 +1321,11 @@ async fn allow_cached_immediate_update(
 ) -> Result<(), String> {
     match tokio::time::timeout(IMMEDIATE_RELEASE_CHECK, reconfirm).await {
         Ok(Ok(())) => Ok(()),
-        Ok(Err(ReleaseCheckError::Rejected(error))) => Err(error),
         Ok(Err(ReleaseCheckError::Unavailable(error))) => {
             log::info!("Applying the locally verified component update: {error}");
             Ok(())
         }
+        Ok(Err(error)) => Err(error.into()),
         Err(_) => {
             log::info!(
                 "Applying the locally verified component update after the release check timed out"
