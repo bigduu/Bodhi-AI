@@ -1,12 +1,13 @@
 //! Stage an authenticated Bamboo executable for the current desktop target.
+mod github;
 mod native;
 
 use crate::bamboo_profile::{create_directory, is_link, persist, Profile};
 use crate::bamboo_update::{check_executable_version, RELEASES};
 use crate::component_channel::{npm, Asset, Candidate, NativeArtifact};
 use crate::component_download::{
-    acquire_asset_for_settings, copy_local_asset, while_selected, AssetDownloadError,
-    DownloadSettings, DownloadSource, NpmFallback,
+    copy_local_asset, while_selected, AssetDownloadError, DownloadSettings, DownloadSource,
+    NpmFallback,
 };
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
@@ -70,7 +71,7 @@ pub(crate) async fn prepare_kernel(
     validate_artifact(artifact)?;
     let version = &candidate.combination.bamboo.version;
     let parsed = semver::Version::parse(version).map_err(|error| error.to_string())?;
-    let official = format!("{RELEASES}/v{parsed}/{}", artifact.asset_name);
+    let release = format!("{RELEASES}/v{parsed}");
     let profile = Profile::open(profile_data).map_err(|error| error.to_string())?;
     let root = cache_root(&profile, artifact);
     create_directory(&root).map_err(|error| error.to_string())?;
@@ -110,12 +111,12 @@ pub(crate) async fn prepare_kernel(
             }
             on_fallback(NpmFallback::Bamboo);
         }
-        if let Some(download) = acquire_asset_for_settings(
+        if let Some(download) = github::download(
             &profile,
-            &official,
-            &artifact.executable,
-            settings.clone(),
-            Some(&selected),
+            candidate,
+            &release,
+            &mut settings,
+            &selected,
             &mut progress,
         )
         .await?
@@ -225,7 +226,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    #[ignore = "downloads the original public executable for the running platform"]
+    #[ignore = "downloads a historical public executable for the running platform"]
     async fn downloads_the_published_bamboo_and_reuses_its_verified_cache() {
         let channel = crate::component_channel::tests::fixture_channel().await;
         let candidate = channel.select(None).unwrap().unwrap();
