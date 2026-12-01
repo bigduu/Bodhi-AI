@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 11,
-  "recommendedVersion": "2026.11.58",
+  "revision": 12,
+  "recommendedVersion": "2026.12.1",
   "releases": [
     {
       "release": {
@@ -1433,6 +1433,168 @@
         "Merge pull request #3359 from bigduu/bamboo/fix/3358-search-index-reopen",
         "chore(deps): ship Lotus Next Project Manager conversations in Bamboo",
         "Merge pull request #3361 from bigduu/bamboo/chore/3360-embed-lotus-2026-11-41"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.1",
+        "sourceRevision": "1cf4477328119934045c0f865881ef0a65fc64d1",
+        "manifest": {
+          "sha256": "8d6fb4f513ecdafa147a5924a45743d7acb395ed46f40097a12770e96883e7fd",
+          "sizeBytes": 2414
+        },
+        "browserHost": {
+          "sha256": "3f90d5878275784d2438d98901acb744f6fb985b7c7e1175eba195824841df1e",
+          "sizeBytes": 49048
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "372bd0a9521016d4f1032f66cb4eb1ba158b34a2d1a63f3bf1818c87460b1c5d",
+              "sizeBytes": 286204144
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "4aa51dc773a33ae3ad5f611d1488c5388bc5f8161bfba2707afbc95e8638acf2",
+                "sizeBytes": 135226721
+              },
+              "receiptSha256": "794112ab0d6ab2e7a0ea785ba1e65d0946d68ad70e44910cbace289f1cc73277"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "6dd4a65e733526097531fe790126689f65b29fee075133730bf97ca9c48c7c8f",
+              "sizeBytes": 233026048
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "341177b13a002059589fe0094420e3c54599ce20fe49b814e8cf62b5c9054215",
+                "sizeBytes": 154110599
+              },
+              "receiptSha256": "d0bb2f461079036c1247b90d9dbcffe56fc33c3a3129f4d5700481c5bd6a5163"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "990f91e8321082f7c4540a0264d05685c9a96b64e8b14eb5359662b083d9188e",
+              "sizeBytes": 313503216
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "fb2d6b6f2075be9a167063bc15d81900208fccc4ace0a175c69221dc05044576",
+                "sizeBytes": 163868719
+              },
+              "receiptSha256": "55dcf59afb75c82e875ccf51402cd2511e3fd3cf2d7d1da628ac1c667f1c1091"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "1ef9b492f5a34f4a9e80ee2aeca3efb13f88efbde0cfd484e537a467de2c5c1d",
+              "sizeBytes": 281999872
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "b07855c214cd0ba549e1188900eae17da1738bc437f25fe74d090df9ccf29077",
+                "sizeBytes": 158150777
+              },
+              "receiptSha256": "f8112072875ba3c16fc8fb7108e7ae33e2682156d73d7f8abe5178acbd832bf3"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "0dd953b293109b37d805ed0a753e72f700d80feff342d3f394325459c692741e",
+              "sizeBytes": 328698112
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "624acc6b2336c3b9d3d333a1c2d3c3387e4977dbd49bb66196263ecfbd2594d4",
+                "sizeBytes": 156683258
+              },
+              "receiptSha256": "8e654b54128e67762e766d59b1f76f82175a59a4ec38ffb80693084aba5e7fb9"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "Merge pull request #3364 from bigduu/bamboo/fix/3362-recover-2026-11-58",
+        "test: wait for a complete Codex cancellation PID handoff",
+        "fix: guide browser discovery in ordinary Ultra chats",
+        "Merge pull request #3367 from bigduu/bamboo/fix/3366-ordinary-ultra-browser",
+        "Merge commit '56cc8d0e139216307e3befd272b29ee39256cb91' into bamboo/test/1642-codex-pid-handoff",
+        "Merge pull request #3368 from bigduu/bamboo/test/1642-codex-pid-handoff",
+        "fix: make first chat admission recoverable (#1332)",
+        "fix: box first chat HTTP errors for strict lint",
+        "fix: return canonical first chat rejection envelope",
+        "Merge pull request #3370 from bigduu/bamboo/fix/1332-first-chat-admission",
+        "fix: fence background exec completion to its wait owner",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3371-background-exec-wait-ownership",
+        "test: record background exec wait ownership in feature CI (#3371)",
+        "fix: recover checkpointed background exec receipts (#3371)",
+        "Merge pull request #3372 from bigduu/bamboo/fix/3371-background-exec-wait-ownership",
+        "fix: let project managers read existing project sessions",
+        "fix: recover late child outcomes after wait release (#1797)",
+        "Merge pull request #3375 from bigduu/bamboo/fix/1797-late-child-replay",
+        "Merge accepted dev for Project Manager history",
+        "fix: distinguish deleted Project peers from incomplete Sessions",
+        "test: include Project Manager in the resident Core catalog",
+        "Merge pull request #3376 from bigduu/bamboo/fix/3373-project-manager-history",
+        "fix: page the Supervisor directory at retained Child scale (#3377)",
+        "Merge pull request #3378 from bigduu/bamboo/fix/3377-supervisor-catalog-pages",
+        "fix: cancel pre-turn context summary when stopping a run (#3379)",
+        "Merge pull request #3380 from bigduu/bamboo/fix/3379-cancel-preturn-summary",
+        "fix: skip a repeated rejected automatic summary (#3381)",
+        "Merge pull request #3382 from bigduu/bamboo/fix/3381-dedup-rejected-summary",
+        "fix(goal): continue until the objective is verified",
+        "Merge pull request #3385 from bigduu/bamboo/fix/3384-goal-completion",
+        "fix: bound automatic MessageSummary before archive checkpoint (#3383)",
+        "Merge pull request #3386 from bigduu/bamboo/fix/3383-automatic-summary-deadline",
+        "perf: reuse verified Main for session status reads",
+        "perf: shorten recent history lock scope",
+        "perf: bound summary source tokenization",
+        "fix: borrow the verified history path when caching",
+        "perf: reuse session observation for loop status",
+        "test: cover unrelated Root creation during history contention",
+        "perf: bound child completion reads to the active wait",
+        "feat(sdk): add multilingual Bamboo HTTP clients",
+        "test: record session storage case ownership for feature CI",
+        "Merge pull request #3389 from bigduu/codex/bamboo-cpu-repair-combined",
+        "Merge branch 'dev' into bamboo/feat/3390-multilingual-sdk",
+        "Merge branch 'dev' into bamboo/perf/3388-bound-child-completion-reads",
+        "Merge pull request #3391 from bigduu/bamboo/feat/3390-multilingual-sdk",
+        "Merge branch 'dev' into bamboo/perf/3388-bound-child-completion-reads",
+        "Merge pull request #3392 from bigduu/bamboo/perf/3388-bound-child-completion-reads",
+        "perf: bound watchdog Child status reads to waited sessions",
+        "Merge pull request #3395 from bigduu/bamboo/perf/3394-watchdog-waited-child-statuses",
+        "perf(storage): overlap Session index hydration at startup",
+        "Merge pull request #3397 from bigduu/bamboo/perf/3396-overlap-store-startup-hydration",
+        "test(server): cover managed delivery during automatic compaction",
+        "Merge pull request #3399 from bigduu/bamboo/test/3398-managed-delivery-during-compaction",
+        "test: isolate category suggestion lock contention fixture",
+        "Merge pull request #3400 from bigduu/bamboo/test/3365-category-suggestion-lock-fixture",
+        "fix: keep Child task plans session-local",
+        "perf: scope ordinary Task storage locks to each session",
+        "test: refresh Task feature catalog fingerprint",
+        "test: wait for boot config before retrying reconciled Ticket",
+        "test: cover empty and legacy Child Task plans",
+        "Merge pull request #3401 from bigduu/codex/session-scoped-task-dev",
+        "Merge protected dev into Ticket retry readiness",
+        "Merge pull request #3402 from bigduu/bamboo/test/3081-ticket-retry-readiness",
+        "另有 5 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/f37c1bd97dfed7d7aa7d56bdd28ea617a6da9e18...1cf4477328119934045c0f865881ef0a65fc64d1"
       ]
     }
   ]
