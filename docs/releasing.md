@@ -150,6 +150,16 @@ Bodhi instances separate `BAMBOO_DATA_DIR` values and ports. A standalone CLI
 that opens the same profile needs a compatible kernel version. Use a separate
 profile for standalone writers that run concurrently or use an older kernel.
 
+For GitHub downloads, Bodhi checks the selected release's
+`bamboo-executable-downloads-v1.json` for a native `.gz` asset. The
+manifest identifies the approved Bamboo source, version and executable
+manifest. Bodhi verifies the archive's size and hash, then limits expansion to
+the approved executable size and checks the expanded SHA-256 before the normal
+native and version checks. Missing or unavailable companion metadata and HTTP
+404 from a compressed asset fall back to the raw GitHub executable. Invalid
+metadata or archive bytes stop staging. Selecting npm continues to try the npm
+package first.
+
 The macOS ARM64, Linux x64 and Windows x64 feature jobs use the published Bamboo
 2026.11.19 V2 manifest and upgrade that kernel to the published 2026.11.22 V3
 binary with the staged Lotus package. The Linux ARM64 and Windows ARM64 jobs
