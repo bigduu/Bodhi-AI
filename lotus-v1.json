@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 7,
-  "recommendedVersion": "2026.11.41",
+  "revision": 8,
+  "recommendedVersion": "2026.12.1",
   "releases": [
     {
       "release": {
@@ -177,6 +177,26 @@
       "changes": [
         "feat(sidebar): open the Project Manager conversation",
         "Merge pull request #786 from bigduu/lotus-next/feat/785-project-manager-chat"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.1",
+        "sourceRevision": "f90f3324117570bd001ba96a7654ef27102bd630",
+        "manifestSha256": "c7d4ce9661039771b754884af9ac778318135c26052cdde59a38ec7f500b45a4",
+        "resourcesSha256": "bacfff1f7e022b814ca8248abff84107c0c6423e9a598bd34e5269e6f9ecbd52",
+        "tarball": {
+          "sha256": "290aef69ea6a67b22265d1def07897d43ed3a13d73df16cfd85f4e109cbb218d",
+          "sizeBytes": 4168117
+        }
+      },
+      "changes": [
+        "fix(chat): bound inline Mermaid previews (#788)",
+        "test(chat): capture each Mermaid preview in view",
+        "Merge pull request #789 from bigduu/lotus-next/fix/788-mermaid-preview-size",
+        "feat: show Goal and Loop status in chat (#790)",
+        "fix: gate automatic Loop reads on Bamboo support (#790)",
+        "Merge pull request #791 from bigduu/lotus-next/feat/790-session-feature-status"
       ]
     }
   ]
