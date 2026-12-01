@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 8,
-  "recommendedVersion": "2026.12.1",
+  "revision": 9,
+  "recommendedVersion": "2026.12.2",
   "releases": [
     {
       "release": {
@@ -197,6 +197,32 @@
         "feat: show Goal and Loop status in chat (#790)",
         "fix: gate automatic Loop reads on Bamboo support (#790)",
         "Merge pull request #791 from bigduu/lotus-next/feat/790-session-feature-status"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.2",
+        "sourceRevision": "9bd857a398b482fa26643f109e21b11b2904f4be",
+        "manifestSha256": "7f50c3d3695b7bbaac9cc615bfbd536a4824e7c5d3d8b3393f04fba41ecc9b48",
+        "resourcesSha256": "1e5bfce3649ac506b9aa9b717c95109c5ae2feb5ba44aa0c3fa173ad426d3dd9",
+        "tarball": {
+          "sha256": "cbb756ed6e927d9e5ac15a2108f894e25c6ef7c644edd0a0dd218cde16696621",
+          "sizeBytes": 4173484
+        }
+      },
+      "changes": [
+        "fix(chat): preserve reading position when loading earlier history",
+        "fix: page finished subagent cards",
+        "Merge pull request #795 from bigduu/lotus-next/fix/794-earlier-history-scroll",
+        "test: verify subagent paging with transcript scrolling",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/fix/3387-terminal-child-pages",
+        "Merge pull request #796 from bigduu/lotus-next/fix/3387-terminal-child-pages",
+        "perf: coalesce session switch observations",
+        "fix: invalidate superseded session observations",
+        "feat: dock the project task board beside chat",
+        "Merge pull request #797 from bigduu/codex/lotus-session-switch-requests",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/798-dock-project-work-board",
+        "Merge pull request #799 from bigduu/lotus-next/feat/798-dock-project-work-board"
       ]
     }
   ]
