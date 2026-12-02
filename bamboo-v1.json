@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 12,
-  "recommendedVersion": "2026.12.1",
+  "revision": 13,
+  "recommendedVersion": "2026.12.2",
   "releases": [
     {
       "release": {
@@ -1595,6 +1595,156 @@
         "Merge protected dev into Ticket retry readiness",
         "Merge pull request #3402 from bigduu/bamboo/test/3081-ticket-retry-readiness",
         "另有 5 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/f37c1bd97dfed7d7aa7d56bdd28ea617a6da9e18...1cf4477328119934045c0f865881ef0a65fc64d1"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.2",
+        "sourceRevision": "0920d71be7198342b45d9b177e132b67f8e8cbfe",
+        "manifest": {
+          "sha256": "da15d0c9e7aa26dfc49a8926411b9447edc31a6a49eaf5f467bb10e1ff518da8",
+          "sizeBytes": 2414
+        },
+        "browserHost": {
+          "sha256": "3f90d5878275784d2438d98901acb744f6fb985b7c7e1175eba195824841df1e",
+          "sizeBytes": 49048
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "ad179f9291ba16940c37e40157232678db44c89296a992823140c6562830ddfb",
+              "sizeBytes": 262896016
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "ec01423540fb203d75edcfa2c0ad8c8b988f8b6c99608a46ae052286ce0609f1",
+                "sizeBytes": 135226749
+              },
+              "receiptSha256": "9c24a866687b7bb3699384215659a234fba8bb623347407f7ca5ad8e73e41f92"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "5f33a064dd5a01b9aa8c8dce709e1bd9915ca673bd568b5d23dd683366b4b6f0",
+              "sizeBytes": 167268352
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "9aae4a3264861f63f3d46807f70b89d1a4ae84e3505de7ab7f24d27876fd9e12",
+                "sizeBytes": 154110821
+              },
+              "receiptSha256": "a5d396604330ad58a9ec2a129f3c751ac1539e53a174ae8991f170beced46816"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "ed7218c4e7ec67093f954c5ee60d858770a929fb832ece8a06cac3dd3d659a91",
+              "sizeBytes": 259459080
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "3f2b895ccf3fda25931e2bb2ef7feb2052461b01d36ff0b538489c26958277f2",
+                "sizeBytes": 163868903
+              },
+              "receiptSha256": "5c1c3547569a4e70a0f03b0d190ad523f90074d28295b99312255fabc3e0b207"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "aaa5bd4ae0ccf5df85634c946425c2152171fbed86f35d5f52e2d4cc2e47a6c5",
+              "sizeBytes": 189989376
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "3083dcfbb2ab95ad59b98e5b31597cb60d9e906ee23217fd230b8e3052b8b98f",
+                "sizeBytes": 158150883
+              },
+              "receiptSha256": "fde5c6b4b21e13fd0aaa47913dec63a34e40f9e5e9e19cb4840bd837c3042e25"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "c5aa6478ec209258e747ffaeb41798b8d1dff2bca533596f927d77dba2469fcf",
+              "sizeBytes": 269184648
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "6b4dec85d796e890b76d04bb8b490b788a8d1e4017ca64a294a57132bde814ea",
+                "sizeBytes": 156682797
+              },
+              "receiptSha256": "b08451db4f98e05fac06311c60f543f5cd6bf01ba0ec1a55de6f5ebfa8cc1b6d"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "feat: stop a counted loop when its Task list completes (#3403)",
+        "Merge pull request #3404 from bigduu/bamboo/feat/3403-counted-task-list-stop",
+        "test: wait on wall time for mid-turn summary startup (#3406)",
+        "Merge pull request #3407 from bigduu/bamboo/test/3406-summary-startup-clock",
+        "test: assert canonical scoped Supervisor workspace (#2238)",
+        "Merge pull request #3408 from bigduu/bamboo/test/2238-scoped-workspace-fixture",
+        "fix: verify managed delivery files in the submitted commit (#2678)",
+        "Merge pull request #3409 from bigduu/bamboo/fix/2678-managed-delivery-revision",
+        "perf(ci): parallelize Bamboo npm platform publication",
+        "Merge pull request #3411 from bigduu/bamboo/perf/3410-parallel-npm-publish",
+        "feat: stop a counted Session loop when a Workspace file exists (#3412)",
+        "Merge pull request #3413 from bigduu/bamboo/feat/3412-counted-workspace-file-stop",
+        "perf: optimize release binaries for size (#3415)",
+        "Merge pull request #3416 from bigduu/bamboo/perf/3415-release-size-opt",
+        "feat: publish gzip downloads for approved Bamboo executables (#3417)",
+        "Merge pull request #3418 from bigduu/bamboo/feat/3417-gzip-release-downloads",
+        "fix: scope Supervisor delivery updates to admitted Work",
+        "Merge pull request #3419 from bigduu/bamboo/fix/2673-supervisor-delivery-scope",
+        "feat: bound admitted native Child runs per Root",
+        "Merge pull request #3421 from bigduu/bamboo/feat/3420-native-root-admission",
+        "feat(skills): list pending Skill reuse drafts (#3422)",
+        "Merge pull request #3423 from bigduu/bamboo/feat/3422-reuse-draft-list",
+        "fix(subagents): retain committed delivery receipts (#3424)",
+        "Merge pull request #3425 from bigduu/bamboo/fix/3424-child-delivery-receipt",
+        "fix: publish idle child drafts atomically (#3426)",
+        "fix: keep the scoped tool round future off the stack",
+        "Merge pull request #3427 from bigduu/bamboo/fix/3426-idle-child-draft",
+        "feat: report persisted provider transcript footprint",
+        "Merge pull request #3429 from bigduu/bamboo/feat/3428-provider-transcript-footprint",
+        "feat: correlate persisted token usage with model calls",
+        "Merge pull request #3431 from bigduu/bamboo/feat/3430-usage-call-correlation",
+        "fix: let engine Responses cache growing history",
+        "perf: pack Bamboo gzip downloads concurrently (#3433)",
+        "test: check both Responses guide wire shapes",
+        "Merge pull request #3434 from bigduu/bamboo/perf/3433-parallel-gzip-packing",
+        "Merge dev into Responses history caching",
+        "feat: initialize and enforce standalone access passwords",
+        "feat: set the standalone access password from the CLI",
+        "Merge pull request #3435 from bigduu/bamboo/fix/3432-responses-history-cache",
+        "feat: run bamboo serve in the background",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/standalone-background-serve",
+        "fix: preserve credentials and terminal state on failed serve startup",
+        "fix: wait for active Side Chats before desktop updates (#3436)",
+        "test: use portable PTY descriptors for password cancellation",
+        "Merge pull request #3437 from bigduu/bamboo/fix/3436-side-chat-update-drain",
+        "Merge commit '3fc279ecab681e8a8e21096db2619672accde721' into bamboo/feat/standalone-background-serve",
+        "fix: require fresh compact_context discovery after compression (#3440)",
+        "fix: consume only the completed compact_context call",
+        "fix: use completed call binding in the tool manager",
+        "Merge pull request #3438 from bigduu/bamboo/feat/standalone-background-serve",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3440-rediscover-compact-context",
+        "Merge pull request #3443 from bigduu/bamboo/fix/3440-rediscover-compact-context"
       ]
     }
   ]
