@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 9,
-  "recommendedVersion": "2026.12.2",
+  "revision": 10,
+  "recommendedVersion": "2026.12.3",
   "releases": [
     {
       "release": {
@@ -223,6 +223,31 @@
         "Merge pull request #797 from bigduu/codex/lotus-session-switch-requests",
         "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/798-dock-project-work-board",
         "Merge pull request #799 from bigduu/lotus-next/feat/798-dock-project-work-board"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.3",
+        "sourceRevision": "3b9ea13d767a3deaf0de81889e4955bfbd2e9d3b",
+        "manifestSha256": "a31f9422d1755b88d5065177850f33567aa9cdee8d0c2b56969d3fa711cab5cf",
+        "resourcesSha256": "00c91253550cb2b3850f0d22c08496c04b770b231ffb780d5567e7594c1db7eb",
+        "tarball": {
+          "sha256": "9c8465925e9f94830b25eba14b91fcecfe3062a35cc165a18f7495a8300a0a9f",
+          "sizeBytes": 4174992
+        }
+      },
+      "changes": [
+        "fix(chat): dismiss completed compression notices (#802)",
+        "fix(chat): keep a dismissed compression result hidden on reload (#802)",
+        "test(chat): identify the compression progress spinner",
+        "fix(chat): keep Goal and Loop in a floating status panel (#801)",
+        "Merge pull request #803 from bigduu/lotus-next/fix/802-dismiss-compression",
+        "Merge branch 'dev' of https://github.com/bigduu/lotus-next into lotus-next/fix/801-loop-composer",
+        "Merge pull request #804 from bigduu/lotus-next/fix/801-loop-composer",
+        "fix(chat): show only the current compaction in progress (#806)",
+        "fix(chat): keep confirmed compaction results after lost stream receipts",
+        "fix(chat): keep observing later compaction attempts",
+        "Merge pull request #807 from bigduu/lotus-next/fix/806-current-compaction-notice"
       ]
     }
   ]
