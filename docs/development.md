@@ -2,7 +2,7 @@
 
 [Back to README](../README.md) · [中文](development.zh-CN.md)
 
-These details describe the source checkout, not a promise that every change is in the latest installer. See the [version audit](readme-audit.md).
+The checkout selects its components through the [Bamboo sidecar lock](../scripts/bamboo-sidecar-lock.json) and [frontend package lock](../scripts/frontend-package-lock.json). Find packaged versions in [Bodhi Releases](https://github.com/bigduu/Bodhi-AI/releases).
 
 ### Managed sidecar process
 
