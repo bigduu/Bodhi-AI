@@ -160,10 +160,11 @@ native and version checks. Missing or unavailable companion metadata and HTTP
 metadata or archive bytes stop staging. Selecting npm continues to try the npm
 package first.
 
-The macOS ARM64, Linux x64 and Windows x64 feature jobs use the published Bamboo
-2026.11.19 V2 manifest and upgrade that kernel to the published 2026.11.22 V3
-binary with the staged Lotus package. The Linux ARM64 and Windows ARM64 jobs
-upgrade the published 2026.11.22 V3 binary to the published 2026.11.23 V3 binary.
+The macOS ARM64, Linux x64 and Windows x64 feature jobs start Bamboo 2026.11.19
+from its published V2 manifest. The Linux ARM64 and Windows ARM64 jobs start
+Bamboo 2026.11.22 from its published V3 manifest. All five upgrade to the
+published kernel in the assembly's Bamboo lock, using the staged Lotus package
+and the assembly's verified browser host.
 The test uses the same managed process, profile lease and update
 code as the desktop shell. It rejects an incorrect manifest digest and a stale
 confirmation, keeps the first process open during staging and a failed page
