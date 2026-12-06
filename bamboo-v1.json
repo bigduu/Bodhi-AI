@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 13,
-  "recommendedVersion": "2026.12.2",
+  "revision": 14,
+  "recommendedVersion": "2026.12.3",
   "releases": [
     {
       "release": {
@@ -1745,6 +1745,168 @@
         "Merge pull request #3438 from bigduu/bamboo/feat/standalone-background-serve",
         "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3440-rediscover-compact-context",
         "Merge pull request #3443 from bigduu/bamboo/fix/3440-rediscover-compact-context"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.3",
+        "sourceRevision": "b1aa81da48584285266e0e1c1258e5eee906dd38",
+        "manifest": {
+          "sha256": "853d1f0c36dceb81ebc23963dfbec47dda78d30a18db21787ab23f17a80da8eb",
+          "sizeBytes": 2414
+        },
+        "browserHost": {
+          "sha256": "3f90d5878275784d2438d98901acb744f6fb985b7c7e1175eba195824841df1e",
+          "sizeBytes": 49048
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "a94bcba35aad2639777c892d7b203676e5ab84dcf921e771f38116c1fc09149d",
+              "sizeBytes": 281470208
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "1308e92d1dacd73740318c4cd149d5dfe87692c2b8b10726020e3d196201669a",
+                "sizeBytes": 135226744
+              },
+              "receiptSha256": "e5e4b4a32581980c723f19e58a40015f902beb2bd081b706fe9e13c01c5d39b3"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "df0d733742cf4f147324da488646cd4b2710f9f74895071e16bad9f895d2699c",
+              "sizeBytes": 178805248
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "476e4d92807b850c97d854f5dc6a34c4d782f379029fe97b9b41b7d777226c94",
+                "sizeBytes": 154110678
+              },
+              "receiptSha256": "eb61bbd2ec295794b1f96134447aebee2e71c61f3a86d6f4f6611fa31206d405"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "3fef7d4b20c5e08726ceb01817a315f85cc96ba7c79c35b0778049e2acfaca45",
+              "sizeBytes": 277981072
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "26e455545fcb83f52002d79463f2e837528d16c3aed0cd1df4743b12311f21be",
+                "sizeBytes": 163869920
+              },
+              "receiptSha256": "98f5602d5dff574e3096a2b8a9f41566c2fd030faacf9bc30dc0a0e655dad8b1"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "aeaf053646e8c3238c9f629a391e487c683ecc1feda49b914790cb9591de2a37",
+              "sizeBytes": 203334144
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "07100a8ab18d67f69204ad145125774a6005dc2cb82e2d09ff571de81bc552c4",
+                "sizeBytes": 158150879
+              },
+              "receiptSha256": "7d579f5659317ace23df433d6b5ebb4c2902f55328edbee812ef57bbc4360f0f"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "6772e1e4c7f965c99dce2b8e8e5346e0971047cf1e42eb26458edd4c3a7dcc57",
+              "sizeBytes": 288421664
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "bb401da52a81285f2852b21999d22ca61929e1409549136e4513e4070d80544d",
+                "sizeBytes": 156683746
+              },
+              "receiptSha256": "32bdbe108c62a6c647acf492ca745c23f8a905465f405711ffedf665e7984ce2"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "成对升级：先更新 Bamboo 到 2026.12.3。Bodhi 重新连接后，再更新 Lotus Next 到 2026.12.5。两个版本都显示已安装后再发送消息。保留原有数据目录和会话。",
+        "Paired upgrade: update Bamboo to 2026.12.3 first. After Bodhi reconnects, update Lotus Next to 2026.12.5. Wait until both are installed before sending messages. Keep the current data directory and sessions.",
+        "test(server): prove a retried input reuses its own turn (#3660)",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3659-coordinated-chat",
+        "test(server): distinguish ingress probes from runnable Chat requests (#3662)",
+        "fix: keep terminal output scoped to the accepted turn (#3661)",
+        "fix(server): require the original key for first-chat recovery (#3660)",
+        "fix(cli): bound Supervisor history recovery for a submitted turn (#3661)",
+        "perf: page local chat history without cloning the transcript",
+        "test(worktree): observe final heartbeat expiry (#3647)",
+        "fix(server): report a handed-off input as queued until its reply exists (#3660)",
+        "test(server): distinguish handed-off Chat input from idle resume (#3660)",
+        "test(server): exercise managed clients and restart through the single Chat route (#3662)",
+        "fix(clients): observe queued chat replies by their admitted input (#3661)",
+        "Merge pull request #3663 from bigduu/codex/bamboo-local-history-performance",
+        "perf(server): return compact history when an input cursor is still pending (#3660)",
+        "test(sdk): verify queued cursor boundaries in every runtime (#3661)",
+        "fix(tui): surface the pending question belonging to a queued input (#3661)",
+        "perf(clients): require an input cursor when polling for its reply (#3661)",
+        "Merge current dev into the worktree lease test branch",
+        "test(server): verify Ultra consumes its selected Skill input once (#3662)",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3659-integrated-dev",
+        "test: accept handed-off turns in config patch coverage (#3660)",
+        "Merge pull request #3664 from bigduu/bamboo/test/3647-worktree-lease-expiration",
+        "docs: describe the Chat endpoint cutover (#3660)",
+        "perf: prune unrelated directories in scoped Glob searches",
+        "test(native): time the first provider request from admission (#3648)",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3659-coordinated-chat",
+        "Merge pull request #3666 from bigduu/bamboo/test/3648-native-budget-provider-readiness",
+        "Merge branch 'dev' into codex/bamboo-glob-prefix-performance",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3659-coordinated-chat",
+        "fix: satisfy Chat submission and idempotency lint checks (#3660)",
+        "Merge pull request #3665 from bigduu/codex/bamboo-glob-prefix-performance",
+        "test: isolate background snapshot startup (#3634)",
+        "Merge pull request #3668 from bigduu/bamboo/test/3634-background-snapshot-startup",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3659-coordinated-chat",
+        "feat: publish scoped Ledger change notifications",
+        "test: configure Ledger store in Dream worker fixture",
+        "fix: preserve retries and exercise coordinated Chat in Host fixtures (#3660)",
+        "Merge pull request #3669 from bigduu/bamboo/feat/3579-ledger-change-feed",
+        "test: seed the existing Root permission mode in the Chat fixture (#3660)",
+        "fix: wake the owner of an accepted queued Chat input (#3660)",
+        "Merge remote-tracking branch 'origin/dev' into codex/chat-handoff-pair",
+        "test: share the Chat fixture provider across first and queued runs (#3660)",
+        "test: register the model selected by the session patch fixture (#3660)",
+        "fix: scope Linux configuration key reads to the saved collection",
+        "fix: use the maintained Secret Service transport",
+        "Merge pull request #3670 from bigduu/bamboo/test/3650-collection-key-read",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3659-coordinated-chat",
+        "test: prove the noninteractive macOS master key boundary",
+        "Merge pull request #3673 from bigduu/bamboo/test/3642-macos-keychain-boundary",
+        "feat: index visible local chat messages",
+        "Merge pull request #3674 from bigduu/bamboo/feat/3672-local-chat-content-index",
+        "fix: report unconfirmed Child stops in SubAgent overview (#3675)",
+        "Merge current dev for the Child overview acceptance",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3659-coordinated-chat",
+        "Merge pull request #3676 from bigduu/bamboo/fix/3675-child-stop-overview",
+        "build: embed Lotus Next 2026.12.4 for the Chat cutover (#3660)",
+        "feat: search visible session content over HTTP",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-embedded-cutover",
+        "test: use Chat for native shell verification (#3660)",
+        "ci: verify the base before selecting native key tests (#3660)",
+        "Merge pull request #3677 from bigduu/bamboo/feat/3577-session-content-search",
+        "另有 384 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/0920d71be7198342b45d9b177e132b67f8e8cbfe...b1aa81da48584285266e0e1c1258e5eee906dd38"
       ]
     }
   ]
