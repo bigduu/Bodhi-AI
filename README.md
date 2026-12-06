@@ -18,7 +18,7 @@ On Apple Silicon Macs or APT-based Linux x64, you can also install from the term
 curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://bigduu.github.io/Pavilion/install.sh | sh
 ```
 
-[Homebrew and download troubleshooting](docs/download-settings.md#english)
+Bodhi is also available through the [Homebrew tap](https://github.com/bigduu/homebrew-tap). Open **Download settings** during startup or in **Versions and Updates** to change the download source or proxy, then retry. See the [settings implementation](src-tauri/src/component_download/settings.rs) and [download tests](src-tauri/src/component_download/tests.rs) for URL validation, fallback and integrity checks.
 
 ## Run your first task
 
@@ -32,4 +32,4 @@ Sessions are saved on your computer. The model provider and remote tools you set
 
 ## Docs
 
-[Download settings](docs/download-settings.md#mirrors-and-proxies) · [Updates and rollback](docs/component-releasing.md#applying-an-update-in-bodhi) · [Build from source](docs/development.md) · [Bamboo runtime](https://github.com/bigduu/Bamboo-agent) · [MIT](LICENSE)
+[Updates and rollback](docs/component-releasing.md#applying-an-update-in-bodhi) · [Build from source](docs/development.md) · [Bamboo runtime](https://github.com/bigduu/Bamboo-agent) · [MIT](LICENSE)
