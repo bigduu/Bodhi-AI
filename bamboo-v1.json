@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 14,
-  "recommendedVersion": "2026.12.3",
+  "revision": 15,
+  "recommendedVersion": "2026.12.4",
   "releases": [
     {
       "release": {
@@ -1907,6 +1907,168 @@
         "ci: verify the base before selecting native key tests (#3660)",
         "Merge pull request #3677 from bigduu/bamboo/feat/3577-session-content-search",
         "另有 384 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/0920d71be7198342b45d9b177e132b67f8e8cbfe...b1aa81da48584285266e0e1c1258e5eee906dd38"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.4",
+        "sourceRevision": "a67c18a4363d8df98c2bff9b6f75db6947c59c1d",
+        "manifest": {
+          "sha256": "cf7148f9acd6c97f32b9cf484eb6c8f7978b261c46d46466cad710eb53de5cbd",
+          "sizeBytes": 2414
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "6ffa6c616cb8095cd16ebdfab73da60b682600c2efade23a1bca51e499df7fb2",
+              "sizeBytes": 281457104
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "92a03f368d6633cb66dfd902822c13e219358708388c5dfaa03cea191bdfa4da",
+                "sizeBytes": 135226576
+              },
+              "receiptSha256": "fec2f99c046bab6fe5ee429749f0fce5cc27a90249871ec34ab0753dcb55dfd8"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "bcc2fae5cc3499555f1d8a1d69289154b0f9ce96c46fbf69192d24be7a6c8695",
+              "sizeBytes": 179107840
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "7c55c0f70233a68cc7ba84258634499d0b538469fc41eb05e9dbd0bb5dda010c",
+                "sizeBytes": 154111473
+              },
+              "receiptSha256": "15dd7db47af530f1ba9c44a766dce41584637a79e8c4fa211cb7a096da7db901"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "caf9bc729cf65d21e6fe73b73c4fbee97f22edf877c0bcf21ac00851e07c9abc",
+              "sizeBytes": 277956688
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "7c5a69dd759ed71c9e741755965d6f7796046ccf555a3c5842c5ab1590dd1932",
+                "sizeBytes": 163869453
+              },
+              "receiptSha256": "528c6457f82afe18b1fe1732a05d1b4c7e5373c314cd8f35d597f840cd12ea1c"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "625eef52fbe36bfbb537c1008f5429fa7f25abe37480205228cc8cf53fbdb139",
+              "sizeBytes": 203590656
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "0a8d90ed9e55829b266e2e8342c58d6a24f8c98c5a4c96e6b6cd2516dbd3ea23",
+                "sizeBytes": 158150961
+              },
+              "receiptSha256": "728655e8bd1f65e0a8891613ea1d1d852028c0d9897277c298026b43a078820f"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "a1c44aad55d5b0af1b7c2d1f40a4a9e04e4dbaaacea0ae103e031993554fc20b",
+              "sizeBytes": 289063336
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "218efae8a4e8156ce5aec1b2a76f16b7c94d17712f1d1815c823c1a2337e799f",
+                "sizeBytes": 156682722
+              },
+              "receiptSha256": "37e7a1eafdedc46174cc2684c3cbe4cec094286a142fbd0bf0f72353fc882499"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "Merge pull request #3683 from bigduu/bamboo/fix/3574-skill-read-recovery",
+        "Merge current dev into Bamboo test consolidation",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-scoped-history-search-performance",
+        "test: report pointer-move navigation failures (#3644)",
+        "test: bound real Actor fixtures on shared runners",
+        "test: isolate pointer-move navigation from native dragging (#3644)",
+        "Merge pull request #3685 from bigduu/codex/bamboo-scoped-history-search-performance",
+        "feat: report verified native Child placement",
+        "Merge current dev into Bamboo test consolidation",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3644-drag-navigation",
+        "Merge pull request #3684 from bigduu/bamboo/feat/3587-native-child-placement",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3644-drag-navigation",
+        "Merge current dev and refresh feature test ownership",
+        "Merge pull request #3687 from bigduu/bamboo/test/3686-full-suite",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3644-drag-navigation",
+        "Merge pull request #3688 from bigduu/bamboo/fix/3644-drag-navigation",
+        "fix: preserve admitted Root chat during owner handoff (#3689)",
+        "perf(storage): index project session activity summaries",
+        "fix(storage): box the session catalog export snapshot",
+        "Merge pull request #3692 from bigduu/bamboo/fix/3689-root-followup-handoff",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-project-overview-performance",
+        "Merge pull request #3693 from bigduu/codex/bamboo-project-overview-performance",
+        "perf(storage): index running and suspended session lookups",
+        "Merge pull request #3694 from bigduu/codex/bamboo-resume-candidate-performance",
+        "fix: reconcile plain Chat resume at the Root handoff (#3691)",
+        "perf(storage): index direct children by parent session",
+        "fix(browser): bound drag input acknowledgments (#3690)",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3690-pointer-down-timeout",
+        "Merge pull request #3695 from bigduu/bamboo/fix/3691-root-resume-handoff",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3690-pointer-down-timeout",
+        "Merge Bamboo dev after the Root resume handoff fix",
+        "Merge pull request #3697 from bigduu/bamboo/fix/3690-pointer-down-timeout",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-direct-child-status-performance",
+        "Merge pull request #3696 from bigduu/codex/bamboo-direct-child-status-performance",
+        "fix: start Goals with the bound Root writer",
+        "fix: publish effective context pressure to clients",
+        "test: refresh context pressure feature source ownership",
+        "perf: reduce file, log, and session persistence work",
+        "Merge pull request #3701 from bigduu/bamboo/fix/3700-owned-goal-kickoff",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3702-context-pressure-display",
+        "Merge Bamboo dev into I/O performance branch",
+        "feat: deliver discussion posts to multiple mentioned members (#3705)",
+        "fix: preserve multi-mention guidance and guest authorization coverage",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3705-discussion-multiple-mentions",
+        "fix: keep context pressure telemetry off the summary critical path",
+        "fix: report context pressure before background summary generation",
+        "Merge pull request #3704 from bigduu/codex/bamboo-io-memory-performance",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3705-discussion-multiple-mentions",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3702-context-pressure-display",
+        "test: reproduce missing remote Worker peer discovery",
+        "feat: discover logical peers from a scoped remote Worker",
+        "Merge pull request #3708 from bigduu/bamboo/feat/3705-discussion-multiple-mentions",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3710-remote-peer-discovery",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3702-context-pressure-display",
+        "fix: register remote peer discovery in the Child tool catalog",
+        "test: preserve opt-out and owned Actor fixture defaults",
+        "Merge pull request #3711 from bigduu/bamboo/fix/3710-remote-peer-discovery",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3702-context-pressure-display",
+        "perf: merge child results into parent history in linear time",
+        "Merge Bamboo dev into parent history performance branch",
+        "Merge pull request #3716 from bigduu/codex/bamboo-child-result-merge-performance",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3702-context-pressure-display",
+        "Merge pull request #3703 from bigduu/bamboo/fix/3702-context-pressure-display",
+        "另有 16 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/b1aa81da48584285266e0e1c1258e5eee906dd38...a67c18a4363d8df98c2bff9b6f75db6947c59c1d"
       ]
     }
   ]

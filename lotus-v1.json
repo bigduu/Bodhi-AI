@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 11,
-  "recommendedVersion": "2026.12.5",
+  "revision": 12,
+  "recommendedVersion": "2026.12.6",
   "releases": [
     {
       "release": {
@@ -326,6 +326,35 @@
         "Merge pull request #917 from bigduu/lotus-next/fix/748-workflow-picker",
         "fix: settle queued replies and retain guest drafts (#920)",
         "另有 167 条提交，完整记录 https://github.com/bigduu/lotus-next/compare/3b9ea13d767a3deaf0de81889e4955bfbd2e9d3b...94ce3745d7baa8e1e32360616f1457dc62b95db5"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.6",
+        "sourceRevision": "0ec3465240a0e4c2546f49bc2897dd24bd288ff4",
+        "manifestSha256": "303feb944dc0622dd276936df48ac8b620ce7a542afe93a06b1050c3e15a3bef",
+        "resourcesSha256": "a252addb13b6ea849a466e239a94c617fa627baa95988edd1bf4f1aff0a007f6",
+        "tarball": {
+          "sha256": "c149fd717ac88ff41c84ac914ec5d77ca5d1a77a6d421fd95f09af2f379e63eb",
+          "sizeBytes": 4234976
+        }
+      },
+      "changes": [
+        "perf: paint visible turn and date-list rows before the rest",
+        "perf: bound concurrent root pages and coalesce startup feed work",
+        "perf: wait for the restored chat before mounting the home dashboard",
+        "perf: share one locale signal across Solid UI controls",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-perf-922-first-paint",
+        "Merge pull request #923 from bigduu/codex/lotus-perf-922-first-paint",
+        "fix: stabilize Loop status reads during chat updates (#925)",
+        "Merge pull request #926 from bigduu/lotus-next/fix/925-coalesce-loop-status",
+        "test: verify Sprint boards against a real Bamboo host (#837)",
+        "fix: show the effective context budget in the composer",
+        "fix: validate effective context pressure payload",
+        "fix: reject nonnumeric pressure values before comparison",
+        "Merge pull request #927 from bigduu/lotus-next/test/837-real-sprint-board",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/fix/928-context-pressure-display",
+        "Merge pull request #929 from bigduu/lotus-next/fix/928-context-pressure-display"
       ]
     }
   ]
