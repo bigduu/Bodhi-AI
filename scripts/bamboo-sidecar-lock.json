@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "repository": "bigduu/Bamboo-agent",
-  "version": "2026.11.39",
-  "sourceRevision": "73b0d4d9696e36b2ca1d39319805cda517c031a1",
+  "version": "2026.12.4",
+  "sourceRevision": "a67c18a4363d8df98c2bff9b6f75db6947c59c1d",
   "buildMode": "embedded",
   "embeddedFrontend": true,
   "manifestAssetName": "bamboo-sidecars-v3.json",
-  "manifestSha256": "97735c89506603d295a41bd6db1a4d77432e5d344c9b1cb44fc0573feeb98e03",
+  "manifestSha256": "cf7148f9acd6c97f32b9cf484eb6c8f7978b261c46d46466cad710eb53de5cbd",
   "targets": [
     "aarch64-apple-darwin",
     "aarch64-pc-windows-msvc",
