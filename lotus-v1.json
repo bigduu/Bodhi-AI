@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 12,
-  "recommendedVersion": "2026.12.6",
+  "revision": 13,
+  "recommendedVersion": "2026.12.8",
   "releases": [
     {
       "release": {
@@ -355,6 +355,79 @@
         "Merge pull request #927 from bigduu/lotus-next/test/837-real-sprint-board",
         "Merge remote-tracking branch 'origin/dev' into lotus-next/fix/928-context-pressure-display",
         "Merge pull request #929 from bigduu/lotus-next/fix/928-context-pressure-display"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.8",
+        "sourceRevision": "545df22eca13f2e50d24fe6a62e6c265fc14cea6",
+        "manifestSha256": "6126dc97a1b98a2c3f48cd320346c07a26f6bd4f9cbf04997903f1221ced1d60",
+        "resourcesSha256": "0b35c47709d8e78ff1b059f03b2fc179b5fc8ab4cc67c3581c770cc8185b60cf",
+        "tarball": {
+          "sha256": "1f250eaee30298430cfb2eb1d915d27ffdcecc21999ededf875a7cf726c16e48",
+          "sizeBytes": 4244719
+        }
+      },
+      "changes": [
+        "feat: create private sessions while adding discussion Agents (#930)",
+        "fix: retry discussion enrollment with the same session and settings",
+        "ci: enforce Lotus agent context at source admission",
+        "fix: validate discussion names before creating private sessions",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/930-create-discussion-agent-session",
+        "fix: keep a deleted Section distinguishable from no Section on retry",
+        "feat: select multiple discussion recipients by typing @ (#932)",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/932-discussion-member-suggestions",
+        "feat: configure proactive local discussion participation (#931)",
+        "docs: prune Lotus agent guidance using the blind evaluation",
+        "fix: preserve discussion mention drafts and caret on retry",
+        "fix: replay guest mentions after read access returns",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/932-discussion-member-suggestions",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/930-create-discussion-agent-session",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/931-discussion-participation",
+        "fix: keep explicit guest recipient edits separate from replay",
+        "fix: keep directed discussion wake configurable",
+        "fix: preserve discussion participation during role edits",
+        "fix: refresh member settings with the Solid effect lifecycle",
+        "Merge commit 'a87fab982f178f692724e6d0b98448fba9d312e4' into lotus-next/feat/931-discussion-participation",
+        "Merge pull request #933 from bigduu/lotus-next/feat/930-create-discussion-agent-session",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/931-discussion-participation",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/932-discussion-member-suggestions",
+        "Merge discussion member selection for integration verification",
+        "Merge pull request #934 from bigduu/lotus-next/feat/932-discussion-member-suggestions",
+        "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/931-discussion-participation",
+        "Merge current dev into the Lotus context branch",
+        "Merge pull request #936 from bigduu/lotus-next/feat/931-discussion-participation",
+        "Merge branch 'dev' into codex/lotus-agent-context",
+        "Merge pull request #937 from bigduu/codex/lotus-agent-context",
+        "fix: retry npm tarball readback on E404",
+        "ci: promote the admitted Lotus Next 2026.12.6 npm tag",
+        "Merge pull request #940 from bigduu/lotus-next/fix/939-npm-tarball-readback",
+        "Merge remote-tracking branch 'refs/remotes/origin/dev' into lotus-next/fix/941-npm-latest",
+        "ci: promote Lotus Next 2026.12.6 npm tag (#942)",
+        "feat(projects): add Project Work planning filters",
+        "Merge pull request #946 from bigduu/lotus-next/feat/943-project-board-planning",
+        "fix(projects): wait for the current Sprint before review",
+        "test: isolate the phone browser after Bamboo restart",
+        "Merge pull request #948 from bigduu/lotus-next/test/938-phone-request-drain",
+        "Merge branch 'dev' into lotus-next/fix/945-review-sprint-close",
+        "test: reuse the Dev publication CLI history fixture",
+        "Merge pull request #949 from bigduu/lotus-next/test/545-release-cli-fixtures",
+        "Merge branch 'dev' into lotus-next/fix/945-review-sprint-close",
+        "Merge pull request #947 from bigduu/lotus-next/fix/945-review-sprint-close",
+        "test: settle the initial Loop read before opening Settings",
+        "Merge pull request #952 from bigduu/lotus-next/test/950-settings-loop-read",
+        "feat(projects): edit Work planning metadata",
+        "test: support the fixed browser in local chat-pair checks",
+        "Merge pull request #953 from bigduu/lotus-next/feat/375-edit-work-planning",
+        "Merge current Lotus dev into the local chat-pair browser change",
+        "Merge pull request #954 from bigduu/lotus-next/test/951-loop-after-headers",
+        "fix(projects): keep Work Session navigation with the selected card",
+        "test: preserve the real Bamboo network across restarts",
+        "Merge pull request #956 from bigduu/lotus-next/fix/955-work-session-selection",
+        "Merge current Lotus dev into the stable Bamboo restart fixture",
+        "Merge pull request #957 from bigduu/lotus-next/test/938-stable-restart-network",
+        "fix: report exact Lotus startup budget boundaries",
+        "Merge pull request #958 from bigduu/lotus-next/fix/519-startup-gzip-boundary"
       ]
     }
   ]
