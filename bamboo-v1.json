@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 15,
-  "recommendedVersion": "2026.12.4",
+  "revision": 16,
+  "recommendedVersion": "2026.12.5",
   "releases": [
     {
       "release": {
@@ -2069,6 +2069,168 @@
         "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3702-context-pressure-display",
         "Merge pull request #3703 from bigduu/bamboo/fix/3702-context-pressure-display",
         "另有 16 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/b1aa81da48584285266e0e1c1258e5eee906dd38...a67c18a4363d8df98c2bff9b6f75db6947c59c1d"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.5",
+        "sourceRevision": "e5ffc86889a2f99659cb09f29e6594e026dff6ca",
+        "manifest": {
+          "sha256": "8e94fb6eee5d7dcd8d1bf7d005f78db848403d405da17a84fe2702b25ee35aa3",
+          "sizeBytes": 2414
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "41b77417bee4e9da7552a33e421839fca941eaee2629025446c3fe0f2518fa18",
+              "sizeBytes": 282195424
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "9a74a043756077554ba75a3f09b8ab956c2342c6393d108827ca660819d908f5",
+                "sizeBytes": 135226446
+              },
+              "receiptSha256": "8219dcc874fd2fd8628b931f5eef5288adb394486a7c828d3225b602839100f2"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "4ac23140aa28a6994df107b04034175e1350dae144895551eb311221d3798a20",
+              "sizeBytes": 179317248
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "de1b0db29348e8c65d42eb72983f6b8bf58c20b6e225198e9f40509d7f055373",
+                "sizeBytes": 154111925
+              },
+              "receiptSha256": "37b9e2af0c36a39e95b57f84e8abd0c8fbc89242d16b6a7f5fb8a2c19fb77833"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "fda35f89efd7ee6b15e7d563ba63b0ec25efa5bab1ec0128a95f5348905c5b35",
+              "sizeBytes": 278738472
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "c807c811070cfea52f505dff7e2ffd9721f5e122704afd49466b125687693b9e",
+                "sizeBytes": 163867333
+              },
+              "receiptSha256": "58bced1d82a32e0343a538d3479888dd12a12a6a007e1f03b9800c1bc5256b12"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "fffd256818af1189fc56e3a5dc7497485d9c132e8b4617d7cb71c2580567d2d5",
+              "sizeBytes": 203889152
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "4af28abadd3bc2cb6ad2fd1275dc28c5f5992af822bd8c0cf0e86fc8c682a94b",
+                "sizeBytes": 158151068
+              },
+              "receiptSha256": "947ae9fa8ded06f73526788d466a072360c65881366076640372aefa98f98e86"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "3b697416a691798e541e1a93c53b128fc2b863c130ff3c779dc7b1117ddfb91e",
+              "sizeBytes": 289660808
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "4928c01391a74a9e776168d2e88f09df73c9f77b894c07e9b6229fa533c98ccb",
+                "sizeBytes": 156684412
+              },
+              "receiptSha256": "11d125aac821dc9f5f81792eeddc7083a91486d04087780026b96436ed804b72"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "ci: retire CodeQL Actions",
+        "ci: retire completed crate recovery workflows",
+        "ci: report Bamboo merge checks in parallel",
+        "ci: retire duplicate diagnostics and unused maintenance workflows",
+        "test: run peer delivery independently of forwarded idle drafts",
+        "ci: move scoped checks into Test and E2E Tests",
+        "Merge branch 'bamboo/chore/3720-retire-fixed-recoveries' into bamboo/chore/3724-consolidate-ci",
+        "Merge branch 'bamboo/chore/3718-retire-codeql' into bamboo/chore/3724-consolidate-ci",
+        "Merge branch 'dev' into bamboo/feat/3707-project-board-planning",
+        "Merge dev into compaction recovery optimization",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3706-proactive-discussion-participation",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3715-peer-parent-send",
+        "Merge commit 'a67c18a4363d8df98c2bff9b6f75db6947c59c1d' into bamboo/chore/3724-consolidate-ci",
+        "Merge pull request #3721 from bigduu/codex/bamboo-compaction-recovery-performance",
+        "Merge branch 'dev' into bamboo/feat/3707-project-board-planning",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3706-proactive-discussion-participation",
+        "Merge pull request #3726 from bigduu/bamboo/chore/3724-consolidate-ci",
+        "chore: sync peer send with latest dev",
+        "Merge branch 'dev' into bamboo/feat/3707-project-board-planning",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3706-proactive-discussion-participation",
+        "chore: sync peer send with consolidated CI",
+        "ci: spread long feature checks across existing shards",
+        "perf: probe workflow journal tails without reading the full file",
+        "Merge pull request #3731 from bigduu/bamboo/ci/3728-rebalance-feature-ci",
+        "Merge branch 'dev' into bamboo/feat/3707-project-board-planning",
+        "chore: sync peer send with rebalanced CI",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3706-proactive-discussion-participation",
+        "Merge current dev into workflow journal tail optimization",
+        "ci: reconcile Bamboo cache reuse with consolidated dev checks",
+        "Merge pull request #3717 from bigduu/bamboo/feat/3715-peer-parent-send",
+        "Merge branch 'dev' into bamboo/feat/3707-project-board-planning",
+        "Merge dev after peer send integration",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3706-proactive-discussion-participation",
+        "ci: synchronize Bamboo cache validation with dev",
+        "ci: run long Actor and Ticket harnesses on separate runners",
+        "test: bind Actor fixtures to their own Host",
+        "Merge pull request #3713 from bigduu/bamboo/feat/3707-project-board-planning",
+        "Merge dev after project board integration",
+        "chore: sync Actor fixture tests with dev",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3706-proactive-discussion-participation",
+        "ci: synchronize Bamboo cache validation with dev",
+        "Merge pull request #3732 from bigduu/codex/bamboo-workflow-journal-tail-performance",
+        "chore: sync Actor fixtures with current dev",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3706-proactive-discussion-participation",
+        "ci: synchronize Bamboo cache validation with dev",
+        "perf: speed up model-filtered metric reports",
+        "Merge pull request #3733 from bigduu/bamboo/test/3714-actor-host-listener",
+        "ci: synchronize Bamboo cache validation with dev",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3706-proactive-discussion-participation",
+        "Merge dev after Actor fixture isolation",
+        "test: retry native dispatch after a Work settings lock",
+        "Merge pull request #3712 from bigduu/bamboo/feat/3706-proactive-discussion-participation",
+        "chore: sync Work settings regression with dev",
+        "Merge dev after discussion Agent integration",
+        "ci: synchronize Bamboo cache validation with dev",
+        "Merge pull request #3734 from bigduu/codex/bamboo-model-metrics-performance",
+        "chore: sync Work settings regression with current dev",
+        "ci: synchronize Bamboo cache validation with dev",
+        "Merge pull request #3735 from bigduu/bamboo/test/3727-work-settings-dispatch",
+        "ci: synchronize Bamboo cache validation with dev",
+        "Merge pull request #3699 from bigduu/bamboo/ci/3698-reuse-feature-caches",
+        "feat: retain exact selected run output across Host restarts",
+        "Merge pull request #3736 from bigduu/bamboo/feat/3593-retain-selected-run-output",
+        "另有 25 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/a67c18a4363d8df98c2bff9b6f75db6947c59c1d...e5ffc86889a2f99659cb09f29e6594e026dff6ca"
       ]
     }
   ]
