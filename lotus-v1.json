@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 13,
-  "recommendedVersion": "2026.12.8",
+  "revision": 14,
+  "recommendedVersion": "2026.12.9",
   "releases": [
     {
       "release": {
@@ -428,6 +428,41 @@
         "Merge pull request #957 from bigduu/lotus-next/test/938-stable-restart-network",
         "fix: report exact Lotus startup budget boundaries",
         "Merge pull request #958 from bigduu/lotus-next/fix/519-startup-gzip-boundary"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.9",
+        "sourceRevision": "0e2992c2a58d6e33c0ac2cf2c40e501d465dd162",
+        "manifestSha256": "5ca2dccc5e77b15e208db578f01ca5b425a8edd2a16479794d69f91296be1dc8",
+        "resourcesSha256": "85daff5e413a3bb39c73dcb23784a948fad03eb40d0ece003585233f124ee762",
+        "tarball": {
+          "sha256": "e4b305d3fe53482a02b18b1f757c61836c14452f1603845327fabec35c893e29",
+          "sizeBytes": 3826462
+        }
+      },
+      "changes": [
+        "fix: tolerate Actions lag when restoring the Bamboo test package",
+        "Merge pull request #959 from bigduu/lotus-next/fix/504-package-metadata-race",
+        "test: open the browser dialog after the shared frame is acknowledged",
+        "Merge pull request #963 from bigduu/lotus-next/test/291-cached-browser-frame",
+        "fix: retain composer focus after dismissing the workbench menu",
+        "Merge pull request #964 from bigduu/lotus-next/test/961-browser-dialog-composer-focus",
+        "fix: keep tablet workbench open when its menu handles escape",
+        "Merge pull request #965 from bigduu/lotus-next/fix/962-tablet-workbench-escape",
+        "fix: open Project Work from its manager conversation (#966)",
+        "Merge pull request #967 from bigduu/lotus-next/fix/966-project-manager-work",
+        "fix: render delivered mentions inline in discussions",
+        "fix: preserve discussion references and literal mentions",
+        "fix: satisfy discussion mention regex lint",
+        "fix: defer discussion typography styles",
+        "Merge pull request #969 from bigduu/lotus-next/fix/968-readable-discussion-messages",
+        "perf: trim the optional code highlighter",
+        "Merge pull request #970 from bigduu/lotus-next/perf/270-code-highlighting",
+        "fix: keep section moves available during session search",
+        "Merge pull request #1001 from bigduu/lotus-next/fix/999-filtered-section-menu",
+        "fix: show progress while locating an earlier message",
+        "Merge pull request #1002 from bigduu/lotus-next/fix/998-history-reveal-progress"
       ]
     }
   ]
