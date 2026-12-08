@@ -3279,6 +3279,206 @@
           "Merge pull request #958 from bigduu/lotus-next/fix/519-startup-gzip-boundary"
         ]
       }
+    },
+    {
+      "sequence": 21,
+      "bootstrap": true,
+      "accepts": [],
+      "bamboo": {
+        "version": "2026.12.6",
+        "sourceRevision": "3f1841c192e503fcf29effd1dde1289a0a0a0841",
+        "manifest": {
+          "sha256": "3c7631e1e8165137d4f0d5666df9cd8a9caa7039ef693a622f842f5a4ac182ff",
+          "sizeBytes": 2414
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "7bc54935406d0d55f979e23a158e707f6a4b0e83a9f7b9840da05a33aa4e6984",
+              "sizeBytes": 283324960
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "537dd2f833b8c501ae2b6bb9549d3f66eca2c95e1e32a85ec3ab378865c38aec",
+                "sizeBytes": 135226466
+              },
+              "receiptSha256": "27a7d07b30f167eab04f03faaeff39d63cf6ab9d8be2a74d012442f89442abdc"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "4258f3ff9a9ed2feb64b73a59e3d133a55622565702e33edebd6da3ba44e263d",
+              "sizeBytes": 180180992
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "60d0fc0c43dc15f6ba154e98af7d9ea42f5196beeff1e5ecc8f55c1237808afb",
+                "sizeBytes": 154111850
+              },
+              "receiptSha256": "f4757ed9cf7da953179460e921eb4f5f0be9a15d42dc5d98e039b17f63b87f1a"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "cedeab00eda07f813e87c6d0248c431a5f29d6a830f3561e7d9fff2dd6dc13a4",
+              "sizeBytes": 279804448
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "04deee50ddc7fb9a87c8b06ac894e6f7ab0a4592bd3c81a1b268976121c3cdda",
+                "sizeBytes": 163867412
+              },
+              "receiptSha256": "c19bf57127f05bac72f1117c77b58309f112b84af69c1ce0ef6ffef57a10650e"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "cec2ebf158b4db63be59081a4f028ffd8f90e18e3e75ef61fcc310b9b2df6c03",
+              "sizeBytes": 204838912
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "444142e5a7837becf7a646b8f30e9c358da4c9d8f4d8b8c280bc9e118a22eb21",
+                "sizeBytes": 158151031
+              },
+              "receiptSha256": "36e335cec61934ca54d79e708b50ced3eb2481388fccf7f7d93a2d81ed0eba5d"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "b9db09a264b88bd693f3018a25003b7e113b6b2addb058e7977d05b469c9bdd5",
+              "sizeBytes": 290932360
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "d673e84c755dfa0a5fa0a54960b91c9c65f0f99d2c734a9fec5c48715d8f18ef",
+                "sizeBytes": 156684143
+              },
+              "receiptSha256": "91c5304e0f15a67fa64fd0af94073bc09dc70d0821d61dfd9bf9de62fce771bd"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.9",
+        "sourceRevision": "0e2992c2a58d6e33c0ac2cf2c40e501d465dd162",
+        "manifestSha256": "5ca2dccc5e77b15e208db578f01ca5b425a8edd2a16479794d69f91296be1dc8",
+        "resourcesSha256": "85daff5e413a3bb39c73dcb23784a948fad03eb40d0ece003585233f124ee762",
+        "tarball": {
+          "sha256": "e4b305d3fe53482a02b18b1f757c61836c14452f1603845327fabec35c893e29",
+          "sizeBytes": 3826462
+        }
+      },
+      "changes": {
+        "bamboo": [
+          "test: register the Project Dream feature coverage",
+          "docs: register the Project Dream setting in the built-in manual",
+          "perf: refresh provider model lists concurrently",
+          "test: cover the selected run CORS header in every bind mode",
+          "Merge pull request #3741 from bigduu/codex/bamboo-interactive-latency",
+          "Merge commit '2ed869e2e3cf3ca230d684b4e6a4e937339d39d3' into bamboo/feat/3594-selected-chat-completion",
+          "Merge branch 'dev' into codex/bamboo-project-dream",
+          "Merge pull request #3738 from bigduu/bamboo/feat/3594-selected-chat-completion",
+          "Merge Bamboo dev and refresh combined feature ownership",
+          "Merge pull request #3739 from bigduu/codex/bamboo-project-dream",
+          "chore(deps): update built-in Jiandu memory to 0.5.2",
+          "Merge pull request #3746 from bigduu/codex/bamboo-jiandu-052",
+          "feat: serve Anthropic Messages for selected Root runs",
+          "test: tie remote peer delivery to its Root provider request",
+          "Merge pull request #3748 from bigduu/bamboo/feat/3595-selected-anthropic-output",
+          "Merge current Bamboo dev for peer provider fixture acceptance",
+          "feat: serve Gemini completions for selected Root runs",
+          "Merge pull request #3749 from bigduu/bamboo/test/3747-peer-provider-oracle",
+          "Merge current Bamboo dev for selected Gemini completion",
+          "Merge pull request #3750 from bigduu/bamboo/feat/3596-selected-gemini-output",
+          "test: retry native question dispatch after a Work settings lock",
+          "Merge pull request #3751 from bigduu/bamboo/test/3742-native-question-dispatch",
+          "test: report Supervisor fixture POST status and route",
+          "feat: serve OpenAI Responses for selected Root runs",
+          "Merge pull request #3752 from bigduu/bamboo/test/3743-supervisor-http-diagnostics",
+          "Merge current Bamboo dev for selected Responses acceptance",
+          "Merge pull request #3753 from bigduu/bamboo/feat/3597-selected-responses-output",
+          "feat: support native MCP Tasks for explicitly selected tools",
+          "test: record default MCP Tasks test ownership",
+          "Merge pull request #3756 from bigduu/bamboo/feat/3755-mcp-native-tasks",
+          "fix: release parent waits after a child loses its Host lease",
+          "Merge pull request #3757 from bigduu/bamboo/fix/3754-restart-child-wake",
+          "feat: deliver native MCP task completions to the Host session",
+          "fix: share detached MCP cancellation across Stop transports",
+          "Merge pull request #3758 from bigduu/bamboo/feat/3576-mcp-host-completion",
+          "fix(deps): update serde_json to 1.0.157",
+          "feat: persist native Root model call usage (#3760)",
+          "Merge pull request #3763 from bigduu/bamboo/fix/3762-serde-json-audit",
+          "test: honor host eligibility in official Jiandu HTTP fixtures",
+          "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3760-root-model-usage",
+          "test: verify Root usage during live writer replacement (#3760)",
+          "Merge pull request #3761 from bigduu/bamboo/test/2277-jiandu-host-fixtures",
+          "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3760-root-model-usage",
+          "Merge pull request #3764 from bigduu/bamboo/feat/3760-root-model-usage",
+          "fix: keep parent running during compact Child follow-ups",
+          "test: wait explicitly for named Child follow-up reports",
+          "test: wait for remote Child results before replacement",
+          "fix: deliver Agent text mentions in discussions",
+          "fix: resolve discussion mentions from Markdown prose",
+          "fix: retry remote Child input checkpoint conflicts before publication",
+          "fix: teach guest Agents to read resolved mentions",
+          "Merge pull request #3767 from bigduu/bamboo/fix/3759-async-compact-child-chat",
+          "chore: integrate current Bamboo dev",
+          "Merge pull request #3769 from bigduu/bamboo/fix/3766-peer-mentions",
+          "fix(skills): defer catalog publication during source pool pressure",
+          "test(ci): record Skill catalog pressure case ownership",
+          "Merge pull request #3771 from bigduu/bamboo/fix/3768-skill-catalog-reload",
+          "fix(skills): retry deferred live catalog refresh",
+          "Merge pull request #3773 from bigduu/bamboo/fix/3772-deferred-skill-watch",
+          "test(skills): await mode watcher before ledger teardown",
+          "Merge pull request #3774 from bigduu/bamboo/fix/3770-skill-ledger-teardown",
+          "test(tickets): distinguish settings retry from workspace exclusion",
+          "Merge pull request #3776 from bigduu/bamboo/fix/3775-ticket-lease-dispatch",
+          "另有 3 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/e5ffc86889a2f99659cb09f29e6594e026dff6ca...3f1841c192e503fcf29effd1dde1289a0a0a0841"
+        ],
+        "lotus": [
+          "fix: tolerate Actions lag when restoring the Bamboo test package",
+          "Merge pull request #959 from bigduu/lotus-next/fix/504-package-metadata-race",
+          "test: open the browser dialog after the shared frame is acknowledged",
+          "Merge pull request #963 from bigduu/lotus-next/test/291-cached-browser-frame",
+          "fix: retain composer focus after dismissing the workbench menu",
+          "Merge pull request #964 from bigduu/lotus-next/test/961-browser-dialog-composer-focus",
+          "fix: keep tablet workbench open when its menu handles escape",
+          "Merge pull request #965 from bigduu/lotus-next/fix/962-tablet-workbench-escape",
+          "fix: open Project Work from its manager conversation (#966)",
+          "Merge pull request #967 from bigduu/lotus-next/fix/966-project-manager-work",
+          "fix: render delivered mentions inline in discussions",
+          "fix: preserve discussion references and literal mentions",
+          "fix: satisfy discussion mention regex lint",
+          "fix: defer discussion typography styles",
+          "Merge pull request #969 from bigduu/lotus-next/fix/968-readable-discussion-messages",
+          "perf: trim the optional code highlighter",
+          "Merge pull request #970 from bigduu/lotus-next/perf/270-code-highlighting",
+          "fix: keep section moves available during session search",
+          "Merge pull request #1001 from bigduu/lotus-next/fix/999-filtered-section-menu",
+          "fix: show progress while locating an earlier message",
+          "Merge pull request #1002 from bigduu/lotus-next/fix/998-history-reveal-progress"
+        ]
+      }
     }
   ]
 }
