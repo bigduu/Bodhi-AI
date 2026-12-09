@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 14,
-  "recommendedVersion": "2026.12.9",
+  "revision": 15,
+  "recommendedVersion": "2026.12.10",
   "releases": [
     {
       "release": {
@@ -463,6 +463,83 @@
         "Merge pull request #1001 from bigduu/lotus-next/fix/999-filtered-section-menu",
         "fix: show progress while locating an earlier message",
         "Merge pull request #1002 from bigduu/lotus-next/fix/998-history-reveal-progress"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.10",
+        "sourceRevision": "9dd65eaf738dadb49597d61652f0bfa931b87910",
+        "manifestSha256": "eda81d06555b41303304f06f3c9a4258959deb2bdcfedac07624df2b0f3a6cb6",
+        "resourcesSha256": "7f261de51ebf8673144a9f5503344d0afe4fcb772c01219f623c6bc06909b40f",
+        "tarball": {
+          "sha256": "1ebfe7771c14bdd74eb9bbf0bbf12a8a365820be787ac955840068dc20539250",
+          "sizeBytes": 3843403
+        }
+      },
+      "changes": [
+        "perf: keep sidebar staging during bulk session selection",
+        "Merge pull request #1004 from bigduu/lotus-next/perf/1000-staged-bulk-selection",
+        "fix: preserve native Command search editing keys",
+        "Merge pull request #1036 from bigduu/lotus-next/fix/1032-command-text-editing",
+        "fix: retry earlier sources from Environment",
+        "fix: reopen Environment after narrowing the window",
+        "Merge pull request #1038 from bigduu/lotus-next/fix/1033-environment-earlier-source-retry",
+        "fix: restore per-session Environment visibility",
+        "Merge pull request #1039 from bigduu/lotus-next/fix/1030-remember-environment-layout",
+        "fix: preserve workflow argument drafts",
+        "Merge pull request #1041 from bigduu/codex/lotus-1025-workflow-drafts",
+        "feat: restore automatic Environment layout",
+        "Merge pull request #1043 from bigduu/codex/lotus-1040-environment-auto",
+        "fix: switch directly from workbench to Environment (#1031)",
+        "fix: preserve tab space in narrow workbenches",
+        "test: verify automatic Environment layout during a workbench switch",
+        "Merge pull request #1042 from bigduu/lotus-next/fix/1031-switch-to-environment",
+        "fix(inspector): keep managed sessions stable across refresh",
+        "Merge pull request #1044 from bigduu/codex/lotus-1034-managed-sessions-refresh",
+        "fix: restore unsent browser addresses on session reload",
+        "fix(discussions): improve long-post readability",
+        "perf(discussions): load room styles on demand",
+        "Merge pull request #1047 from bigduu/lotus-next/fix/1029-restore-browser-address-draft",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1037-discussion-reading",
+        "Merge pull request #1051 from bigduu/codex/lotus-1037-discussion-reading",
+        "fix(discussions): retain drafts and pending sends across rooms",
+        "test(discussions): serve the Back navigation fixture as UTF-8",
+        "Merge pull request #1052 from bigduu/codex/lotus-1049-discussion-drafts",
+        "fix(settings): freeze the provider draft while saving",
+        "fix: confirm transcript message deletion (#1015)",
+        "test(settings): locate the provider save button within Settings",
+        "Merge pull request #1068 from bigduu/lotus-next/fix/1015-message-delete-confirm",
+        "Merge remote-tracking branch 'refs/remotes/origin/dev' into codex/lotus-1054-provider-save",
+        "Merge pull request #1065 from bigduu/codex/lotus-1054-provider-save",
+        "Recover unconfirmed provider saves before retrying",
+        "fix: keep Skill switch labels consistent with their state",
+        "Merge pull request #1070 from bigduu/lotus-next/fix/1061-skill-toggle-state",
+        "Merge remote-tracking branch 'refs/remotes/origin/dev' into codex/lotus-1056-provider-create-recovery",
+        "Merge pull request #1069 from bigduu/codex/lotus-1056-provider-create-recovery",
+        "fix: preserve sidebar action button focus during menu dismissal",
+        "Skip discovery when saving a disabled provider",
+        "Merge pull request #1072 from bigduu/lotus-next/fix/1071-sidebar-menu-keyboard-reopen",
+        "Merge remote-tracking branch 'refs/remotes/origin/dev' into codex/lotus-1057-disabled-provider",
+        "Merge pull request #1073 from bigduu/codex/lotus-1057-disabled-provider",
+        "Recover pending provider saves after a Bamboo rollback",
+        "Merge pull request #1075 from bigduu/codex/lotus-1074-provider-rollback",
+        "Keep provider switches named and confirm changes in place",
+        "Merge pull request #1077 from bigduu/codex/lotus-1076-provider-switch",
+        "fix: report Metrics refresh status per panel",
+        "Show how a new scheduled task will start",
+        "Use the supported cron format in new schedule previews",
+        "fix: report Metrics refresh status per panel (#1078)",
+        "Merge remote-tracking branch 'refs/remotes/origin/dev' into codex/lotus-1063-schedule-create",
+        "Merge pull request #1079 from bigduu/codex/lotus-1063-schedule-create",
+        "fix: distinguish Model Limits drafts from saved overrides (#1062)",
+        "Open discussions at recent messages and page earlier history",
+        "Keep discussion reading position under one scroll correction",
+        "fix: distinguish Model Limits drafts from saved overrides (#1080)",
+        "Merge remote-tracking branch 'refs/remotes/origin/dev' into codex/lotus-1048-discussion-history",
+        "Merge pull request #1081 from bigduu/codex/lotus-1048-discussion-history",
+        "Track Discussion unread state from displayed messages",
+        "Preserve discussion unread state behind blocking dialogs",
+        "Merge pull request #1082 from bigduu/codex/lotus-1045-discussion-unread"
       ]
     }
   ]
