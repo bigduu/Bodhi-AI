@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 17,
-  "recommendedVersion": "2026.12.6",
+  "revision": 18,
+  "recommendedVersion": "2026.12.7",
   "releases": [
     {
       "release": {
@@ -2393,6 +2393,140 @@
         "test(tickets): distinguish settings retry from workspace exclusion",
         "Merge pull request #3776 from bigduu/bamboo/fix/3775-ticket-lease-dispatch",
         "另有 3 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/e5ffc86889a2f99659cb09f29e6594e026dff6ca...3f1841c192e503fcf29effd1dde1289a0a0a0841"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.7",
+        "sourceRevision": "2332bc596f571a30c3d788f1ec0af4ef67528d14",
+        "manifest": {
+          "sha256": "b81675d3a07ef9325ea8d7c5856a185b9de534e68719c5ca9c80756c9b9d4b39",
+          "sizeBytes": 2414
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "d789f43ee3556a05c14cc2b76527b527041dc54955e1bb675a12f0531c8a5e7a",
+              "sizeBytes": 285021536
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "a6863679fe6ca2f0b33148f6b349dd9b6daad88de7f93385651030476d6ade71",
+                "sizeBytes": 135226425
+              },
+              "receiptSha256": "6d7d88d459fd50aa422c7ff513fb8935f91a3577ba19f88a6dddd6ebf574e963"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "cac95268082997b5f107d65d254f2b917b992a8a7c921c4e12b1cb75ab72a328",
+              "sizeBytes": 180700160
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "85f6cf0270ad4e861070df804786f73f5ac8a7ebc90195abb950d9d196f2bf8e",
+                "sizeBytes": 154111840
+              },
+              "receiptSha256": "6b2a749efbb11971aafdd5124681d07880282f3ba31d0bb8b391b829a1b6abeb"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "bc3f7097dbd44ca1e4875b5df5dd1363217f6aebd3c9817d3eba954c5e8b4365",
+              "sizeBytes": 281107008
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "f141287e2eed61a18d8b989b209a4c99e995fbdabb66e1aaf357e7b3fee18f83",
+                "sizeBytes": 163867269
+              },
+              "receiptSha256": "5f45ad8ff14042d6fdc43129fb1aed692ea4fc881e2752ca1782dcb46c45ddfc"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "c04c592b682dc4ebf422a84334ac8d03a8d2c9450877ff183372497d59d8110d",
+              "sizeBytes": 205358080
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "47c7cf5d1ddff2cfa2a50096b8befaceb149588372fff7e1beeb324e38ae243f",
+                "sizeBytes": 158151094
+              },
+              "receiptSha256": "949e0c90771a25990010d7540f28d8666f9179b149883e82dc7199850e3620da"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "1e91b47e8e9d57c9d341c0125ad7d738bdc8a27407b419b69dae4edf12c7eb53",
+              "sizeBytes": 291954680
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "b13525de0db386c02249d24322f76ee263044e46c9e0fadd17a1580466f0612d",
+                "sizeBytes": 156684236
+              },
+              "receiptSha256": "e7c0d7245c622692b1e418f9df7e518df39b171eaa9ced401d57c52e72940ca9"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "fix(storage): read larger Actor snapshot runtime sidecars",
+        "Merge pull request #3795 from bigduu/bamboo/fix/3793-snapshot-runtime-budget",
+        "fix: defer PostRound Gold during session waits",
+        "test: pass the session to queued Gold routing coverage",
+        "Merge pull request #3802 from bigduu/codex/bamboo-3794-postround-wait",
+        "perf: refill Project Work from committed readiness changes",
+        "ci: record the reviewed Project scan test ownership",
+        "Merge pull request #3806 from bigduu/codex/bamboo-3797-project-scan-refill",
+        "feat: persist native Child provider usage receipts (#3805)",
+        "Merge pull request #3807 from bigduu/bamboo/feat/3805-native-child-provider-usage",
+        "ci: skip Chromium setup for the other browser runtime shard",
+        "Merge pull request #3810 from bigduu/bamboo/ci/3790-browserless-runtime-shard",
+        "test: release Browser Host pointer responses on request",
+        "Merge pull request #3811 from bigduu/bamboo/ci/3791-browser-pointer-fixtures",
+        "feat(llm): pin OpenAI provider instances to Chat or Responses (#3818)",
+        "Expose the active Host's local Skill install target (#3813)",
+        "ci: skip the empty bamboo-tui test harness (#3782)",
+        "Merge pull request #3819 from bigduu/bamboo/ci/3782-tui-binary-test-harness",
+        "Persist provider create operation receipts",
+        "Merge remote-tracking branch 'refs/remotes/origin/dev' into codex/bamboo-1056-provider-create-operation",
+        "Record source ownership for provider receipt tests",
+        "Merge pull request #3820 from bigduu/codex/bamboo-1056-provider-create-operation",
+        "Add a scoped revisioned Bamboo settings contract for local Magpie setup (#3816)",
+        "Support trusted local Library links for Bamboo instruction Skills (#3815)",
+        "feat: bind automated Magpie setup to an authenticated Host (#3823)",
+        "ci: verify the pinned RustSec cargo-audit release",
+        "ci: verify the pinned RustSec cargo-audit release (#3824)",
+        "Preview the first trigger of a new schedule",
+        "Verify the existing schedule window boundary",
+        "Merge pull request #3825 from bigduu/codex/lotus-1063-schedule-preview",
+        "fix(deps): refresh yanked Serde lockfile entries",
+        "Expose batched incoming discussion activity to the Host",
+        "Use the available Serde patch release in the lockfile",
+        "fix(deps): refresh yanked Serde lockfile entries (#3828)",
+        "Merge commit '8786a3a0a3d17f9d3ec4b19f1910b9856426fdbb' into codex/lotus-1045-discussion-activity",
+        "Merge pull request #3829 from bigduu/codex/lotus-1045-discussion-activity"
       ]
     }
   ]
