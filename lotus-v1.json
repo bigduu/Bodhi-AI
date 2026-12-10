@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 15,
-  "recommendedVersion": "2026.12.10",
+  "revision": 16,
+  "recommendedVersion": "2026.12.11",
   "releases": [
     {
       "release": {
@@ -540,6 +540,64 @@
         "Track Discussion unread state from displayed messages",
         "Preserve discussion unread state behind blocking dialogs",
         "Merge pull request #1082 from bigduu/codex/lotus-1045-discussion-unread"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.11",
+        "sourceRevision": "76a051f6776c3becc8af6b121207d393b707334a",
+        "manifestSha256": "d8bc5d6121393a4d06e611dc2ecdab94f20139459a0e4de7e20582efc4067636",
+        "resourcesSha256": "58274e405a287364dff77fe8b8b8cea1c8ec950014c10312bda43c27a4d1a9a1",
+        "tarball": {
+          "sha256": "b6bbdee49badcaa09a6e4e52d271d4f7d8a2698f6d07032165fecc07317caeab",
+          "sizeBytes": 3861344
+        }
+      },
+      "changes": [
+        "feat: search workflows in Run and Teach",
+        "fix: reuse existing styles within the startup CSS budget",
+        "Merge pull request #1085 from bigduu/codex/lotus-1027-workflow-picker",
+        "fix: require saved notification channels before testing",
+        "feat: search Projects and source repositories in worktree flows",
+        "fix: preserve focused worktree draft inputs during reload",
+        "fix: require saved notification channels before testing (#1084)",
+        "Merge branch 'dev' into codex/lotus-1026-searchable-project-worktree",
+        "Merge pull request #1087 from bigduu/codex/lotus-1026-searchable-project-worktree",
+        "fix: refresh suggested provider names when switching presets",
+        "feat: choose worktree destination directories",
+        "test: retain worktree capabilities in service mocks",
+        "fix: refresh suggested provider names when switching presets (#1088)",
+        "Merge branch 'dev' into codex/lotus-1028-worktree-roots",
+        "Merge pull request #1089 from bigduu/codex/lotus-1028-worktree-roots",
+        "fix: validate provider Base URLs beside the field",
+        "fix: show Provider Base URL validation feedback (#1090)",
+        "Let users browse for a working directory on the Bamboo Host",
+        "Read the Host label through the HTTP adapter",
+        "Use the same workspace picker state for every session entry",
+        "Merge pull request #1091 from bigduu/codex/lotus-1024-folder-chooser",
+        "Recover project creation drafts and make the chat handoff explicit",
+        "Align the project directory with the draft composer",
+        "Merge pull request #1092 from bigduu/codex/lotus-973-project-creation",
+        "Show confirmed Worker starts separately from Project scan notices",
+        "fix: clarify permission modes and additional approval rules",
+        "Enable scan when the Host does not require a summary model",
+        "fix: clarify permission modes and additional approval rules (#1094)",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-3839-project-scan-status",
+        "Merge pull request #1093 from bigduu/codex/lotus-3839-project-scan-status",
+        "fix: restore keyboard focus in provider settings",
+        "fix: restore keyboard focus in provider settings (#1095)",
+        "fix: dismiss the narrow workbench with browser Back",
+        "fix: dismiss the narrow workbench with browser Back (#1097)",
+        "fix: measure Workbench layout before keyboard activation",
+        "fix: measure Workbench layout before keyboard activation (#1099)",
+        "fix: recover from empty sidebar searches (#1013)",
+        "fix: recover from empty sidebar searches (#1106)",
+        "test: wait for settled Markdown viewport layout (#1113)",
+        "fix(settings): explain provider model discovery failures (#1114)",
+        "fix(chat): retry opening an acknowledged fork (#1116)",
+        "ci: verify Lotus against the next Bamboo release source",
+        "test: settle sidebar title selection before real Host checks",
+        "Merge pull request #1117 from bigduu/release/2026.12.11-paired-bamboo"
       ]
     }
   ]
