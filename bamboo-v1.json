@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 19,
-  "recommendedVersion": "2026.12.8",
+  "revision": 20,
+  "recommendedVersion": "2026.12.10",
   "releases": [
     {
       "release": {
@@ -2689,6 +2689,131 @@
         "test(actor): recover the compact Child event subscription",
         "Merge pull request #3860 from bigduu/bamboo/fix/3858-compact-child-events",
         "另有 28 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/2332bc596f571a30c3d788f1ec0af4ef67528d14...4acfeb26adcac098f638e9dd4ea002143eb089a7"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.10",
+        "sourceRevision": "f5fd45ef385c3e22e9cae30a7ca6b105964c3d2f",
+        "manifest": {
+          "sha256": "31ba866805fc0f7bc805a77a0c4b1358391a00d16eda5817c81e99e725be6670",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "8756a8fa29a85f68056b277ee684cda3f901d98bf15d61163e9fac7e62bd5543",
+              "sizeBytes": 285187568
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "466738cf204bb069394905b292d179b031d667ce70ba75d7254a6e566b5a190d",
+                "sizeBytes": 135226448
+              },
+              "receiptSha256": "50f6d062fb96aa58d7a1030ed234503a20d3223aae4d6c5d74e288dd10a09eb1"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "a325582be84e09a8882adbc13f2e8924029421df1bc01448bd4a5969aba98539",
+              "sizeBytes": 181176320
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "a8790683e904ab94f09317537fdb430c1a77d599463eac00c842d3b0a0b0ee35",
+                "sizeBytes": 154111399
+              },
+              "receiptSha256": "86bf04f1c9db74a2166a9312662ef489da52727ed88517f9fa9eaf5151fee992"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "1d567836e97776aa80db537e214ac25c363c1ae9411c315d48bcc14c54490f6b",
+              "sizeBytes": 281780888
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "3589a77dcf73b65d26b8c9f543242968630b3816bfa2df045a784c1b025f33a9",
+                "sizeBytes": 163867052
+              },
+              "receiptSha256": "6a77440168319134fc0c1dc7dd55677c1e4a9a9f0575769877e9cab13ba2f3e8"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "ee62bb37805ed90c27fc3cd847595f8af8dc37020cb5706b6fe1bde17bb23b7f",
+              "sizeBytes": 205792768
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "442cf5dc576b395f1e6bb68d5ca092d1f9d7c3951277f945120682e156e41e5f",
+                "sizeBytes": 158150935
+              },
+              "receiptSha256": "8ae7dd179d06bf4bf0355ad9f8690e78a11a7060d6de7d7011699c2db73e5a26"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "e986df2bf69eb7c108ba4136d2794a875e8ff6e3c6354e8bbfe16e92c30b5e65",
+              "sizeBytes": 292900104
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "48872f2e0e2efbad5d70c1faa3469050a9ec1f4d5000d468c39e9659dbc1a4c2",
+                "sizeBytes": 156683882
+              },
+              "receiptSha256": "2795f754816a4c1fda9f8ab8a9787d1f8fe6f5ea32c3cbf019e4d6c5a4da6cb4"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "fix: retry provider connects after network route errors (#3611)",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/3611-retry-provider-network-route",
+        "test(ci): include route recovery in native retry checks",
+        "feat(discussions): let agents look up the current roster",
+        "Merge pull request #3862 from bigduu/bamboo/feat/3799-discussion-roster",
+        "fix(llm): refresh invalid model catalogs on the next lookup",
+        "fix(deps): update p521 to 0.14.1",
+        "Merge pull request #3867 from bigduu/bamboo/fix/3866-p521-lock",
+        "chore: refresh model catalog branch from dev",
+        "Merge pull request #3865 from bigduu/bamboo/fix/3861-model-catalog-shape",
+        "fix(llm): retry cached network failures on named discovery",
+        "test(actor): observe the original pre-ACK failure",
+        "test(actor): capture the fixture Host log without colors",
+        "Merge pull request #3873 from bigduu/bamboo/fix/3871-pre-ack-observation",
+        "merge: refresh model discovery retry against Bamboo dev",
+        "Merge pull request #3870 from bigduu/bamboo/fix/3869-model-catalog-network-retry",
+        "Refresh provider route retry and preserve current native test coverage",
+        "Merge pull request #3619 from bigduu/bamboo/fix/3611-retry-provider-network-route",
+        "fix(projects): let Project Managers start independent Sessions",
+        "test(ci): retain existing feature owners for Project Manager session coverage",
+        "fix(projects): avoid blocking readers during Manager session admission",
+        "Merge pull request #3880 from bigduu/bamboo/fix/3798-project-manager-create-session",
+        "fix: keep Project Manager Session retryable before admission",
+        "test: use public Project paths in the contention fixture",
+        "test: inspect the Worker through the reopened Host store",
+        "style: format restarted Project Manager fixture",
+        "Merge pull request #3882 from bigduu/bamboo/fix/3798-project-manager-admission-retry"
       ]
     }
   ]
