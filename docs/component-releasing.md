@@ -142,6 +142,14 @@ installation. Verify each new bootstrap pair before marking it eligible.
 
 ## Applying an update in Bodhi
 
+Select **npm Registry** in **Download settings** to use an optional HTTPS npm
+mirror, including a registry under a path such as `https://example.org/npm/`.
+Use **Use official registry** and save to clear the override. The official
+registry still supplies the stable catalog version and integrity. The mirror
+transports the catalog archive, Bamboo launcher and platform packages, browser
+runtime and Lotus tarball. A custom file mirror and a proxy are separate settings.
+Never put credentials, query parameters or fragments in the registry URL.
+
 Automatic and manual checks read the two Bodhi stable catalogs. Each offer
 retains the current build of the other component. An unavailable or invalid
 catalog leaves the peer component's offers usable.

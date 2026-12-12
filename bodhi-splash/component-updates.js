@@ -32,6 +32,7 @@ let actionPending = false;
 let actionError = null;
 let rollbackAttempt = null;
 let mirrorUrl = null;
+let npmRegistryUrl = null;
 let dirty = false;
 let saving = false;
 let settingsMessage = "";
@@ -57,6 +58,10 @@ function renderCheckInterval(hours, autoLotus) {
 }
 
 function showSettingsState() {
+  const npm = get("source").value === "npm";
+  get("npm-settings").hidden = !npm;
+  get("npm-registry").disabled = !npm;
+  get("reset-npm").disabled = !npm || !get("npm-registry").value;
   const custom = get("source").value === "custom";
   get("mirror-settings").hidden = !custom;
   get("mirror-url").disabled = !custom;
@@ -72,6 +77,8 @@ function showSettingsState() {
 function renderSettings(settings) {
   if (!dirty && !saving) {
     mirrorUrl = settings.mirrorUrl;
+    npmRegistryUrl = settings.npmRegistryUrl ?? null;
+    get("npm-registry").value = npmRegistryUrl || "";
     get("source").value = settings.source;
     get("mirror-url").value = mirrorUrl || "";
     get("proxy-url").value = settings.proxyUrl || "";
@@ -432,13 +439,31 @@ function editSettings() {
 
 get("download-settings").addEventListener("input", editSettings);
 get("source").addEventListener("change", editSettings);
+get("reset-npm").addEventListener("click", () => {
+  get("npm-registry").value = "";
+  editSettings();
+  get("npm-registry").focus();
+});
 
 get("download-settings").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (saving || !dirty || currentSnapshot?.lotusRollback?.shutdownStarted) return;
   const source = get("source").value;
+  const registry = get("npm-registry").value.trim();
+  if (source === "npm" && registry) {
+    try {
+      const url = new URL(registry);
+      if (url.protocol !== "https:" || url.username || url.password || /[?#]/.test(registry)) throw new Error();
+    } catch {
+      settingsError = i18n.text("source.npmInvalid");
+      showSettingsState();
+      get("npm-registry").focus();
+      return;
+    }
+  }
   const settings = {
     source,
+    npmRegistryUrl: source === "npm" ? registry || null : npmRegistryUrl,
     proxyUrl: get("proxy-url").value.trim() || null,
     mirrorUrl: source === "custom" ? get("mirror-url").value.trim() || null : mirrorUrl,
   };
@@ -448,6 +473,7 @@ get("download-settings").addEventListener("submit", async (event) => {
   showSettingsState();
   try {
     await invoke("set_component_download_settings", { settings });
+    npmRegistryUrl = settings.npmRegistryUrl;
     dirty = false;
     settingsMessage = "source.saved";
   } catch (error) {

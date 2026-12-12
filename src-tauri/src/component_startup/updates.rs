@@ -2673,6 +2673,7 @@ mod tests {
         let selected = DownloadSettings {
             source: DownloadSource::Custom,
             mirror_url: Some("https://mirror.example.com/bodhi".into()),
+            npm_registry_url: Some("https://npm.example.com/mirror".into()),
             proxy_url: Some("http://tester:test%40password@localhost:8888".into()),
         };
         manager.remember_settings(selected.clone()).unwrap();

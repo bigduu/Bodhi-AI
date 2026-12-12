@@ -171,6 +171,15 @@
             <option value="custom" data-i18n="source.custom">Custom mirror</option>
           </select>
         </div>
+        <div class="setting" id="npm-settings" hidden>
+          <div class="row">
+            <label for="npm-registry" data-i18n="source.npmRegistry">npm download mirror</label>
+            <button id="reset-npm" class="tertiary" type="button" data-i18n="source.npmReset">Use official registry</button>
+          </div>
+          <input type="url" id="npm-registry" placeholder="https://registry.npmjs.org/"
+            maxlength="2048" spellcheck="false" autocomplete="off" aria-describedby="npm-hint" disabled>
+          <small id="npm-hint" data-i18n="source.npmHint">Optional HTTPS registry. Bodhi still checks the official catalog.</small>
+        </div>
         <div class="setting" id="mirror-settings" hidden>
           <label for="mirror-url" data-i18n="source.mirrorUrl">Mirror base URL</label>
           <input type="url" id="mirror-url" placeholder="https://mirror.example.com/bodhi/"
