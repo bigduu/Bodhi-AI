@@ -110,7 +110,14 @@ revision and keeps the catalog revisions and digests intact. The `latest` tag
 selects the current mirror snapshot. The catalogs still decide which Bamboo
 and Lotus Next versions clients may install.
 
-After a reviewed catalog change, dispatch **Prepare published components**
+Once the publisher is admitted to Dev and the controller reaches Main,
+**Reconcile the reviewed npm catalog** checks every 15 minutes. It requests
+publication from protected Dev only for a newer protected catalog PR merge.
+The publisher rejects an advanced head. A running publication is left alone.
+Inspect the original run and retained archive before recovering a failed upload.
+Set the repository variable `BODHI_PAUSE_NPM_CATALOG=true` to suspend automatic requests.
+
+For manual verification or initial enrollment, dispatch **Prepare published components**
 from protected `dev` with `component=npm-catalog`. Use `npm_operation=verify` to assemble the snapshot and
 check its members. For the first live version, configure the
 `BODHI_NPM_STAGE_TOKEN` Actions secret with an npm stage-only token authorized
