@@ -23,6 +23,11 @@ previous version, and leave the peer fields blank. The workflow uploads
 `component-candidate.json` for review.
 
 The workflow checks both producers hourly and on demand in `discover` mode.
+For Lotus, discovery compares the standalone npm `latest` with exact
+`chat-cutover-<version>` tags (dots replaced by hyphens). It verifies the
+highest numeric candidate against the official package and its accepted source.
+A paused recommendation stays paused. The standalone `--component lotus latest`
+command still reads only `latest`. A paired tag never authorizes installation.
 Each job reads its component's fixed client catalog and verifies that the bytes
 match the protected branch revision. It compares the upstream stable release
 with the catalog's explicit recommendation. A newer release produces a
