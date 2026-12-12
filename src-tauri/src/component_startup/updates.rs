@@ -1050,6 +1050,19 @@ impl Manager {
                 self.begin_kernel_switch(app, update).await;
                 return Ok(());
             }
+            if update.candidate.update_kind(active) == Some(UpdateKind::Lotus) {
+                if self.updates.force_shutdown_started.load(Ordering::Acquire) {
+                    return Err(locale.text("updates.restartPending").into());
+                }
+                match self.refresh_lotus(app, &update, locale).await {
+                    Ok(()) => {
+                        self.updates.set_selections(Vec::new(), None, &[], None)?;
+                        self.updates.status(Phase::Ready, None);
+                    }
+                    Err(error) => self.updates.status(Phase::SaveFailed, Some(error)),
+                }
+                return Ok(());
+            }
             match self.reopen_downloaded_update(&update.candidate).await {
                 Ok(_) => {
                     self.queue_after_force_shutdown(

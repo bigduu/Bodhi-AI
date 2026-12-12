@@ -20,7 +20,7 @@ const componentViews = [...document.querySelectorAll("[data-update-kind]")].map(
   panel.querySelector("[data-part=controls]").append(get("component-controls").content.cloneNode(true));
   const kind = panel.dataset.updateKind;
   const part = (name) => panel.querySelector(`[data-part=${name}]`);
-  const help = kind === "bamboo" ? "bamboo-restart-hint" : "restart-hint";
+  const help = { bamboo: "bamboo-restart-hint", lotus: "lotus-refresh-hint", pair: "restart-hint" }[kind];
   part("apply").setAttribute("aria-describedby", help);
   return { panel, kind, part };
 });
@@ -170,7 +170,7 @@ function renderPanelActions(view, offer, snapshot, phase, busy) {
   apply.disabled = busy;
   const applyLabel = snapshot.forceUpdate?.shutdownStarted
     ? (isBamboo ? "updates.retryBamboo" : "updates.retryRestart")
-    : (isBamboo ? "updates.confirmBamboo" : "updates.confirmApply");
+    : { bamboo: "updates.confirmBamboo", lotus: "updates.confirmLotus", pair: "updates.confirmApply" }[view.kind];
   setText(apply, i18n.text(applyLabel));
   skip.hidden = !canSkip;
   skip.disabled = busy;
@@ -264,7 +264,8 @@ function renderUpdates(snapshot) {
   retry.hidden = !pendingRestart;
   retry.disabled = busy;
   setText(retry, i18n.text(bambooPending ? "updates.retryBamboo" : "updates.retryRestart"));
-  get("restart-hint").hidden = !applicable.some((kind) => kind && kind !== "bamboo");
+  get("restart-hint").hidden = !applicable.includes("pair");
+  get("lotus-refresh-hint").hidden = !applicable.includes("lotus");
   get("bamboo-restart-hint").hidden = !applicable.includes("bamboo");
 
   const check = get("check");
