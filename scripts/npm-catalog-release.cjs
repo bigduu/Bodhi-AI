@@ -153,6 +153,9 @@ async function main() {
     return;
   }
   const source = protectedCatalogHead();
+  if (process.env.BODHI_EXPECTED_CATALOG) {
+    requireCurrent(process.env.BODHI_EXPECTED_CATALOG, () => source);
+  }
   git("fetch", "--no-tags", "origin", "refs/heads/components-stable");
   assert.equal(git("rev-parse", "FETCH_HEAD").toString().trim(), source);
   const { receipt, receiptSha256 } = packSnapshot(source, directory);
@@ -167,4 +170,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { packSnapshot, readPrepared, requireCurrent };
+module.exports = { packSnapshot, readPrepared, registryVersion, requireCurrent };

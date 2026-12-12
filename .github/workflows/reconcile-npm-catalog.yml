@@ -1,0 +1,54 @@
+name: Reconcile the reviewed npm catalog
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reconcile-bodhi-npm-catalog
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'bigduu/Bodhi-AI' && github.ref == 'refs/heads/main' && github.ref_protected && vars.BODHI_PAUSE_NPM_CATALOG != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      source: ${{ steps.plan.outputs.source }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/reconcile-npm-catalog.cjs
+  request:
+    needs: plan
+    if: needs.plan.outputs.source != '' && vars.BODHI_PAUSE_NPM_CATALOG != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Request the protected Dev publisher for exactly the reviewed merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.plan.outputs.source }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          gh workflow run prepare-components.yml --repo bigduu/Bodhi-AI --ref dev \
+            -f component=npm-catalog -f npm_operation=publish -f catalog_source="$SOURCE"
