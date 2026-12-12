@@ -11,6 +11,7 @@ use std::io::{self, Read};
 const JOURNAL: &str = "components-v1.json";
 const DOWNLOAD_SETTINGS: &str = "component-download-settings-v1.json";
 const CHECK_INTERVAL: &str = "component-check-interval-v1.json";
+const CHECK_POLICY: &str = "component-check-policy-v2.json";
 const VERIFIED_DOWNLOAD: &str = "component-verified-download-v1.json";
 const LOCAL_BAMBOO_DOWNLOAD: &str = "component-local-bamboo-download-v1.json";
 const BAMBOO_CATALOG_CHECKPOINT: &str = "component-bamboo-catalog-checkpoint-v1.json";
@@ -151,12 +152,25 @@ pub(super) fn save_settings(profile: &Profile, settings: &DownloadSettings) -> R
     save_json(profile, DOWNLOAD_SETTINGS, settings)
 }
 
-pub(super) fn read_check_hours(profile: &Profile) -> Result<u16, String> {
-    Ok(read_json(profile, CHECK_INTERVAL)?.unwrap_or(3))
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct CheckPolicy {
+    pub hours: u16,
+    pub auto_lotus: bool,
 }
 
-pub(super) fn save_check_hours(profile: &Profile, hours: u16) -> Result<(), String> {
-    save_json(profile, CHECK_INTERVAL, &hours)
+pub(super) fn read_check_policy(profile: &Profile) -> Result<CheckPolicy, String> {
+    if let Some(policy) = read_json(profile, CHECK_POLICY)? {
+        return Ok(policy);
+    }
+    Ok(CheckPolicy {
+        hours: read_json(profile, CHECK_INTERVAL)?.unwrap_or(3),
+        auto_lotus: false,
+    })
+}
+
+pub(super) fn save_check_policy(profile: &Profile, policy: CheckPolicy) -> Result<(), String> {
+    save_json(profile, CHECK_POLICY, &policy)
 }
 
 pub(super) fn read_downloaded(profile: &Profile) -> Result<Option<Combination>, String> {

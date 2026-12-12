@@ -458,3 +458,114 @@ async fn apply_reconfirmation_invalidates_a_withdrawn_download_before_an_offline
         Some(Locale::English.text("updates.downloadRequired")),
     );
 }
+
+#[tokio::test]
+async fn automatic_lotus_is_opt_in_and_only_stages_the_active_recommendation() {
+    let (_directory, profile, active) = direct_profile().await;
+    std::fs::write(
+        profile.state_dir.join("component-check-interval-v1.json"),
+        "7",
+    )
+    .unwrap();
+    let manager = Manager::new(profile.clone()).unwrap();
+    let legacy = manager.snapshot("0.0.0".into(), Locale::English).unwrap();
+    assert_eq!(legacy.auto_check_hours, 7);
+    assert!(!legacy.auto_lotus);
+    let bamboo = bamboo_release(&active.bamboo, "2026.11.49", "d");
+    let lotus = lotus_release(&active.lotus, "2026.11.35", "e");
+    let bamboo_json = document(1, Some(&bamboo.version), std::slice::from_ref(&bamboo));
+    let lotus_json = document(1, Some(&lotus.version), std::slice::from_ref(&lotus));
+    manager
+        .check_with_catalogs(|_| async {
+            (
+                stable::parse_bamboo(&bamboo_json),
+                stable::parse_lotus(&lotus_json),
+            )
+        })
+        .await;
+    assert!(manager.automatic_selection().unwrap().is_none());
+    manager.remember_check_policy(1, true).unwrap();
+    assert!(
+        Manager::new(profile.clone())
+            .unwrap()
+            .check_policy
+            .borrow()
+            .auto_lotus
+    );
+    let update = manager.automatic_selection().unwrap().unwrap();
+    assert_eq!(update.candidate.bamboo, active.bamboo);
+    assert_eq!(update.candidate.lotus, lotus);
+    assert!(manager.has_other_updates());
+    let other = producer::bamboo_offer(&active, bamboo, vec![])
+        .unwrap()
+        .unwrap();
+    journal::save_downloaded(&profile, &other).unwrap();
+    assert!(manager.automatic_selection().unwrap().is_none());
+    assert_eq!(journal::read_downloaded(&profile).unwrap(), Some(other));
+    journal::save_downloaded(&profile, &update.candidate).unwrap();
+    journal::save_skipped(&profile, &[update.candidate.identity()]).unwrap();
+    assert!(manager.automatic_selection().unwrap().is_none());
+    journal::save_skipped(&profile, &[]).unwrap();
+    assert!(manager.automatic_selection().unwrap().is_some());
+    let paused = document(2, None, std::slice::from_ref(&lotus));
+    manager
+        .check_with_catalogs(|_| async {
+            (
+                stable::parse_bamboo(&bamboo_json),
+                stable::parse_lotus(&paused),
+            )
+        })
+        .await;
+    assert!(manager.automatic_selection().unwrap().is_none());
+    assert_eq!(
+        journal::read_downloaded(&profile).unwrap().as_ref(),
+        Some(&update.candidate)
+    );
+    manager.remember_check_policy(0, true).unwrap();
+    let reopened = Manager::new(profile.clone()).unwrap();
+    let manual = reopened.snapshot("0.0.0".into(), Locale::English).unwrap();
+    assert!(!manual.auto_lotus);
+    assert_eq!(manual.auto_check_hours, 0);
+    assert_eq!(Journal::read(&profile).unwrap().active, Some(active));
+}
+
+#[tokio::test]
+async fn automatic_lotus_never_uses_a_withdrawn_or_offline_offer() {
+    let (_directory, profile, active) = direct_profile().await;
+    let manager = Manager::new(profile.clone()).unwrap();
+    manager.remember_check_policy(1, true).unwrap();
+    let lotus = lotus_release(&active.lotus, "2026.11.35", "e");
+    let lotus_json = document(1, Some(&lotus.version), std::slice::from_ref(&lotus));
+    let bamboo_json = document(1, None, std::slice::from_ref(&active.bamboo));
+    manager
+        .check_with_catalogs(|_| async {
+            (
+                stable::parse_bamboo(&bamboo_json),
+                stable::parse_lotus(&lotus_json),
+            )
+        })
+        .await;
+    let update = manager.automatic_selection().unwrap().unwrap();
+    journal::save_downloaded(&profile, &update.candidate).unwrap();
+    manager
+        .check_with_catalogs(|_| async {
+            (
+                stable::parse_bamboo(&bamboo_json),
+                Err(ReleaseCheckError::Unavailable("offline".into())),
+            )
+        })
+        .await;
+    assert!(manager.automatic_selection().unwrap().is_none());
+    let withdrawn = document(2, None, std::slice::from_ref(&active.lotus));
+    manager
+        .check_with_catalogs(|_| async {
+            (
+                stable::parse_bamboo(&bamboo_json),
+                stable::parse_lotus(&withdrawn),
+            )
+        })
+        .await;
+    assert!(manager.automatic_selection().unwrap().is_none());
+    assert!(journal::read_downloaded(&profile).unwrap().is_none());
+    assert!(Journal::read(&profile).unwrap().queued.is_none());
+}
