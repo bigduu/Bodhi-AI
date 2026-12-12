@@ -2,7 +2,7 @@
 
 [返回 README](../README.zh-CN.md) · [English](development.md)
 
-本文说明源码检出的实现，不表示所有改动都已进入最新安装包。版本边界见[核对记录](readme-audit.md)。
+源码检出使用 [Bamboo sidecar 锁](../scripts/bamboo-sidecar-lock.json)和[前端包锁](../scripts/frontend-package-lock.json)选择组件。桌面安装包版本见 [Bodhi Releases](https://github.com/bigduu/Bodhi-AI/releases)。
 
 ### 托管的 sidecar 进程
 

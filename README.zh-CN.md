@@ -18,7 +18,7 @@ Apple Silicon Mac 和使用 APT 的 Linux x64 也可以用这条命令安装。
 curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://bigduu.github.io/Pavilion/install.sh | sh
 ```
 
-[Homebrew 和下载问题](docs/download-settings.md#简体中文)
+也可以从 [Homebrew tap](https://github.com/bigduu/homebrew-tap)安装。在启动页或「版本与更新」打开「下载设置」，切换源或配置代理后重试。配置项和地址校验见[下载设置源码](src-tauri/src/component_download/settings.rs)，回退和完整性校验见[下载测试](src-tauri/src/component_download/tests.rs)。
 
 ## 跑第一个任务
 
@@ -32,4 +32,4 @@ curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://bigduu.g
 
 ## 文档
 
-[下载设置](docs/download-settings.md#镜像与代理) · [更新和回滚](docs/component-releasing.md#applying-an-update-in-bodhi) · [源码开发](docs/development.zh-CN.md) · [班布运行时](https://github.com/bigduu/Bamboo-agent) · [MIT](LICENSE)
+[更新和回滚](docs/component-releasing.md#applying-an-update-in-bodhi) · [源码开发](docs/development.zh-CN.md) · [班布运行时](https://github.com/bigduu/Bamboo-agent) · [MIT](LICENSE)

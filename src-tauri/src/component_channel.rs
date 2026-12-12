@@ -337,7 +337,7 @@ fn read_error(error: reqwest::Error, label: &str) -> ReleaseCheckError {
     }
 }
 
-async fn read_bounded_body(
+pub(crate) async fn read_bounded_body(
     mut response: Response,
     limit: usize,
     label: &str,
@@ -453,7 +453,7 @@ fn stable_version(version: &str) -> bool {
         .is_ok_and(|parsed| parsed.major > 0 && parsed.pre.is_empty() && parsed.build.is_empty())
 }
 
-fn asset(value: &Asset, min: u64, max: u64) -> bool {
+pub(crate) fn asset(value: &Asset, min: u64, max: u64) -> bool {
     (min..=max).contains(&value.size_bytes) && hex(&value.sha256, 64)
 }
 
