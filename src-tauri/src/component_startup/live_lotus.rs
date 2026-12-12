@@ -56,6 +56,7 @@ impl Manager {
         app: &AppHandle<R>,
         update: &SelectedUpdate,
         locale: Locale,
+        automatic: bool,
     ) -> Result<(), String> {
         let pair = &update.candidate;
         let prepared = self.reopen_downloaded_update(pair).await?;
@@ -77,6 +78,9 @@ impl Manager {
         let url = workspace_url(port, &prepared)?;
         let page = app.state::<UpdatePage>();
         let saved = webview_url(&window).ok_or("Missing Lotus Next route")?;
+        if automatic && !self.can_refresh_in_background(app) {
+            return Err(locale.text("updates.lotusBusy").into());
+        }
         ensure_idle_editor(&window, locale).await?;
         let mut swap = {
             let _lock = self.profile.update_lock()?;
@@ -86,7 +90,9 @@ impl Manager {
         // Prove both the entrypoint and the Bootstrap contract on the original child.
         verify_owned_component(port, &owner, pair, &prepared, 5).await?;
         ensure_idle_editor(&window, locale).await?;
-        if webview_url(&window).as_ref() != Some(&saved) {
+        if webview_url(&window).as_ref() != Some(&saved)
+            || (automatic && !self.can_refresh_in_background(app))
+        {
             return Err(locale.text("updates.lotusBusy").into());
         }
         page.begin_refresh(saved.clone(), &url)?;

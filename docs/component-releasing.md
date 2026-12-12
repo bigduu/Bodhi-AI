@@ -146,6 +146,14 @@ In **Versions and Updates**, set the automatic interval in hours. Set it to
 zero to check only when you choose **Check for updates**. Bodhi keeps the last
 attempt time across restarts and retains verified downloads in either mode.
 
+Enable **Update Lotus in the background** to download the recommended Lotus
+release at scheduled checks. This setting starts off and requires a nonzero
+interval. A verified download waits until the workspace is hidden or minimized
+and the updates window is closed. Bodhi checks the current recommendation
+again online and defers refresh if it detects unfinished input. Skipped versions,
+paused offers and a different staged download take precedence. Automatic Lotus
+updates never request a restart or change the Bamboo kernel.
+
 In **Versions and Updates**, each component panel shows its running version, the
 eligible published version, release notes, and update controls. A verified
 download is still available after Bodhi recommends a newer release while the

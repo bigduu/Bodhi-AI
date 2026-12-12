@@ -44,12 +44,14 @@ let githubTokenFeedback = null;
 
 function showCheckIntervalState() {
   get("check-interval-fields").disabled = checkIntervalSaving;
+  get("auto-lotus").disabled = !(get("auto-check-hours").valueAsNumber > 0);
   get("save-check-interval").disabled = !checkIntervalDirty;
 }
 
-function renderCheckInterval(hours) {
+function renderCheckInterval(hours, autoLotus) {
   if (!checkIntervalDirty && !checkIntervalSaving) {
     get("auto-check-hours").value = hours ?? 3;
+    get("auto-lotus").checked = autoLotus === true;
   }
   showCheckIntervalState();
 }
@@ -294,7 +296,7 @@ function render(snapshot) {
   get("bodhi").textContent = snapshot.bodhi;
   get("bamboo").textContent = active?.bamboo || "—";
   get("lotus").textContent = active?.lotus || "—";
-  renderCheckInterval(snapshot.autoCheckHours);
+  renderCheckInterval(snapshot.autoCheckHours, snapshot.autoLotus);
   renderSettings(snapshot.settings);
   renderGithubToken();
   renderUpdates(snapshot);
@@ -457,7 +459,7 @@ get("download-settings").addEventListener("submit", async (event) => {
 });
 
 const checkIntervalStatus = get("check-interval-status");
-get("auto-check-hours").addEventListener("input", () => {
+get("check-interval-settings").addEventListener("input", () => {
   checkIntervalDirty = true;
   checkIntervalStatus.textContent = "";
   checkIntervalStatus.classList.remove("error");
@@ -474,7 +476,9 @@ get("check-interval-settings").addEventListener("submit", async (event) => {
   checkIntervalStatus.classList.remove("error");
   showCheckIntervalState();
   try {
-    await invoke("set_component_check_interval", { hours: interval.valueAsNumber });
+    const autoLotus = interval.valueAsNumber > 0 && get("auto-lotus").checked;
+    await invoke("set_component_check_interval", { hours: interval.valueAsNumber, autoLotus });
+    get("auto-lotus").checked = autoLotus;
     checkIntervalDirty = false;
     checkIntervalStatus.textContent = i18n.text("updates.checkIntervalSaved");
   } catch (error) {
