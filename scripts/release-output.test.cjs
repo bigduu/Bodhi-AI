@@ -490,6 +490,35 @@ test("prepared Main consumer accepts the original context producer without chang
   const { reservation } = fixture(); reservation.admission.workflowBlob = CONTEXT_WORKFLOW_BLOB;
   out.verifyReservation(reservation, ctx);
 });
+test("target planning waits for the original queued run and never accepts a queued result", async () => {
+  const active = fixture().run, queued = { ...active, status: "queued" };
+  const states = [queued, queued, active], waits = [];
+  const result = await out.waitForPlan(ctx, (endpoint) => {
+    assert.equal(endpoint, "actions/runs/" + ctx.runId);
+    return states.shift();
+  }, (ms) => waits.push(ms));
+  assert.deepEqual(waits, [10000, 10000]);
+  assert.equal(result, active);
+  assert.equal(await out.waitForPlan(ctx, () => active, () => assert.fail("unexpected wait")), active);
+  let reads = 0;
+  await assert.rejects(out.waitForPlan(ctx, () => { reads++; return queued; }, () => {}), /remained queued/);
+  assert.equal(reads, 13);
+  assert.throws(() => out.run(ctx, () => queued));
+});
+
+test("target planning stops on the first conflicting or unavailable read", async () => {
+  const active = fixture().run, queued = { ...active, status: "queued" };
+  for (const mismatch of [{ id: 43 }, { run_attempt: 3 }, { head_sha: T }, { head_branch: "dev" },
+    { repository: { full_name: "other/repo" } }, { display_title: "another release" },
+    { conclusion: "cancelled" }, { status: "completed" }, { status: "waiting" }]) {
+    const states = [queued, { ...active, ...mismatch }, active];
+    await assert.rejects(out.waitForPlan(ctx, () => states.shift(), () => {}));
+    assert.deepEqual(states, [active]);
+  }
+  await assert.rejects(out.waitForPlan(ctx, () => { throw new Error("API unavailable"); },
+    () => assert.fail("unexpected wait")), /API unavailable/);
+});
+
 test("passive run identity does not relax publisher/recovery state predicates", () => {
   const f = fixture(); f.run.status = "completed"; f.run.conclusion = "success";
   assert.deepEqual(out.runIdentity(ctx, f.run), f.run);

@@ -136,6 +136,18 @@ function run(ctx, request = api, recovery = false) {
   assert.equal(value.conclusion, recovery ? "failure" : null);
   return value;
 }
+// A matrix runner can reach its selector while the run API still reports
+// queued. Wait only before selection, never after a build or during recovery.
+async function waitForPlan(ctx, request = api, wait = require("node:timers/promises").setTimeout) {
+  for (let poll = 0; poll <= 12; poll++) {
+    if (poll) await wait(10_000);
+    const value = runIdentity(ctx, request(`actions/runs/${ctx.runId}`));
+    assert.equal(value.conclusion, null);
+    if (value.status === "in_progress") return value;
+    assert.equal(value.status, "queued", "Expected the original queued or active publisher");
+  }
+  throw new Error("Original publisher remained queued after twelve retries. No target output selected.");
+}
 function jobs(ctx, request = api, { preflightOnly = false } = {}) {
   let rows = pages(`actions/runs/${ctx.runId}/jobs?filter=all`, "jobs", request);
   // A rerun can expose a matrix placeholder until this preflight emits its
@@ -533,9 +545,10 @@ function captureTarget(root, ctx, reservation, target, output, request = api) {
   verifyReceipt(receipt, ctx, reservation, target, job); write(path.join(output, "target-receipt.json"), receipt);
   return receipt;
 }
-function main() {
+async function main() {
   const [command, target] = process.argv.slice(2), ctx = originalContext(context(), controller());
-  run(ctx);
+  if (command === "plan") await waitForPlan(ctx);
+  else run(ctx);
   const { reservation } = loadBuildReservation(ctx);
   if (command === "plan") {
     const existing = selectTarget(ctx, reservation, target);
@@ -555,5 +568,7 @@ module.exports = { ROOT, REPOSITORY, NATIVE_TARGETS, BUILD, CAPTURE, RETAIN, PRE
   ORIGINAL_RELEASE_WORKFLOW_BLOB, V2_RELEASE_WORKFLOW_BLOB, ARM64_RELEASE_WORKFLOW_BLOB, THIN_RELEASE_WORKFLOW_BLOB,
   childEnv, api, pages, context, controller, workflow, originalContext, runIdentity, run, jobs, gate, passed, currentJob, readJson, write, installerMatch, names, artifactName, artifact, download, hashFile,
   releaseContract, releaseContext, releaseMatrix, verifyReservation, releaseReservation, releaseBodyWithNotes, loadReservation, loadBuildReservation, selectTarget, verifyReceipt, checks,
-  stamped, stamp, verifyLinuxPackage, staticOutputs, captureTarget, outputs };
-if (require.main === module) { try { main(); } catch (error) { console.error(`Original Bodhi output: ${error.message}`); process.exitCode = 1; } }
+  stamped, stamp, verifyLinuxPackage, staticOutputs, captureTarget, outputs, waitForPlan };
+if (require.main === module) main().catch(error => {
+  console.error(`Original Bodhi output: ${error.message}`); process.exitCode = 1;
+});
