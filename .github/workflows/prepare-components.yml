@@ -209,6 +209,12 @@ jobs:
           compatibility="$RUNNER_TEMP/component-compatibility.json"
           node scripts/verify-component-compatibility.cjs "$RUNNER_TEMP/component-candidate.json" > "$compatibility"
           test -s "$compatibility"
+      - name: Generate the reviewable replacement from the tested pair
+        if: steps.check.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPONENT: ${{ matrix.component }}
+        run: node scripts/propose-component-catalog.cjs prepare "$RUNNER_TEMP" "$COMPONENT"
       - uses: actions/upload-artifact@v7
         if: steps.check.outputs.available == 'true'
         with:
@@ -216,8 +222,40 @@ jobs:
           path: |
             ${{ runner.temp }}/component-candidate.json
             ${{ runner.temp }}/component-compatibility.json
+            ${{ runner.temp }}/${{ matrix.component }}-v1.json
           if-no-files-found: error
           retention-days: 30
+
+  propose:
+    name: Open one reviewed catalog candidate
+    needs: discover
+    if: >-
+      !cancelled() && (needs.discover.result == 'success' || needs.discover.result == 'failure') &&
+      github.repository == 'bigduu/Bodhi-AI' && github.ref == 'refs/heads/main' &&
+      github.ref_protected && vars.BODHI_AUTO_CATALOG_PRS == 'true'
+    concurrency:
+      group: bodhi-catalog-proposal
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: component-candidate-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review
+      - name: Recheck the protected snapshot and open a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODHI_AUTO_CATALOG_PRS: ${{ vars.BODHI_AUTO_CATALOG_PRS }}
+        run: node scripts/propose-component-catalog.cjs draft "$RUNNER_TEMP/review"
 
   prepare_npm_catalog:
     if: inputs.component == 'npm-catalog' && github.repository == 'bigduu/Bodhi-AI' && github.ref == 'refs/heads/dev' && github.ref_protected

@@ -46,6 +46,19 @@ with the candidate SHA-256, tested artifact identities, catalog digests, and
 workflow run and attempt. The workflow uses read permissions and consumes
 published artifacts directly.
 
+Discovery also prepares an exact replacement `bamboo-v1.json` or `lotus-v1.json`
+in the evidence artifact for a forward recommendation. Paused and held versions
+remain manual decisions. With Actions PR creation enabled and repository
+variable `BODHI_AUTO_CATALOG_PRS=true`, a separate Main job checks both baselines
+again, matches the receipt to the current attempt and opens one draft against
+`components-stable`. If one producer check fails, its failure stays visible
+and only the other producer's successful job from the same run, attempt and
+Main revision may supply a proposal. Cancelled runs cannot open a draft.
+An existing review takes precedence. When both components
+advance, review Bamboo first and let the next run test Lotus with the new peer.
+Closing an automated proposal leaves it closed for that same snapshot and version.
+The workflow never merges a catalog.
+
 ## Maintaining the installed-client stable catalogs
 
 The protected `components-stable` branch serves one static file per component.

@@ -102,6 +102,11 @@ run or a deterministic fix.
 
 ## Bodhi
 
+In `prepare-components.yml`, the optional proposal job rechecks each producer's
+successful discovery job in the current attempt and the protected snapshot.
+An unsuccessful peer stays failed without blocking a verified proposal. Only
+that job has catalog PR write permissions. Discovery remains read-only.
+
 | File | Responsibility and review decision |
 | --- | --- |
 | `ci.yml` | Feature PRs into dev run Node contracts and real Unit/E2E on Linux x64, macOS ARM64 and Windows x64. Reuse the debug/test assembly and staged resources; no CI installers or standalone release shell build. Aggregate outcomes remain fail-closed. Main PRs execute the trusted-base read-only Main Admission check; main pushes do not repeat the product suites. Dev and main now require their respective real checks. |
