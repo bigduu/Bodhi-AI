@@ -368,6 +368,54 @@ fn settings_preserve_presets_and_map_both_artifact_types_to_the_custom_mirror() 
 }
 
 #[test]
+fn npm_registry_routes_only_npm_artifacts_and_preserves_path_prefixes() {
+    let mut settings: DownloadSettings =
+        serde_json::from_str(r#"{"source":"npm","proxyUrl":null,"mirrorUrl":null}"#).unwrap();
+    assert_eq!(settings.npm_registry_url, None);
+    settings.npm_registry_url = Some("  https://cache.example.org:8443/repository/npm/  ".into());
+    let mut settings = settings.validated().unwrap();
+    for name in [
+        "lotus-next",
+        "bamboo-agent-linux-x64",
+        "bamboo-browser-runtime-darwin-arm64",
+    ] {
+        let path = format!("/@bigduu/{name}/-/{name}-2026.12.12.tgz");
+        let official = Url::parse(&format!("https://registry.npmjs.org{path}")).unwrap();
+        let (selected, source) = settings.route(&official).unwrap();
+        assert_eq!(source, Some(DownloadSource::Npm));
+        assert_eq!(
+            selected.as_str(),
+            format!("https://cache.example.org:8443/repository/npm{path}")
+        );
+    }
+    let github =
+        Url::parse("https://github.com/bigduu/Bamboo-agent/releases/download/v1/file").unwrap();
+    assert_eq!(settings.route(&github).unwrap().0, github);
+    let official = Url::parse("https://registry.npmjs.org/@bigduu/lotus-next").unwrap();
+    settings.source = DownloadSource::GitHub;
+    assert_eq!(settings.route(&official).unwrap().0, official);
+    settings.source = DownloadSource::Npm;
+    settings.npm_registry_url = Some(" ".into());
+    assert_eq!(
+        settings.validated().unwrap().route(&official).unwrap().0,
+        official
+    );
+    for invalid in [
+        "http://cache.example.org",
+        "https://user@mirror.test/",
+        "https://mirror.test/?key=value",
+        "https://mirror.test/#x",
+    ] {
+        assert!(DownloadSettings {
+            npm_registry_url: Some(invalid.into()),
+            ..Default::default()
+        }
+        .validated()
+        .is_err());
+    }
+}
+
+#[test]
 fn malformed_proxies_and_credential_bearing_mirrors_are_rejected() {
     for proxy in [
         "ftp://localhost:1234",
@@ -428,6 +476,7 @@ async fn the_configured_forward_proxy_authenticates_catalog_and_mirror_requests(
         source: DownloadSource::Custom,
         proxy_url: Some(proxy),
         mirror_url: Some("https://mirror.example.test/bodhi/".into()),
+        ..Default::default()
     }
     .validated()
     .unwrap();

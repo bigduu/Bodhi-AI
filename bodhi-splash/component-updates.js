@@ -20,7 +20,7 @@ const componentViews = [...document.querySelectorAll("[data-update-kind]")].map(
   panel.querySelector("[data-part=controls]").append(get("component-controls").content.cloneNode(true));
   const kind = panel.dataset.updateKind;
   const part = (name) => panel.querySelector(`[data-part=${name}]`);
-  const help = kind === "bamboo" ? "bamboo-restart-hint" : "restart-hint";
+  const help = { bamboo: "bamboo-restart-hint", lotus: "lotus-refresh-hint", pair: "restart-hint" }[kind];
   part("apply").setAttribute("aria-describedby", help);
   return { panel, kind, part };
 });
@@ -32,6 +32,7 @@ let actionPending = false;
 let actionError = null;
 let rollbackAttempt = null;
 let mirrorUrl = null;
+let npmRegistryUrl = null;
 let dirty = false;
 let saving = false;
 let settingsMessage = "";
@@ -44,17 +45,23 @@ let githubTokenFeedback = null;
 
 function showCheckIntervalState() {
   get("check-interval-fields").disabled = checkIntervalSaving;
+  get("auto-lotus").disabled = !(get("auto-check-hours").valueAsNumber > 0);
   get("save-check-interval").disabled = !checkIntervalDirty;
 }
 
-function renderCheckInterval(hours) {
+function renderCheckInterval(hours, autoLotus) {
   if (!checkIntervalDirty && !checkIntervalSaving) {
     get("auto-check-hours").value = hours ?? 3;
+    get("auto-lotus").checked = autoLotus === true;
   }
   showCheckIntervalState();
 }
 
 function showSettingsState() {
+  const npm = get("source").value === "npm";
+  get("npm-settings").hidden = !npm;
+  get("npm-registry").disabled = !npm;
+  get("reset-npm").disabled = !npm || !get("npm-registry").value;
   const custom = get("source").value === "custom";
   get("mirror-settings").hidden = !custom;
   get("mirror-url").disabled = !custom;
@@ -70,6 +77,8 @@ function showSettingsState() {
 function renderSettings(settings) {
   if (!dirty && !saving) {
     mirrorUrl = settings.mirrorUrl;
+    npmRegistryUrl = settings.npmRegistryUrl ?? null;
+    get("npm-registry").value = npmRegistryUrl || "";
     get("source").value = settings.source;
     get("mirror-url").value = mirrorUrl || "";
     get("proxy-url").value = settings.proxyUrl || "";
@@ -170,7 +179,7 @@ function renderPanelActions(view, offer, snapshot, phase, busy) {
   apply.disabled = busy;
   const applyLabel = snapshot.forceUpdate?.shutdownStarted
     ? (isBamboo ? "updates.retryBamboo" : "updates.retryRestart")
-    : (isBamboo ? "updates.confirmBamboo" : "updates.confirmApply");
+    : { bamboo: "updates.confirmBamboo", lotus: "updates.confirmLotus", pair: "updates.confirmApply" }[view.kind];
   setText(apply, i18n.text(applyLabel));
   skip.hidden = !canSkip;
   skip.disabled = busy;
@@ -264,7 +273,8 @@ function renderUpdates(snapshot) {
   retry.hidden = !pendingRestart;
   retry.disabled = busy;
   setText(retry, i18n.text(bambooPending ? "updates.retryBamboo" : "updates.retryRestart"));
-  get("restart-hint").hidden = !applicable.some((kind) => kind && kind !== "bamboo");
+  get("restart-hint").hidden = !applicable.includes("pair");
+  get("lotus-refresh-hint").hidden = !applicable.includes("lotus");
   get("bamboo-restart-hint").hidden = !applicable.includes("bamboo");
 
   const check = get("check");
@@ -293,7 +303,7 @@ function render(snapshot) {
   get("bodhi").textContent = snapshot.bodhi;
   get("bamboo").textContent = active?.bamboo || "—";
   get("lotus").textContent = active?.lotus || "—";
-  renderCheckInterval(snapshot.autoCheckHours);
+  renderCheckInterval(snapshot.autoCheckHours, snapshot.autoLotus);
   renderSettings(snapshot.settings);
   renderGithubToken();
   renderUpdates(snapshot);
@@ -429,13 +439,31 @@ function editSettings() {
 
 get("download-settings").addEventListener("input", editSettings);
 get("source").addEventListener("change", editSettings);
+get("reset-npm").addEventListener("click", () => {
+  get("npm-registry").value = "";
+  editSettings();
+  get("npm-registry").focus();
+});
 
 get("download-settings").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (saving || !dirty || currentSnapshot?.lotusRollback?.shutdownStarted) return;
   const source = get("source").value;
+  const registry = get("npm-registry").value.trim();
+  if (source === "npm" && registry) {
+    try {
+      const url = new URL(registry);
+      if (url.protocol !== "https:" || url.username || url.password || /[?#]/.test(registry)) throw new Error();
+    } catch {
+      settingsError = i18n.text("source.npmInvalid");
+      showSettingsState();
+      get("npm-registry").focus();
+      return;
+    }
+  }
   const settings = {
     source,
+    npmRegistryUrl: source === "npm" ? registry || null : npmRegistryUrl,
     proxyUrl: get("proxy-url").value.trim() || null,
     mirrorUrl: source === "custom" ? get("mirror-url").value.trim() || null : mirrorUrl,
   };
@@ -445,6 +473,7 @@ get("download-settings").addEventListener("submit", async (event) => {
   showSettingsState();
   try {
     await invoke("set_component_download_settings", { settings });
+    npmRegistryUrl = settings.npmRegistryUrl;
     dirty = false;
     settingsMessage = "source.saved";
   } catch (error) {
@@ -456,7 +485,7 @@ get("download-settings").addEventListener("submit", async (event) => {
 });
 
 const checkIntervalStatus = get("check-interval-status");
-get("auto-check-hours").addEventListener("input", () => {
+get("check-interval-settings").addEventListener("input", () => {
   checkIntervalDirty = true;
   checkIntervalStatus.textContent = "";
   checkIntervalStatus.classList.remove("error");
@@ -473,7 +502,9 @@ get("check-interval-settings").addEventListener("submit", async (event) => {
   checkIntervalStatus.classList.remove("error");
   showCheckIntervalState();
   try {
-    await invoke("set_component_check_interval", { hours: interval.valueAsNumber });
+    const autoLotus = interval.valueAsNumber > 0 && get("auto-lotus").checked;
+    await invoke("set_component_check_interval", { hours: interval.valueAsNumber, autoLotus });
+    get("auto-lotus").checked = autoLotus;
     checkIntervalDirty = false;
     checkIntervalStatus.textContent = i18n.text("updates.checkIntervalSaved");
   } catch (error) {

@@ -14,7 +14,9 @@ mod download;
 mod release;
 #[cfg(test)]
 pub(crate) use release::inspect_release_archive;
-pub(crate) use release::{prepare_release, read_release_resource, reopen_release};
+pub(crate) use release::{
+    prepare_release, read_release_resource, reopen_release, stage_live_release,
+};
 
 const COMPILED_RECEIPT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/frontend-receipt.json"));
 
