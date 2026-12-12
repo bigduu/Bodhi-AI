@@ -29,6 +29,7 @@ const PAGE: &str = "component-updates.html";
 const REMINDER_DELAY: Duration = Duration::from_secs(30 * 60);
 const IMMEDIATE_RELEASE_CHECK: Duration = Duration::from_secs(3);
 
+mod automatic_lotus;
 #[cfg(test)]
 mod stable_tests;
 
@@ -62,6 +63,8 @@ struct Display {
     npm_fallbacks: Vec<NpmFallback>,
     #[serde(skip)]
     selections: Vec<Arc<SelectedUpdate>>,
+    #[serde(skip)]
+    recommended_lotus: Option<LotusRelease>,
 }
 
 impl Display {
@@ -176,6 +179,7 @@ pub(crate) struct Snapshot {
     settings: DownloadSettings,
     github_update_token_state: GitHubUpdateTokenState,
     auto_check_hours: u16,
+    auto_lotus: bool,
     last_check: Option<String>,
     display: Display,
     offers: Vec<Offer>,
@@ -284,6 +288,7 @@ impl Updates {
 
 impl Manager {
     fn snapshot(&self, bodhi: String, locale: Locale) -> Result<Snapshot, String> {
+        let policy = *self.check_policy.borrow();
         let journal = Journal::read(&self.profile)?;
         let planned = super::PlannedRestart::read(&self.profile)?;
         let kernel_switch = self.pending_kernel_switch()?;
@@ -382,7 +387,8 @@ impl Manager {
             bamboo_recovery_pending: unconfirmed,
             settings: self.settings.borrow().clone(),
             github_update_token_state: self.updates.github_credentials.status(),
-            auto_check_hours: *self.auto_check_hours.borrow(),
+            auto_check_hours: policy.hours,
+            auto_lotus: policy.auto_lotus,
             last_check: journal.last_check,
             display,
             offers,
@@ -408,14 +414,18 @@ impl Manager {
         Ok(())
     }
 
-    fn remember_check_hours(&self, hours: u16) -> Result<(), String> {
+    fn remember_check_policy(&self, hours: u16, auto_lotus: bool) -> Result<(), String> {
+        let policy = journal::CheckPolicy {
+            hours,
+            auto_lotus: hours > 0 && auto_lotus,
+        };
         let _lock = self.profile.update_lock()?;
-        journal::save_check_hours(&self.profile, hours)?;
-        self.auto_check_hours.send_if_modified(|current| {
-            if *current == hours {
+        journal::save_check_policy(&self.profile, policy)?;
+        self.check_policy.send_if_modified(|current| {
+            if *current == policy {
                 return false;
             }
-            *current = hours;
+            *current = policy;
             true
         });
         Ok(())
@@ -430,15 +440,26 @@ impl Manager {
 
     pub(crate) async fn poll<R: Runtime>(&self, app: &AppHandle<R>) {
         self.updates.github_credentials.initialize().await;
-        let mut schedule = self.auto_check_hours.subscribe();
+        let mut schedule = self.check_policy.subscribe();
+        let mut pending = None;
         loop {
             let delay = {
                 let _action = self.updates.action.lock().await;
-                let hours = *schedule.borrow_and_update();
-                let interval = check_interval(hours);
-                match self.prepare_automatic_check(interval, Utc::now()) {
+                let policy = *schedule.borrow_and_update();
+                let interval = check_interval(policy.hours);
+                let remaining = match self.prepare_automatic_check(interval, Utc::now()) {
                     Ok(Some(remaining)) if remaining.is_zero() => {
-                        if self.check().await {
+                        let remind = self.check().await;
+                        if policy.auto_lotus {
+                            match self.stage_automatic_lotus(app).await {
+                                Ok(selection) => pending = selection,
+                                Err(error) => {
+                                    pending = None;
+                                    log::warn!("Automatic Lotus download deferred: {error}");
+                                }
+                            }
+                        }
+                        if remind && (pending.is_none() || self.has_other_updates()) {
                             self.remind(app);
                         }
                         interval
@@ -448,6 +469,21 @@ impl Manager {
                         self.updates.status(Phase::CheckFailed, Some(error));
                         interval
                     }
+                };
+                if !policy.auto_lotus || interval.is_none() {
+                    pending = None;
+                }
+                if let Some(update) = pending.take() {
+                    match self.apply_background_lotus(app, &update).await {
+                        Ok(false) => pending = Some(update),
+                        Ok(true) => (),
+                        Err(error) => log::warn!("Automatic Lotus refresh deferred: {error}"),
+                    }
+                }
+                if pending.is_some() {
+                    remaining.map(|wait| wait.min(Duration::from_secs(60)))
+                } else {
+                    remaining
                 }
             };
             tokio::select! {
@@ -558,6 +594,15 @@ impl Manager {
                 let lotus = lotus.and_then(|catalog| {
                     self.record_catalog(UpdateKind::Lotus, catalog, current, lotus_download)
                 });
+                self.updates
+                    .display
+                    .lock()
+                    .map_err(|e| e.to_string())?
+                    .recommended_lotus = lotus
+                    .as_ref()
+                    .ok()
+                    .and_then(|catalog| catalog.recommended())
+                    .map(|entry| entry.release.clone());
                 let saved = journal::read_downloaded(&self.profile)?;
                 let downloaded = downloaded.filter(|pair| {
                     Some(*pair) == saved.as_ref()
@@ -882,6 +927,15 @@ impl Manager {
 
     async fn download(&self, sequence: u64, identity: &str, locale: Locale) -> Result<(), String> {
         let _action = self.updates.action.lock().await;
+        self.download_locked(sequence, identity, locale).await
+    }
+
+    async fn download_locked(
+        &self,
+        sequence: u64,
+        identity: &str,
+        locale: Locale,
+    ) -> Result<(), String> {
         if self.local_shutdown_started()
             || self.pending_kernel_switch()?.is_some()
             || super::PlannedRestart::read(&self.profile)?.is_some()
@@ -1048,6 +1102,19 @@ impl Manager {
             }
             if update.candidate.update_kind(active) == Some(UpdateKind::Bamboo) {
                 self.begin_kernel_switch(app, update).await;
+                return Ok(());
+            }
+            if update.candidate.update_kind(active) == Some(UpdateKind::Lotus) {
+                if self.updates.force_shutdown_started.load(Ordering::Acquire) {
+                    return Err(locale.text("updates.restartPending").into());
+                }
+                match self.refresh_lotus(app, &update, locale, false).await {
+                    Ok(()) => {
+                        self.updates.set_selections(Vec::new(), None, &[], None)?;
+                        self.updates.status(Phase::Ready, None);
+                    }
+                    Err(error) => self.updates.status(Phase::SaveFailed, Some(error)),
+                }
                 return Ok(());
             }
             match self.reopen_downloaded_update(&update.candidate).await {
@@ -1607,11 +1674,12 @@ pub(crate) fn set_component_check_interval<R: Runtime>(
     app: AppHandle<R>,
     window: WebviewWindow<R>,
     hours: u16,
+    auto_lotus: Option<bool>,
 ) -> Result<(), String> {
     authorize(&window, false)?;
     app.try_state::<Manager>()
         .ok_or_else(|| "The component updater is unavailable".to_string())?
-        .remember_check_hours(hours)
+        .remember_check_policy(hours, auto_lotus.unwrap_or(false))
 }
 
 #[tauri::command]
@@ -1711,7 +1779,7 @@ mod tests {
 
         let reopened = Manager::new(profile.clone()).unwrap();
         reopened.updates.status(Phase::Ready, None);
-        let interval = check_interval(*reopened.auto_check_hours.borrow());
+        let interval = check_interval(reopened.check_policy.borrow().hours);
         assert_eq!(interval, Some(Duration::from_secs(3 * 60 * 60)));
         assert_eq!(
             reopened
@@ -1725,11 +1793,11 @@ mod tests {
             .iter()
             .any(|offer| offer.downloaded && offer.sequence == target.sequence));
 
-        let mut schedule = reopened.auto_check_hours.subscribe();
-        reopened.remember_check_hours(0).unwrap();
+        let mut schedule = reopened.check_policy.subscribe();
+        reopened.remember_check_policy(0, false).unwrap();
         schedule.changed().await.unwrap();
         let manual = Manager::new(profile.clone()).unwrap();
-        assert_eq!(*manual.auto_check_hours.borrow(), 0);
+        assert_eq!(manual.check_policy.borrow().hours, 0);
         assert_eq!(
             manual.prepare_automatic_check(None, last_check).unwrap(),
             None
@@ -2605,6 +2673,7 @@ mod tests {
         let selected = DownloadSettings {
             source: DownloadSource::Custom,
             mirror_url: Some("https://mirror.example.com/bodhi".into()),
+            npm_registry_url: Some("https://npm.example.com/mirror".into()),
             proxy_url: Some("http://tester:test%40password@localhost:8888".into()),
         };
         manager.remember_settings(selected.clone()).unwrap();

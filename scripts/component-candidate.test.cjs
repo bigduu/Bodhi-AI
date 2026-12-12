@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const {
   browserArtifacts, changeNotes, parseSingleComponentArgs, prepareSinceCatalog, readCatalog, releaseChanges, resolveLatestVersion,
+  resolveCatalogVersion,
 } = require("./prepare-component-candidate.cjs");
 const { recommendCandidate, seedCatalog, validateCatalog, withdrawRelease } = require("./component-catalog.cjs");
 
@@ -93,6 +94,41 @@ test("Lotus latest reads only the official package dist-tag", async () => {
   for (const invalid of [{ name: "lotus-next" }, { version: "2026.11.30-rc.1" }, { version: null }]) {
     await assert.rejects(() => resolveLatestVersion("lotus", githubRequest, lotusRead({ ...metadata, ...invalid })));
   }
+});
+
+test("Lotus discovery accepts exact paired tags without moving the standalone tag or trusting previews", async () => {
+  const tags = { latest: "2026.12.6", "chat-cutover-2026-12-9": "2026.12.9",
+    "chat-cutover-2026-12-11": "2026.12.11", next: "2026.12.99", "other": "2027.1.1" };
+  const read = async (url) => {
+    assert.equal(url, "https://registry.npmjs.org/-/package/@bigduu%2flotus-next/dist-tags");
+    return Buffer.from(JSON.stringify(tags));
+  };
+  const latest = () => resolveCatalogVersion("lotus", read);
+  assert.equal(await latest(), "2026.12.11");
+  const accepted = lotusEntry("2026.12.11");
+  let checked = 0;
+  const deps = { read: async () => ({catalog: { recommendedVersion: accepted.release.version, releases: [accepted] }}),
+    latest, verify: async (v) => { checked++; assert.equal(v, accepted.release.version); return accepted.release; } };
+  assert.equal(await prepareSinceCatalog("lotus", deps), null);
+  assert.equal(checked, 1);
+  await assert.rejects(prepareSinceCatalog("lotus", { ...deps, exactVersion: "2026.12.6" }), /older than/);
+  await assert.rejects(prepareSinceCatalog("lotus", { ...deps, verify: async () =>
+    ({ ...accepted.release, sourceRevision: "d".repeat(40) }) }), /accepted catalog identity/);
+  tags.latest = "2026.12.12";
+  assert.equal(await latest(), "2026.12.12");
+  tags["chat-cutover-2026-12-11"] = "2026.12.13";
+  await assert.rejects(latest(), /paired tag/);
+  delete tags["chat-cutover-2026-12-11"];
+  tags.latest = "2026.12.13-rc.1";
+  await assert.rejects(latest(), /stable/);
+});
+
+test("automatic discovery leaves a paused catalog paused", async () => {
+  const result = await prepareSinceCatalog("lotus", {
+    read: async () => ({catalog: { recommendedVersion: null, releases: [] }}),
+    latest: async () => "2026.12.12", verify: async () => assert.fail("paused"),
+  });
+  assert.equal(result, null);
 });
 
 test("catalog discovery uses the explicit recommendation, even when a newer release is retained", async () => {

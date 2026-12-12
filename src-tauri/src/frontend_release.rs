@@ -99,6 +99,44 @@ pub(crate) async fn prepare_release(
     .map_err(|error| error.to_string())?
 }
 
+/// Keep the immutable cache independent of the directory owned by the running server.
+pub(crate) fn stage_live_release(
+    parent: &Path,
+    source: &Path,
+    release: &LotusRelease,
+) -> Result<tempfile::TempDir, String> {
+    let source = owned_directory(source)?;
+    let manifest = parse_manifest(&manifest_bytes(&source)?, release)?;
+    let root = tempfile::Builder::new()
+        .prefix("lotus-live-")
+        .tempdir_in(parent)
+        .map_err(|error| error.to_string())?;
+    let dist = root.path().join("dist");
+    for name in std::iter::once(MANIFEST).chain(manifest.resources.iter().map(|r| r.path.as_str()))
+    {
+        if !safe_relative(name) {
+            return Err("Invalid Lotus Next resource path".into());
+        }
+        let from = source.join(name);
+        let metadata = fs::symlink_metadata(&from).map_err(|e| e.to_string())?;
+        if !metadata.is_file()
+            || is_link(&metadata)
+            || !from
+                .canonicalize()
+                .map_err(|e| e.to_string())?
+                .starts_with(&source)
+        {
+            return Err("Invalid Lotus Next resource".into());
+        }
+        let to = dist.join(name);
+        fs::create_dir_all(to.parent().ok_or("Missing resource directory")?)
+            .and_then(|_| fs::copy(&from, &to))
+            .map_err(|e| e.to_string())?;
+    }
+    verify_release(root.path(), release)?;
+    Ok(root)
+}
+
 fn verify_release(root: &Path, release: &LotusRelease) -> Result<VerifiedFrontend, String> {
     let dist = owned_directory(&owned_directory(root)?.join("dist"))?;
     let bytes = manifest_bytes(&dist)?;
