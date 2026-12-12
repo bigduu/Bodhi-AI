@@ -28,6 +28,7 @@
     .setting { display: grid; gap: 4px; }
     .setting[hidden] { display: none; }
     #auto-check-hours { width: 8ch; }
+    #auto-lotus { width: 16px; height: 16px; margin: 0 7px 0 0; vertical-align: middle; accent-color: #c2dcff; }
     .settings-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .component-controls select { min-width: 0; max-width: 100%; }
     .component-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -110,6 +111,7 @@
     <div class="component-controls" data-part="controls"></div>
   </section>
   <p id="restart-hint" class="update-warning" data-i18n="updates.confirmBody" hidden></p>
+  <p id="lotus-refresh-hint" data-i18n="updates.confirmLotusBody" hidden></p>
   <p id="bamboo-restart-hint" class="update-warning" data-i18n="updates.confirmBambooBody" hidden></p>
   <button id="retry-restart" type="button" data-i18n="updates.retryRestart" hidden>Retry restart</button>
   <section aria-labelledby="check-interval-title">
@@ -123,6 +125,10 @@
               aria-describedby="auto-check-hint" required>
           </div>
           <small id="auto-check-hint" data-i18n="updates.autoCheckHint">Set to 0 to check manually only.</small>
+        </div>
+        <div class="setting">
+          <label><input type="checkbox" id="auto-lotus" aria-describedby="auto-lotus-hint"><span data-i18n="updates.autoLotus">Update Lotus in the background</span></label>
+          <small id="auto-lotus-hint" data-i18n="updates.autoLotusHint">Download verified updates and refresh when the workspace is hidden or minimized.</small>
         </div>
         <div class="settings-footer">
           <button id="save-check-interval" type="submit" data-i18n="updates.saveCheckInterval" disabled>Save interval</button>

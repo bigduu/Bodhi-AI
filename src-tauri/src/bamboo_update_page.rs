@@ -277,6 +277,15 @@ impl UpdatePage {
         self.navigate_local(window, &url, committed).await
     }
 
+    /// Track the verified workspace navigation without first unloading the old document.
+    pub(crate) fn begin_refresh(&self, saved: Url, frontend: &Url) -> Result<(), String> {
+        if self.needs_restore() || !safe_route(&saved, frontend) {
+            return Err("Cannot refresh a workspace outside the active Lotus session".into());
+        }
+        self.begin(saved, PageKind::LegacyUpdate)?;
+        Ok(())
+    }
+
     fn begin_restore(&self, frontend: &Url) -> Result<(Url, oneshot::Receiver<()>), String> {
         let mut parked = self.parked.lock().map_err(|error| error.to_string())?;
         let page = parked.as_mut().ok_or("Missing Bamboo update page")?;
@@ -468,6 +477,27 @@ mod tests {
         assert!(!page.needs_restore());
         assert!(page.allows_navigation(&saved));
         assert!(!page.allows_navigation(&parked));
+    }
+
+    #[test]
+    fn lotus_refresh_requires_the_current_workspace_and_an_acknowledged_route() {
+        let page = UpdatePage::new(false);
+        let saved = Url::parse("http://127.0.0.1:19562/chat/abc?tab=files#one").unwrap();
+        let frontend = Url::parse("http://127.0.0.1:19562/?frontend=v2").unwrap();
+        let other = Url::parse("http://127.0.0.1:19563/chat/abc").unwrap();
+        assert!(page.begin_refresh(other, &frontend).is_err());
+        page.begin_refresh(saved.clone(), &frontend).unwrap();
+        assert!(page.begin_refresh(saved.clone(), &frontend).is_err());
+        let (route, mut ack) = page.begin_restore(&frontend).unwrap();
+        assert_eq!(route.path(), saved.path());
+        assert_eq!(route.fragment(), saved.fragment());
+        assert!(route.query().unwrap().starts_with("tab=files&frontend=v2&"));
+        page.committed(&saved);
+        assert!(page.complete_restore(&route).is_err());
+        page.committed(&route);
+        ack.try_recv().unwrap();
+        page.complete_restore(&route).unwrap();
+        assert!(!page.needs_restore());
     }
 
     #[test]

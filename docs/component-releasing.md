@@ -23,6 +23,11 @@ previous version, and leave the peer fields blank. The workflow uploads
 `component-candidate.json` for review.
 
 The workflow checks both producers hourly and on demand in `discover` mode.
+For Lotus, discovery compares the standalone npm `latest` with exact
+`chat-cutover-<version>` tags (dots replaced by hyphens). It verifies the
+highest numeric candidate against the official package and its accepted source.
+A paused recommendation stays paused. The standalone `--component lotus latest`
+command still reads only `latest`. A paired tag never authorizes installation.
 Each job reads its component's fixed client catalog and verifies that the bytes
 match the protected branch revision. It compares the upstream stable release
 with the catalog's explicit recommendation. A newer release produces a
@@ -154,6 +159,14 @@ In **Versions and Updates**, set the automatic interval in hours. Set it to
 zero to check only when you choose **Check for updates**. Bodhi keeps the last
 attempt time across restarts and retains verified downloads in either mode.
 
+Enable **Update Lotus in the background** to download the recommended Lotus
+release at scheduled checks. This setting starts off and requires a nonzero
+interval. A verified download waits until the workspace is hidden or minimized
+and the updates window is closed. Bodhi checks the current recommendation
+again online and defers refresh if it detects unfinished input. Skipped versions,
+paused offers and a different staged download take precedence. Automatic Lotus
+updates never request a restart or change the Bamboo kernel.
+
 In **Versions and Updates**, each component panel shows its running version, the
 eligible published version, release notes, and update controls. A verified
 download is still available after Bodhi recommends a newer release while the
@@ -166,11 +179,16 @@ HTTP ranges and write them in order so they can resume after an interruption.
 Sources that cannot serve ranges use a single stream. Bodhi checks the final
 size and SHA-256 before staging. It starts the exact pair in an isolated
 profile and checks Bamboo's live Bootstrap capabilities against the Lotus
-frontend requirements. One verified selection can be staged for restart at a
+frontend requirements. One verified selection can be staged at a
 time. The shell rechecks the listed stable release identity before shutdown and
 the replacement's Bootstrap before recording activation. The active verified
-components can start offline. Choose **Update Bamboo** for Bamboo-only updates
-or **Restart and update** for other component updates after long-running work
+components can start offline. Choose **Refresh and update Lotus** for a Lotus-only
+update. Bodhi checks for visible unfinished input, swaps the private serving
+directory, verifies the new entrypoint and Bootstrap on the original listener
+and refreshes the workspace at the same route. Bodhi and Bamboo keep running.
+If verification or navigation fails, Bodhi restores the previous files.
+Choose **Update Bamboo** for Bamboo-only updates
+or **Restart and update** for paired component updates after long-running work
 finishes. Bodhi requests Bamboo's normal shutdown, waits for the owned process
 to release the profile lease and port, then verifies the effective versions.
 
@@ -180,7 +198,7 @@ Matching files are verified and reused across Bamboo versions. Bodhi saves the
 verified receipt for offline startup. If the receipt is unavailable or no
 cache verifies, Bodhi downloads and verifies the full browser archive.
 
-For a one-click switch, choose **Update and restart now** for any downloaded,
+For a one-click kernel switch, choose **Update and restart now** for a downloaded,
 verified target that is still eligible. A Bamboo process with immediate
 checkpoint support can discard an in-progress model response and flush the
 session's completed history. Bodhi verifies the durable handoff before

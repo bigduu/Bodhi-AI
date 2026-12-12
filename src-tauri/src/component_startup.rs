@@ -1,6 +1,7 @@
 //! Plan and record startup of an authenticated component combination.
 mod journal;
 mod kernel_switch;
+mod live_lotus;
 mod planned_restart;
 mod producer_compatibility;
 pub(crate) mod updates;
@@ -28,9 +29,10 @@ pub(crate) fn enabled() -> bool {
 pub(crate) struct Manager {
     profile: Profile,
     settings: watch::Sender<DownloadSettings>,
-    auto_check_hours: watch::Sender<u16>,
+    check_policy: watch::Sender<journal::CheckPolicy>,
     updates: updates::Updates,
     kernel_switch: Mutex<Option<Arc<KernelSwitch>>>,
+    live_lotus: Mutex<Option<tempfile::TempDir>>,
 }
 
 struct Prepared {
@@ -42,13 +44,14 @@ struct Prepared {
 impl Manager {
     pub(crate) fn new(profile: Profile) -> Result<Self, String> {
         let (settings, _) = watch::channel(journal::read_settings(&profile)?);
-        let (auto_check_hours, _) = watch::channel(journal::read_check_hours(&profile)?);
+        let (check_policy, _) = watch::channel(journal::read_check_policy(&profile)?);
         Ok(Self {
             profile,
             settings,
-            auto_check_hours,
+            check_policy,
             updates: updates::Updates::default(),
             kernel_switch: Mutex::new(None),
+            live_lotus: Mutex::new(None),
         })
     }
 
@@ -373,11 +376,12 @@ impl Manager {
     ) -> Result<(), String> {
         self.updates.status(updates::Phase::Starting, None);
         let writer = self.profile.writer()?;
+        let serving = self.stage_lotus(&prepared.frontend, pair).await?;
         let command = crate::sidecar::command(
             app,
             port,
             &self.profile.data,
-            prepared.frontend.static_dir.as_deref(),
+            Some(&serving.path().join("dist")),
             Some(&prepared.kernel.executable),
             prepared.browser.clone(),
         )?;
@@ -385,6 +389,7 @@ impl Manager {
         self.begin(pair)?;
         let outcome = async {
             let status = runtime.start(command, writer, port, Some(&self.profile.state_dir))?;
+            *self.live_lotus.lock().map_err(|e| e.to_string())? = Some(serving);
             verify_owned_component(port, &status, pair, prepared, 60).await?;
             if let Some(window) = workspace {
                 let url = workspace_url(port, prepared)?;
