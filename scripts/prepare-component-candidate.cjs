@@ -91,6 +91,24 @@ async function resolveLatestVersion(component, request = api, read = readBytes) 
   return registry.version;
 }
 
+// Only catalog discovery considers paired releases. An explicit "latest"
+// still denotes the standalone package, and every candidate is verified by
+// exact version before a separate compatibility probe can recommend it.
+async function resolveCatalogVersion(component, read = readBytes) {
+  if (component !== "lotus") return resolveLatestVersion(component);
+  const url = `${NPM}/-/package/${PACKAGE.replace("/", "%2f")}/dist-tags`;
+  const tags = JSON.parse(await read(url, 1024 * 1024));
+  assert.match(tags.latest, VERSION, "Invalid stable Lotus Next version");
+  let selected = tags.latest;
+  for (const [tag, version] of Object.entries(tags)) {
+    if (!tag.startsWith("chat-cutover-")) continue;
+    assert.match(version, VERSION, "Invalid Lotus paired tag version");
+    assert.equal(tag, `chat-cutover-${version.replaceAll(".", "-")}`, "Mismatched Lotus paired tag");
+    if (compareVersions(version, selected) > 0) selected = version;
+  }
+  return selected;
+}
+
 async function releaseManifest(release, name) {
   const identity = asset(release.assets, name);
   assert.ok(identity.sizeBytes <= 1024 * 1024);
@@ -294,7 +312,7 @@ async function readCatalog(component, request = api, read = readBytes) {
 
 async function prepareSinceCatalog(component, {
   read = readCatalog,
-  latest = resolveLatestVersion,
+  latest = resolveCatalogVersion,
   verify = component === "bamboo" ? bambooRelease : lotusRelease,
   request = api,
   exactVersion,
@@ -302,6 +320,7 @@ async function prepareSinceCatalog(component, {
   catalogFilename(component);
   if (exactVersion !== undefined) assert.match(exactVersion, VERSION);
   const [{ catalog, baseline }, version] = await Promise.all([read(component), exactVersion ?? latest(component)]);
+  if (catalog.recommendedVersion === null && exactVersion === undefined) return null;
   const recorded = catalog.releases.find(({ release }) => release.version === catalog.recommendedVersion)?.release;
   if (recorded) {
     assert.ok(compareVersions(version, recorded.version) >= 0,
@@ -370,4 +389,4 @@ if (require.main === module) {
     .catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
 
-module.exports = { browserArtifacts, changeNotes, parseSingleComponentArgs, prepare, prepareSinceCatalog, readCatalog, releaseChanges, resolveLatestVersion };
+module.exports = { browserArtifacts, changeNotes, parseSingleComponentArgs, prepare, prepareSinceCatalog, readCatalog, releaseChanges, resolveLatestVersion, resolveCatalogVersion };
