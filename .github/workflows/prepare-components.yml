@@ -1,6 +1,7 @@
 name: Prepare published components
 run-name: >-
   ${{ (github.event_name == 'schedule' || inputs.component == 'discover') && 'Discover published Bodhi component updates'
+  || inputs.component == 'npm-catalog' && inputs.npm_operation == 'publish' && inputs.catalog_source != '' && format('Mirror Bodhi catalogs {0}', inputs.catalog_source)
   || inputs.component == 'npm-catalog' && format('Bodhi npm catalogs ({0})', inputs.npm_operation)
   || inputs.component == 'catalog' && format('Stable catalog candidate for {0}', inputs.bamboo != '' && format('Bamboo {0}', inputs.bamboo) || format('Lotus {0}', inputs.lotus))
   || format('Component inputs for {0}', inputs.component == 'bamboo' && format('Bamboo {0}', inputs.bamboo || 'latest')
@@ -23,6 +24,9 @@ on:
           - discover
           - catalog
           - npm-catalog
+      catalog_source:
+        description: Exact reviewed components-stable merge for automatic publication
+        type: string
       npm_operation:
         description: Operation for the npm catalog only
         type: choice
@@ -278,6 +282,7 @@ jobs:
         id: snapshot
         env:
           GH_TOKEN: ${{ github.token }}
+          BODHI_EXPECTED_CATALOG: ${{ inputs.catalog_source }}
         run: |
           set -euo pipefail
           echo "artifact=bodhi-npm-catalog-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"

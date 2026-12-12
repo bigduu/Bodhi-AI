@@ -99,6 +99,65 @@ fn unpacks_the_exact_original_member_as_a_verified_local_file() {
 }
 
 #[tokio::test]
+async fn catalog_uses_the_official_metadata_and_only_trusts_matching_mirror_bytes() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let mirror = format!("{base}/proxy/npm");
+    let archive = package(&[("package/lotus-v1.json", b"approved")]);
+    let version = "1.0.41";
+    let metadata = serde_json::to_vec(&json!({
+        "name": "@bigduu/bodhi-stable-catalog", "version": version,
+        "dist": {
+            "tarball": archive_url(&base, CATALOG_PACKAGE, version),
+            "integrity": format!("sha512-{}", STANDARD.encode(Sha512::digest(&archive))),
+        },
+    }))
+    .unwrap();
+    let server = tokio::spawn(async move {
+        for bytes in [archive.as_slice(), b"tampered"] {
+            for (path, payload) in [
+                (
+                    "/@bigduu%2fbodhi-stable-catalog/latest",
+                    metadata.as_slice(),
+                ),
+                (
+                    "/proxy/npm/@bigduu/bodhi-stable-catalog/-/bodhi-stable-catalog-1.0.41.tgz",
+                    bytes,
+                ),
+            ] {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut request = vec![];
+                while !request.ends_with(b"\r\n\r\n") {
+                    request.push(stream.read_u8().await.unwrap());
+                }
+                assert!(String::from_utf8_lossy(&request).starts_with(&format!("GET {path} ")));
+                let headers = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    payload.len()
+                );
+                stream.write_all(headers.as_bytes()).await.unwrap();
+                stream.write_all(payload).await.unwrap();
+            }
+        }
+    });
+    let client = Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(3))
+        .build()
+        .unwrap();
+    let load = || {
+        fetch_catalog(&client, &base, &mirror, ["package/lotus-v1.json"], |_| {
+            panic!("no fallback")
+        })
+    };
+    assert_eq!(load().await.unwrap().unwrap()[0], b"approved");
+    assert!(
+        matches!(load().await, Err(ReleaseCheckError::Rejected(error)) if error.contains("integrity"))
+    );
+    server.await.unwrap();
+}
+
+#[tokio::test]
 async fn falls_back_on_missing_catalog_metadata_or_archive_and_rejects_modified_bytes() {
     let name = "package/bamboo-v1.json";
     let catalog = b"{\"revision\":42}\n";
@@ -155,8 +214,10 @@ async fn falls_back_on_missing_catalog_metadata_or_archive_and_rejects_modified_
             .build()
             .unwrap();
         let mut fallback = None;
-        let result =
-            fetch_catalog(&client, &registry, [name], |notice| fallback = Some(notice)).await;
+        let result = fetch_catalog(&client, &registry, &registry, [name], |notice| {
+            fallback = Some(notice)
+        })
+        .await;
         match (metadata_status, archive_status) {
             ("404 Not Found", _) | (_, "404 Not Found") => {
                 assert!(result.unwrap().is_none());
