@@ -3,6 +3,7 @@
 // This controller can request the existing protected Dev publisher. It never publishes.
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const { appendFileSync } = require("node:fs");
 const { registryVersion } = require("./npm-catalog-release.cjs");
 
@@ -23,7 +24,57 @@ function protectedHead(api, name) {
   return branch.commit.sha;
 }
 
-async function plan(api = github, registry = registryVersion) {
+function receiptSource(artifact) {
+  const limit = 8 * 1024 * 1024;
+  assert.ok(artifact.size_in_bytes > 0 && artifact.size_in_bytes <= limit);
+  const archive = execFileSync("gh", ["api", "--hostname", "github.com",
+    "repos/" + REPO + "/actions/artifacts/" + artifact.id + "/zip"],
+  { timeout: 30_000, maxBuffer: limit });
+  assert.equal(archive.length, artifact.size_in_bytes);
+  assert.equal("sha256:" + createHash("sha256").update(archive).digest("hex"), artifact.digest);
+  // Read only the bounded receipt. Never extract or run the archive contents.
+  const bytes = execFileSync("python3", ["-I", "-c", [
+    "import io, sys, zipfile",
+    "with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:",
+    "    [item] = [f for f in z.infolist() if f.filename == 'receipt.json']",
+    "    if not 0 < item.file_size <= 4096: raise ValueError('Invalid receipt size')",
+    "    sys.stdout.buffer.write(z.read(item))",
+  ].join("\n")], { input: archive, timeout: 5000, maxBuffer: 4096 });
+  return JSON.parse(bytes).source;
+}
+
+function manualSources(run, api = github, read = receiptSource) {
+  assert.ok(Number.isSafeInteger(run.id) && run.id > 0);
+  const { artifacts, total_count } = api("actions/runs/" + run.id + "/artifacts?per_page=100");
+  assert.equal(artifacts.length, total_count);
+  assert.ok(artifacts.length, "Inspect the manual publish run with no retained receipt: " + run.id);
+  const seen = new Set();
+  return artifacts.map((artifact) => {
+    const attempt = Number(artifact.name.split("-").at(-1));
+    assert.ok(Number.isSafeInteger(attempt) && attempt > 0 && attempt <= run.run_attempt && !seen.has(attempt));
+    seen.add(attempt);
+    assert.equal(artifact.name, "bodhi-npm-catalog-" + run.id + "-" + attempt);
+    assert.equal(artifact.workflow_run.id, run.id);
+    assert.equal(artifact.expired, false);
+    assert.ok(Number.isSafeInteger(artifact.id) && artifact.id > 0);
+    const source = read(artifact);
+    assert.match(source, SHA);
+    return source;
+  });
+}
+
+function publicationRuns(api) {
+  const runs = [];
+  for (let page = 1; page <= 10; page++) {
+    const result = api("actions/workflows/prepare-components.yml/runs?branch=dev&event=workflow_dispatch&per_page=100&page=" + page);
+    runs.push(...result.workflow_runs);
+    if (runs.length === result.total_count) return runs;
+    assert.equal(result.workflow_runs.length, 100, "Incomplete catalog publication history");
+  }
+  throw new Error("Inspect the truncated catalog publication history");
+}
+
+async function plan(api = github, registry = registryVersion, receipts = manualSources) {
   const source = protectedHead(api, STABLE);
   const latest = await registry("latest", true);
   // The first npm version must go through the existing staged enrollment.
@@ -42,9 +93,16 @@ async function plan(api = github, registry = registryVersion) {
     && pr.merged_at && pr.merge_commit_sha === source);
   assert.equal(merges.length, 1, "Expected a confirmed catalog PR merge at the protected head");
 
-  const runs = api("actions/workflows/prepare-components.yml/runs?branch=dev&event=workflow_dispatch&per_page=100");
-  const same = runs.workflow_runs.filter((run) => run.display_title === "Mirror Bodhi catalogs " + source);
+  const runs = publicationRuns(api);
+  const manual = runs.filter((run) => run.display_title === "Bodhi npm catalogs (publish)");
+  if (manual.some((run) => run.status !== "completed")) return { reason: "manual publication in progress" };
+  const same = runs.filter((run) => run.display_title === "Mirror Bodhi catalogs " + source);
   if (same.some((run) => run.status !== "completed")) return { reason: "publication in progress" };
+  for (const run of manual) {
+    // An earlier run may have been rerun against the newly merged snapshot.
+    if (Date.parse(run.updated_at) < Date.parse(merges[0].merged_at)) continue;
+    if (receipts(run, api).includes(source)) same.push(run);
+  }
   if (same.some((run) => run.conclusion === "success")) {
     throw new Error("A successful publication no longer matches npm latest. Verify the retained receipt.");
   }
@@ -64,4 +122,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { plan };
+module.exports = { plan, manualSources };

@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { plan } = require("./reconcile-npm-catalog.cjs");
+const { plan, manualSources } = require("./reconcile-npm-catalog.cjs");
 
 const source = "a".repeat(40);
 const previous = "b".repeat(40);
@@ -14,7 +14,7 @@ const merge = { number: 479, state: "closed", merged_at: "2026-12-11T06:37:55Z",
 const run = { display_title: "Mirror Bodhi catalogs " + source, status: "in_progress" };
 
 function request({ metadata = published, runs = [], comparison = "ahead", prs = [merge],
-  unprotected, moved = false } = {}) {
+  unprotected, moved = false, receipts } = {}) {
   let reads = 0;
   return plan((route) => {
     if (route.startsWith("branches/")) {
@@ -27,11 +27,12 @@ function request({ metadata = published, runs = [], comparison = "ahead", prs = 
     }
     if (route === "commits/" + source + "/pulls") return prs;
     assert.match(route, /^actions\/workflows\/prepare-components\.yml\/runs\?branch=dev&event=workflow_dispatch/);
-    return { workflow_runs: runs };
+    const page = Number(new URL("https://example.invalid/" + route).searchParams.get("page") || 1);
+    return { total_count: runs.length, workflow_runs: runs.slice((page - 1) * 100, page * 100) };
   }, async (name) => {
     assert.equal(name, "latest");
     return metadata;
-  });
+  }, receipts);
 }
 
 test("only a confirmed newer protected merge can request the Dev publisher", async () => {
@@ -57,6 +58,35 @@ test("in-flight, failed and inconsistent publication attempts cannot trigger a s
   assert.equal((await request({ runs: [{ ...run, display_title: "Unrelated request" }] })).source, source);
   await assert.rejects(request({ runs: [{ ...run, status: "completed", conclusion: "failure" }] }), /retained/);
   await assert.rejects(request({ runs: [{ ...run, status: "completed", conclusion: "success" }] }), /receipt/);
+});
+
+test("manual publishes without catalog_source protect the original archive across retries", async () => {
+  const manual = { id: 71, display_title: "Bodhi npm catalogs (publish)", status: "completed",
+    conclusion: "failure", updated_at: merge.merged_at };
+  const never = () => assert.fail("Unnecessary download");
+  assert.equal((await request({ runs: [{ ...manual, status: "in_progress" }], receipts: never })).source, undefined);
+  assert.equal((await request({ runs: [{ ...manual, updated_at: "2026-12-10T09:25:00Z" }], receipts: never })).source, source);
+  assert.equal((await request({ runs: [manual], receipts: () => [previous] })).source, source);
+  const other = Array.from({ length: 100 }, (_, id) => ({ id: id + 100, display_title: "Bodhi npm catalogs (verify)" }));
+  await assert.rejects(request({ runs: [...other, manual], receipts: () => [previous, source] }), /retained/);
+  await assert.rejects(request({ runs: [{ ...manual, conclusion: "success" }], receipts: () => [source] }), /no longer matches/);
+  await assert.rejects(request({ runs: [manual], receipts: () => { throw new Error("unavailable"); } }), /unavailable/);
+});
+
+test("manual receipt lookup requires available originals from the correct run", () => {
+  const run = { id: 71, run_attempt: 2 };
+  const artifact = { id: 91, name: "bodhi-npm-catalog-71-1", expired: false, workflow_run: { id: 71 } };
+  const sources = (artifacts, count = artifacts.length) => manualSources(run, (route) => {
+    assert.equal(route, "actions/runs/71/artifacts?per_page=100");
+    return { artifacts, total_count: count };
+  }, (item) => item.id === 91 ? previous : source);
+  const newer = { ...artifact, name: "bodhi-npm-catalog-71-2", id: 92 };
+  assert.deepEqual(sources([artifact, newer]), [previous, source]);
+  for (const invalid of [[], [{ ...artifact, expired: true }], [{ ...artifact, workflow_run: { id: 81 } }],
+    [{ ...artifact, name: "bodhi-npm-catalog-71-3" }], [artifact, artifact]]) {
+    assert.throws(() => sources(invalid));
+  }
+  assert.throws(() => sources([artifact], 2));
 });
 
 test("the dispatcher checks out no source and cannot publish a package", () => {
