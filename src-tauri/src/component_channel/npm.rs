@@ -106,6 +106,7 @@ async fn fetch(client: &Client, address: &str, limit: usize) -> Result<Vec<u8>, 
 async fn fetch_package(
     client: &Client,
     registry: &str,
+    archive_registry: &str,
     package: &str,
     reference: &str,
 ) -> Result<Vec<u8>, ReleaseCheckError> {
@@ -124,7 +125,11 @@ async fn fetch_package(
         return Err("npm component package identity does not match the request".into());
     }
     let location = archive_url(registry, package, &metadata.version);
-    if metadata.dist.tarball != location {
+    // A proxy registry may retain the original npm tarball address. Never
+    // follow a location supplied by metadata or change the package path.
+    if metadata.dist.tarball != location
+        && metadata.dist.tarball != archive_url(REGISTRY, package, &metadata.version)
+    {
         return Err("Unexpected npm component archive URL".into());
     }
     let integrity = metadata
@@ -134,7 +139,13 @@ async fn fetch_package(
         .and_then(|encoded| STANDARD.decode(encoded).ok())
         .filter(|digest| digest.len() == 64)
         .ok_or("Invalid npm component archive integrity")?;
-    let archive = fetch(client, &location, MAX_PACKAGE).await?;
+    let selected = archive_url(archive_registry, package, &metadata.version);
+    let archive = match fetch(client, &selected, MAX_PACKAGE).await {
+        Err(ReleaseCheckError::NpmNotFound(_)) if selected != location => {
+            fetch(client, &location, MAX_PACKAGE).await?
+        }
+        result => result?,
+    };
     if Sha512::digest(&archive)[..] != integrity[..] {
         return Err("The npm package failed its integrity check".into());
     }
@@ -179,16 +190,34 @@ pub(super) async fn load_catalog_files<const N: usize>(
         return Ok(None);
     }
     let client = producer_client(settings, "npm component catalog")?;
-    fetch_catalog(&client, REGISTRY, names, on_fallback).await
+    // The official registry fixes the approved catalog version and SHA-512.
+    // Mirrors transport those bytes but cannot choose a new release identity.
+    fetch_catalog(
+        &client,
+        REGISTRY,
+        settings.npm_registry_url.as_deref().unwrap_or(REGISTRY),
+        names,
+        on_fallback,
+    )
+    .await
 }
 
 async fn fetch_catalog<const N: usize>(
     client: &Client,
     registry: &str,
+    archive_registry: &str,
     names: [&str; N],
     on_fallback: impl FnOnce(NpmFallback) + Send,
 ) -> Result<Option<[Vec<u8>; N]>, ReleaseCheckError> {
-    match fetch_package(client, registry, CATALOG_PACKAGE, "latest").await {
+    match fetch_package(
+        client,
+        registry,
+        archive_registry,
+        CATALOG_PACKAGE,
+        "latest",
+    )
+    .await
+    {
         Ok(package) => Ok(Some(read_members(&package, names)?)),
         Err(ReleaseCheckError::NpmNotFound(address)) => {
             log::info!("npm Registry returned HTTP 404 for {address}. Trying GitHub.");
@@ -278,9 +307,11 @@ pub(crate) async fn load_bamboo(
     candidate: &Candidate<'_>,
 ) -> Result<Option<BambooPackage>, String> {
     let client = producer_client(settings, "npm Bamboo component")?;
+    let registry = settings.npm_registry_url.as_deref().unwrap_or(REGISTRY);
     let package = fetch_package(
         &client,
-        REGISTRY,
+        registry,
+        registry,
         BAMBOO_PACKAGE,
         &candidate.combination.bamboo.version,
     )

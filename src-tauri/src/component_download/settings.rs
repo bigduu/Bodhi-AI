@@ -20,12 +20,17 @@ pub(crate) struct DownloadSettings {
     pub source: DownloadSource,
     pub proxy_url: Option<String>,
     pub mirror_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub npm_registry_url: Option<String>,
 }
 
 impl DownloadSettings {
     pub fn validated(mut self) -> Result<Self, String> {
         self.proxy_url = optional_url(self.proxy_url);
         self.mirror_url = optional_url(self.mirror_url);
+        self.npm_registry_url = optional_url(self.npm_registry_url)
+            .map(|url| mirror(&url).map(|base| base.as_str().trim_end_matches('/').to_owned()))
+            .transpose()?;
         if let Some(url) = &self.proxy_url {
             let parsed = endpoint(url).map_err(|_| invalid_proxy())?;
             if !matches!(parsed.scheme(), "http" | "https" | "socks5" | "socks5h")
@@ -59,7 +64,19 @@ impl DownloadSettings {
         let github = official.host_str() == Some("github.com");
         match (self.source, github) {
             (Npm, _) if official.host_str() == Some("registry.npmjs.org") => {
-                Ok((official.clone(), Some(Npm)))
+                let selected = match self.npm_registry_url.as_deref() {
+                    Some(base) => {
+                        let mut url = mirror(base)?;
+                        url.set_path(&format!(
+                            "{}{}",
+                            url.path().trim_end_matches('/'),
+                            official.path()
+                        ));
+                        url
+                    }
+                    None => official.clone(),
+                };
+                Ok((selected, Some(Npm)))
             }
             (Npm, false) => {
                 Err("The selected component is not available through npm Registry.".into())
