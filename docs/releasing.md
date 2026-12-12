@@ -411,6 +411,13 @@ can carry additional notes in their Release-associated Discussion.
 
 ## Rerun or recover without replacing successful outputs
 
+At the start of target selection, a running job can observe its original
+publisher as `queued`. The selector reads again every ten seconds for up to
+twelve retries. Each read must identify the same run, attempt, controller,
+source and version with no conclusion. Selection requires `in_progress`.
+Other states, mismatched evidence and API errors stop the selector. This wait
+does not apply to capture, publication, recovery or earlier Main controllers.
+
 For a failed job, first classify the failure. A product defect requires a new
 feature/dev acceptance and frozen cut. An infrastructure failure may rerun
 failed jobs in the same run/source/version after diagnosis. A target with no
