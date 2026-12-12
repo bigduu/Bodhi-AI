@@ -158,11 +158,16 @@ HTTP ranges and write them in order so they can resume after an interruption.
 Sources that cannot serve ranges use a single stream. Bodhi checks the final
 size and SHA-256 before staging. It starts the exact pair in an isolated
 profile and checks Bamboo's live Bootstrap capabilities against the Lotus
-frontend requirements. One verified selection can be staged for restart at a
+frontend requirements. One verified selection can be staged at a
 time. The shell rechecks the listed stable release identity before shutdown and
 the replacement's Bootstrap before recording activation. The active verified
-components can start offline. Choose **Update Bamboo** for Bamboo-only updates
-or **Restart and update** for other component updates after long-running work
+components can start offline. Choose **Refresh and update Lotus** for a Lotus-only
+update. Bodhi checks for visible unfinished input, swaps the private serving
+directory, verifies the new entrypoint and Bootstrap on the original listener
+and refreshes the workspace at the same route. Bodhi and Bamboo keep running.
+If verification or navigation fails, Bodhi restores the previous files.
+Choose **Update Bamboo** for Bamboo-only updates
+or **Restart and update** for paired component updates after long-running work
 finishes. Bodhi requests Bamboo's normal shutdown, waits for the owned process
 to release the profile lease and port, then verifies the effective versions.
 
@@ -172,7 +177,7 @@ Matching files are verified and reused across Bamboo versions. Bodhi saves the
 verified receipt for offline startup. If the receipt is unavailable or no
 cache verifies, Bodhi downloads and verifies the full browser archive.
 
-For a one-click switch, choose **Update and restart now** for any downloaded,
+For a one-click kernel switch, choose **Update and restart now** for a downloaded,
 verified target that is still eligible. A Bamboo process with immediate
 checkpoint support can discard an in-progress model response and flush the
 session's completed history. Bodhi verifies the durable handoff before
