@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
-const { replacement, openDraft } = require("./propose-component-catalog.cjs");
+const { replacement, openDraft, successfulDiscoveries } = require("./propose-component-catalog.cjs");
 const { seedCatalog } = require("./component-catalog.cjs");
 
 const controller = { repository: "bigduu/Bodhi-AI", workflowRevision: "f".repeat(40), runId: "345", runAttempt: "2" };
@@ -108,6 +108,28 @@ test("the writer creates one new review ref, recovers an identical orphan and ne
   assert.ok(!calls.some(([route]) => route === "git/refs"));
 });
 
+test("a failing discovery cannot propose its own files or block a successful peer from this attempt", () => {
+  const job = (component, conclusion) => ({
+    name: "Discover published " + component + " updates", status: "completed", conclusion,
+    run_id: 345, run_attempt: 2, head_sha: controller.workflowRevision,
+  });
+  const select = (...jobs) => successfulDiscoveries(controller, (path) => {
+    assert.equal(path, "actions/runs/345/attempts/2/jobs?per_page=100");
+    return { jobs, total_count: jobs.length };
+  });
+  const bamboo = job("bamboo", "success"), lotus = job("lotus", "success");
+  assert.deepEqual(select(bamboo, lotus), ["bamboo", "lotus"]);
+  assert.deepEqual(select(bamboo, job("lotus", "failure")), ["bamboo"]);
+  assert.deepEqual(select(job("bamboo", "failure"), lotus), ["lotus"]);
+  assert.deepEqual(select(job("bamboo", "cancelled"), job("lotus", "skipped")), []);
+  for (const changed of [{ run_id: 344 }, { run_attempt: 1 }, { head_sha: source },
+    { status: "in_progress" }, { name: "Other successful job" }]) {
+    assert.deepEqual(select({ ...lotus, ...changed }), []);
+  }
+  assert.deepEqual(select(bamboo, bamboo, lotus), ["lotus"]);
+  assert.throws(() => successfulDiscoveries(controller, () => ({ jobs: [bamboo], total_count: 101 })));
+});
+
 test("the native probe stays read-only and the conditional writer only loads this run's files", () => {
   const workflow = readFileSync(require.resolve("../.github/workflows/prepare-components.yml"), "utf8");
   const [discover, tail] = workflow.split("\n  discover:\n")[1].split("\n  propose:\n");
@@ -115,6 +137,9 @@ test("the native probe stays read-only and the conditional writer only loads thi
   assert.match(discover, /propose-component-catalog.cjs prepare/);
   const writer = tail.split("\n  prepare_npm_catalog:\n")[0];
   assert.match(writer, /needs: discover/);
+  assert.match(writer, /!cancelled\(\) && \(needs\.discover\.result == 'success' \|\| needs\.discover\.result == 'failure'\)/);
+  assert.match(discover, /name: Discover published \$\{\{ matrix\.component \}\} updates/);
+  assert.match(discover, /fail-fast: false/);
   assert.match(writer, /github.ref_protected && vars.BODHI_AUTO_CATALOG_PRS == 'true'/);
   assert.match(writer, /pattern: component-candidate-\*-\$\{\{ github.run_id \}\}-\$\{\{ github.run_attempt \}\}/);
   assert.doesNotMatch(writer, /secrets\.|run-id:|id-token:|npm publish|verify-component-compatibility.cjs/);

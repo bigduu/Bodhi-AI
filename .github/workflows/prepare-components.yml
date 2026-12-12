@@ -226,6 +226,7 @@ jobs:
     name: Open one reviewed catalog candidate
     needs: discover
     if: >-
+      !cancelled() && (needs.discover.result == 'success' || needs.discover.result == 'failure') &&
       github.repository == 'bigduu/Bodhi-AI' && github.ref == 'refs/heads/main' &&
       github.ref_protected && vars.BODHI_AUTO_CATALOG_PRS == 'true'
     concurrency:

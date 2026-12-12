@@ -102,8 +102,9 @@ run or a deterministic fix.
 
 ## Bodhi
 
-In `prepare-components.yml`, the optional proposal job rechecks the exact
-discovery attempt and the protected snapshot before creating a draft. Only
+In `prepare-components.yml`, the optional proposal job rechecks each producer's
+successful discovery job in the current attempt and the protected snapshot.
+An unsuccessful peer stays failed without blocking a verified proposal. Only
 that job has catalog PR write permissions. Discovery remains read-only.
 
 | File | Responsibility and review decision |

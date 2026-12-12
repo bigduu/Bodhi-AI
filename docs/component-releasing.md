@@ -46,7 +46,10 @@ in the evidence artifact for a forward recommendation. Paused and held versions
 remain manual decisions. With Actions PR creation enabled and repository
 variable `BODHI_AUTO_CATALOG_PRS=true`, a separate Main job checks both baselines
 again, matches the receipt to the current attempt and opens one draft against
-`components-stable`. An existing review takes precedence. When both components
+`components-stable`. If one producer check fails, its failure stays visible
+and only the other producer's successful job from the same run, attempt and
+Main revision may supply a proposal. Cancelled runs cannot open a draft.
+An existing review takes precedence. When both components
 advance, review Bamboo first and let the next run test Lotus with the new peer.
 Closing an automated proposal leaves it closed for that same snapshot and version.
 The workflow never merges a catalog.

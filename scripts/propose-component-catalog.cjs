@@ -107,6 +107,21 @@ function artifactName(component, controller) {
   return "component-candidate-" + component + "-" + controller.runId + "-" + controller.runAttempt;
 }
 
+// An aggregate matrix failure need not block a verified peer. Never trust a
+// file left by an unsuccessful job or copied from an earlier run attempt.
+function successfulDiscoveries(controller, request = api) {
+  const { runId, runAttempt, workflowRevision } = controller;
+  const { jobs, total_count } = request("actions/runs/" + runId + "/attempts/" + runAttempt + "/jobs?per_page=100");
+  assert.equal(jobs.length, total_count, "Incomplete discovery job list");
+  return ["bamboo", "lotus"].filter((component) => {
+    const matches = jobs.filter((job) => job.name === "Discover published " + component + " updates");
+    if (matches.length !== 1) return false;
+    const [job] = matches;
+    return String(job.run_id) === runId && String(job.run_attempt) === runAttempt
+      && job.head_sha === workflowRevision && job.status === "completed" && job.conclusion === "success";
+  });
+}
+
 async function main([action, root, selected]) {
   const env = process.env;
   assert.equal(env.GITHUB_REPOSITORY, repo);
@@ -120,7 +135,7 @@ async function main([action, root, selected]) {
     runId: env.GITHUB_RUN_ID, runAttempt: env.GITHUB_RUN_ATTEMPT };
   assert.ok(["prepare", "draft"].includes(action));
   if (action === "draft") assert.equal(env.BODHI_AUTO_CATALOG_PRS, "true");
-  for (const component of action === "prepare" ? [selected] : ["bamboo", "lotus"]) {
+  for (const component of action === "prepare" ? [selected] : successfulDiscoveries(controller)) {
     const name = artifactName(component, controller);
     const directory = action === "prepare" ? root : path.join(root, name);
     if (action === "draft" && !fs.existsSync(directory)) continue;
@@ -143,4 +158,4 @@ if (require.main === module) main(process.argv.slice(2)).catch((error) => {
   console.error(error.message);
   process.exitCode = 1;
 });
-module.exports = { replacement, openDraft };
+module.exports = { replacement, openDraft, successfulDiscoveries };
