@@ -409,6 +409,26 @@ The format becomes active when the controller that reads it reaches Main
 through the normal promotion. Published releases from JSON-only controllers
 can carry additional notes in their Release-associated Discussion.
 
+### Homebrew delivery
+
+After a successful publication or recovery on protected Main,
+[notify-homebrew.yml](../.github/workflows/notify-homebrew.yml) checks the
+completed run and its publication step, then requests a scan on
+[homebrew-tap](https://github.com/bigduu/homebrew-tap/actions/workflows/update-tap.yml).
+The tap selects the latest stable release, checks the download and audits the
+candidate before merging. Its six-hour scan stays enabled if notification fails.
+Notification runs separately so a tap outage cannot fail a completed release.
+
+Set the Bodhi Actions secret `HOMEBREW_TAP_DISPATCH_TOKEN` to a fine-grained
+token scoped to `bigduu/homebrew-tap` with Actions read and write. Only the
+dispatch step uses this secret. After initial deployment or a missed notification,
+replay the successful publication run ID from Main without rebuilding anything.
+
+```sh
+gh workflow run notify-homebrew.yml --repo bigduu/Bodhi-AI --ref main \
+  -f release_run_id="$RELEASE_RUN_ID"
+```
+
 ## Rerun or recover without replacing successful outputs
 
 At the start of target selection, a running job can observe its original

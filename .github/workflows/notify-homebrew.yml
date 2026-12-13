@@ -1,0 +1,71 @@
+name: Notify Homebrew after Bodhi publication
+
+on:
+  workflow_run:
+    workflows: [publish, Recover original Bodhi release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release_run_id:
+        description: Successful main publication or recovery run ID to replay
+        required: true
+        type: string
+
+permissions:
+  actions: read
+
+jobs:
+  notify:
+    if: >-
+      github.repository == 'bigduu/Bodhi-AI' && github.ref == 'refs/heads/main' && github.ref_protected &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Only read GitHub metadata. Never run the triggering checkout or its artifacts.
+      - name: Verify the completed publication
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.release_run_id }}
+          EXPECTED_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          route="repos/bigduu/Bodhi-AI/actions/runs/$RUN_ID"
+          run="$(gh api "$route")"
+          workflow="$(jq -er --arg id "$RUN_ID" --arg attempt "$EXPECTED_ATTEMPT" '
+            select((.id | tostring) == $id and (.run_attempt | type) == "number" and .run_attempt > 0 and
+              ($attempt == "" or (.run_attempt | tostring) == $attempt) and
+              .repository.full_name == "bigduu/Bodhi-AI" and .head_repository.full_name == .repository.full_name and
+              .event == "workflow_dispatch" and .head_branch == "main" and
+              .status == "completed" and .conclusion == "success") | .path
+          ' <<< "$run")"
+          attempt="$(jq -r .run_attempt <<< "$run")"
+          case "$workflow" in
+            .github/workflows/release.yml) steps='["Publish the original draft"]' ;;
+            .github/workflows/recover-release.yml)
+              steps='["Verify original immutable outputs and recover publication", "Recover the same verified draft or confirm its publication"]' ;;
+            *) echo "::error::Unexpected Bodhi workflow"; exit 1 ;;
+          esac
+          gh api "$route/attempts/$attempt/jobs?per_page=100" |
+            jq -e --argjson names "$steps" --arg id "$RUN_ID" --argjson attempt "$attempt" '
+              .total_count == (.jobs | length) and
+              ([.jobs[] | select((.run_id | tostring) == $id and .run_attempt == $attempt and
+                .status == "completed" and .conclusion == "success") |
+                .steps[] | select(.status == "completed" and .conclusion == "success" and
+                  (.name as $step | $names | index($step) != null))] | length) == 1
+            '
+      - name: Request a stable release scan on the tap
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Set HOMEBREW_TAP_DISPATCH_TOKEN in Bodhi Actions secrets. The six-hour tap scan remains enabled."
+            exit 1
+          fi
+          gh workflow run update-tap.yml --repo bigduu/homebrew-tap --ref main
