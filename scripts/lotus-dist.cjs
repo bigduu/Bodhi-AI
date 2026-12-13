@@ -199,7 +199,7 @@ function verifyDist(source, dist = path.join(source.sourceRoot, "dist")) {
     if (!reference || (tag.name !== "script" && /^(?:data:|#)/.test(reference))) continue;
     if (/^(?:[a-z]+:|\/\/)/i.test(reference)) throw new Error("Frontend entry assets must be packaged locally.");
     const decoded = decodeURIComponent(reference.split(/[?#]/, 1)[0]);
-    required(decoded.replace(/^(?:\.\/|\/)/, ""));
+    required(decoded.replace(/^(?:\.\/)+|^\//, ""));
   }
   if (source.mode === "local") {
     required("asset-manifest.json");

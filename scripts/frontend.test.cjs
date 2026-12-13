@@ -223,6 +223,8 @@ test("published inline diagnostics and comments do not become fake asset referen
     <link rel="stylesheet" href="./assets/app.css">
   `);
   assert.doesNotThrow(() => frontend.verifyDist(source));
+  write(path.join(sourceRoot, "dist/index.html"), '<script type="module" src="././assets/app.js"></script><link rel="stylesheet" href="././assets/app.css">');
+  assert.doesNotThrow(() => frontend.verifyDist(source));
   assert.doesNotThrow(() =>
     frontend.verifyDist({
       ...source,
