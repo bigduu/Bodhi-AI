@@ -190,16 +190,18 @@ function verifyDist(source, dist = path.join(source.sourceRoot, "dist")) {
   required("index.html");
   const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
   const tags = openingTags(html);
+  const normalizeAssetPath = (reference) =>
+    decodeURIComponent(reference.split(/[?#]/, 1)[0]).replace(/^(?:\.\/)+|^\//, "");
   const modules = tags.filter((tag) => tag.name === "script" && tag.attrs.type?.toLowerCase() === "module" && tag.attrs.src);
-  if (modules.length === 0 || modules.some(({ attrs }) => /@vite\/client|^(?:\.\/|\/)?src\/|\.tsx?(?:$|[?#])/i.test(attrs.src))) {
+  if (modules.length === 0 || modules.some(({ attrs }) =>
+    /@vite\/client|\.tsx?(?:$|[?#])/i.test(attrs.src) || /^src\//i.test(normalizeAssetPath(attrs.src)))) {
     throw new Error("Frontend index.html must reference a built production module, not a Vite development entry.");
   }
   for (const tag of tags) {
     const reference = tag.name === "link" ? tag.attrs.href : tag.attrs.src;
     if (!reference || (tag.name !== "script" && /^(?:data:|#)/.test(reference))) continue;
     if (/^(?:[a-z]+:|\/\/)/i.test(reference)) throw new Error("Frontend entry assets must be packaged locally.");
-    const decoded = decodeURIComponent(reference.split(/[?#]/, 1)[0]);
-    required(decoded.replace(/^(?:\.\/)+|^\//, ""));
+    required(normalizeAssetPath(reference));
   }
   if (source.mode === "local") {
     required("asset-manifest.json");

@@ -232,6 +232,10 @@ test("published inline diagnostics and comments do not become fake asset referen
       packageName: frontend.LEGACY_PACKAGE,
     }),
   );
+  write(path.join(sourceRoot, "dist/src/main.js"), "console.log('dev');\n");
+  write(path.join(sourceRoot, "dist/index.html"), '<script type="module" src="././src/main.js"></script>');
+  assert.throws(() => frontend.verifyDist(source), /built production module/);
+  write(path.join(sourceRoot, "dist/index.html"), '<script type="module" src="././assets/app.js"></script><link rel="stylesheet" href="././assets/app.css">');
   fs.rmSync(path.join(sourceRoot, "dist/assets/app.css"));
   assert.throws(() => frontend.verifyDist(source), /assets\/app.css/);
 });
