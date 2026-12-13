@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 17,
-  "recommendedVersion": "2026.12.12",
+  "revision": 18,
+  "recommendedVersion": "2026.12.13",
   "releases": [
     {
       "release": {
@@ -676,6 +676,46 @@
         "fix(inspector): keep Ticket status styling in the lazy Inspector bundle",
         "Merge pull request #1234 from bigduu/codex/lotus-orchestration-inspector",
         "另有 174 条提交，完整记录 https://github.com/bigduu/lotus-next/compare/76a051f6776c3becc8af6b121207d393b707334a...b5b66f35bbdec50f4c5ab699bb25116529ba68da"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.13",
+        "sourceRevision": "02cffb3d0624762a3c340ae2d41b38e4b7c0e1a5",
+        "manifestSha256": "ad9912e651edef768f5879a8989e9cf82a4f80c99dc0dbdba934c25efcb26f5f",
+        "resourcesSha256": "c598e2b51c4153476503a37c87607291b2fa33b1e28b143e3149b10f1f42d442",
+        "tarball": {
+          "sha256": "70c717061443fc87cf2b36a9b83473a53320e8da712222cfd713756d346c66aa",
+          "sizeBytes": 4015658
+        }
+      },
+      "changes": [
+        "Show selected activity in chat and simplify the workbench (#1235)",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-chat-activity",
+        "Keep single-tab controls out of the layout and share hover styles",
+        "fix: restore leading rows when a cached transcript fits the viewport",
+        "Distinguish a selected root from a child when restoring the Inspector",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-chat-activity",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1140-history-offset",
+        "Show the names of outstanding prerequisites when expanding tasks",
+        "Scope the Inspector actor disclosure to its session and root",
+        "Align a standalone role with the title and retain full-width project actions",
+        "feat(inspector): explain scoped waits, blockers and verified delivery (#1238)",
+        "fix(inspector): recover interrupted status reads and reuse the shared border style",
+        "Merge pull request #1237 from bigduu/codex/lotus-next-1140-history-offset",
+        "test(inspector): verify wait transitions and responsive Project views",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-p3-delivery",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-chat-activity",
+        "fix(chat): bound inactive history and restore reading position on return",
+        "test(inspector): serve idle session progress on the shared browser Host",
+        "Preserve a choice focused before the confirmation dialog finishes opening (#1241)",
+        "Wait for the editable composer when checking side-chat drafts (#1235)",
+        "Merge pull request #1240 from bigduu/codex/lotus-next-1124-history-retention",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-chat-activity",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-p3-delivery",
+        "Merge pull request #1236 from bigduu/codex/lotus-chat-activity",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-p3-delivery",
+        "Merge pull request #1239 from bigduu/codex/lotus-p3-delivery"
       ]
     }
   ]
