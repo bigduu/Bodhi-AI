@@ -3916,6 +3916,184 @@
       "sequence": 23,
       "accepts": [],
       "bootstrap": true
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.11",
+        "sourceRevision": "978e550dceca72debaf9364d3656fee85a46921a",
+        "manifest": {
+          "sha256": "9fb24af4cc092755c64c1fa1a7712335dc656ad666432df977ae664786d9f123",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "6408732e13890703dbb84eb6b80a0d7c6953fc37917b73bdd32ddd1072b06c0a",
+              "sizeBytes": 289080352
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "72eda0affbe6ca13b1febb96764bc211d2a51caa2f8dc565cf400fa04899fa6f",
+                "sizeBytes": 135226553
+              },
+              "receiptSha256": "5a6963d8ae1a9ed08a95e3dca35d4527e0b0076d805e875f1d86b32bdcdb4bb1"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "dbcddd0a522f11fc18a3a8ec929861a54b0a0c6d0ee0c0431afd8cb1173f913c",
+              "sizeBytes": 183044608
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "cdeeb2760e3f42d307543d66c0bbe6ead2b12adc371ffef6990888495a81a005",
+                "sizeBytes": 154112197
+              },
+              "receiptSha256": "3459197ed0e2257e8986da4379a872296bf7d4608f4929972fe11923ecae0fec"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "1a39dda5df4720a89631fe0ba7af791c67b0b539ba61efc2171d4daf98185370",
+              "sizeBytes": 284953312
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "24c1c10e1075169418890241e244a0b04662ed3df1ae9ca24939eadc99977ec2",
+                "sizeBytes": 163867228
+              },
+              "receiptSha256": "12bb5f6b705108c6a1e5b76df07cc9f769446626ad180a8e705035f9d2def883"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "33a2928c22ab10b7838798d53dc61999e1d15224de207d525edac6b28be9e96d",
+              "sizeBytes": 208003584
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "32e45d340c74a23765fcd114426cb033dc90279dac9a2e1069e002dcb2a7ba97",
+                "sizeBytes": 158151047
+              },
+              "receiptSha256": "67de0acb48886bf27ecc9bd365065130ed06eb16aa047fbf99accf6e939bb813"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "b020cd66e0cda27710196e4b5bae6a0cf88a3e9c0d6fc6cbb3416d7885f122ba",
+              "sizeBytes": 296026840
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "85c389eb9752800a99a55054cf166d850aa001dd3982401f3c2d8879c066097f",
+                "sizeBytes": 156682854
+              },
+              "receiptSha256": "22c0b46abf212fc8f9d8658b6cd397dd69f0d3f561860fbbbbc46ee73a366e73"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.11",
+        "sourceRevision": "76a051f6776c3becc8af6b121207d393b707334a",
+        "manifestSha256": "d8bc5d6121393a4d06e611dc2ecdab94f20139459a0e4de7e20582efc4067636",
+        "resourcesSha256": "58274e405a287364dff77fe8b8b8cea1c8ec950014c10312bda43c27a4d1a9a1",
+        "tarball": {
+          "sha256": "b6bbdee49badcaa09a6e4e52d271d4f7d8a2698f6d07032165fecc07317caeab",
+          "sizeBytes": 3861344
+        }
+      },
+      "changes": {
+        "bamboo": [
+          "Merge pull request #3942 from bigduu/bamboo/fix/3936-child-result-digest",
+          "fix(engine): explain malformed child reports",
+          "Merge pull request #3944 from bigduu/bamboo/fix/3937-report-diagnostics",
+          "feat(engine): measure typed Child result availability by model and role",
+          "Merge pull request #3945 from bigduu/bamboo/fix/3938-child-result-metrics",
+          "test(ticket): keep publication fault markers intact under concurrent logging",
+          "feat(orchestration): continue and inspect independent Project Workers in batches",
+          "Merge pull request #3947 from bigduu/bamboo/fix/3943-ticket-fixture-marker",
+          "Merge remote-tracking branch 'origin/dev' into bamboo/feat/3946-project-worker-followups",
+          "fix(orchestration): admit partial sibling results to live parents and gate Worker batches",
+          "fix(engine): keep optional sibling observations within the delivery budget",
+          "fix(projects): retain pending receipts, normalize workspace paths and reject positional rows",
+          "fix(orchestration): gate followups on the first receipt and preserve Inbox budgets",
+          "fix(projects): resolve legacy Worker receipts by the original Root reservation",
+          "fix(orchestration): invalidate Worker selections on Plan transitions",
+          "fix(projects): recover exact Worker receipts without reactivating stale selections",
+          "fix(projects): keep queue recovery for paused Workers and report uncertain receipt reads",
+          "fix(storage): distinguish conflicting Worker instructions from inconclusive Inbox reads",
+          "fix(storage): bound Worker receipt reads and reject damaged generation evidence",
+          "fix(projects): reject unverified callers before validating Project Work arguments",
+          "Merge pull request #3948 from bigduu/bamboo/feat/3946-project-worker-followups",
+          "feat(orchestration): surface ready Parent tasks before re-waiting for all children (#3950)",
+          "test(host): separate concurrent Task evaluation from Parent scheduling turns",
+          "fix(orchestration): fence scheduling by the full wait, idle inbox and admitted tool batch",
+          "fix(orchestration): carry nested wait decisions and recheck resolved dependencies and profiles",
+          "fix(orchestration): select work on the Worker and verify shared outcome IDs on capable Hosts",
+          "fix(orchestration): ignore stale forwarded outcomes across Worker activations",
+          "fix(orchestration): honor actual inbox admission order and successful nested waits",
+          "Merge pull request #3951 from bigduu/bamboo/feat/3950-parent-ready-work",
+          "feat(orchestration): separate Parent progress from Child availability (#3952)",
+          "fix(orchestration): retain confirmed results across later questions and older Hosts",
+          "Merge pull request #3955 from bigduu/bamboo/feat/3952-scheduling-waits",
+          "feat(orchestration): project scoped Session delegation capabilities at request time (#3953)",
+          "fix(orchestration): verify current project assignments and installed Host routes",
+          "fix: prepare Supervisor worktrees and enforce Project dispatch roots",
+          "fix(orchestration): distinguish suspension and workspace limits and preserve active assignments",
+          "fix(orchestration): recover verified Manager inputs and reflect live Ticket dispatch settings",
+          "fix(orchestration): respect child role gates and project workspace prerequisites",
+          "test(orchestration): verify the ordinary Ultra Worker control boundary",
+          "fix: reject managed worktrees under the platform temp directory",
+          "test(server): identify selected user input independently of live Host guidance",
+          "Merge pull request #3957 from bigduu/codex/bamboo-3920-project-dispatch",
+          "Merge commit '5c162f094660bca9f9823bd168b307952802dac3' into bamboo/feat/3953-effective-capabilities",
+          "Merge pull request #3956 from bigduu/bamboo/feat/3953-effective-capabilities",
+          "feat(orchestration): link Ticket attempts and their verified Worker Sessions",
+          "ci: verify unchanged feature coverage for Ticket scope and Inbox guards",
+          "fix(orchestration): preserve rejected handoffs and show accurate Worker delivery rights",
+          "test(ticket-runtime): verify the Ticket authority clause in Supervisor dispatch",
+          "test(orchestration): exercise Ticket denial past the tool permission gate",
+          "fix(storage): enforce the Ticket binding on same-tree peer delivery",
+          "fix(orchestration): reject Child interruptions before stop and replay exact steer receipts",
+          "fix(storage): recognize a persisted Ticket Child draft during recovery",
+          "fix(orchestration): settle stale Child steering with the post-stop observation",
+          "fix(orchestration): keep Supervisor Ticket guidance within the prompt budget",
+          "Merge pull request #3958 from bigduu/bamboo/feat/3954-ticket-worker-links",
+          "feat(orchestration): reschedule on durable readiness and exact-run events (#3959)",
+          "feat(orchestration): rank verified follow-up candidates and distinguish Ticket routes (#3960)",
+          "feat(orchestration): surface blockers and deduplicate progress checks on outstanding runs (#3961)",
+          "feat(sessions): project allowlisted Worker creation origins for Inspector",
+          "fix(orchestration): recheck remaining lanes, prior candidates and structured write evidence",
+          "fix(orchestration): honor the latest explicit wait when monitoring a remaining lane",
+          "fix(orchestration): revalidate a nested Worker readiness change against the last Host offer",
+          "Merge pull request #3962 from bigduu/bamboo/feat/orchestration-rescheduling",
+          "另有 134 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/4acfeb26adcac098f638e9dd4ea002143eb089a7...978e550dceca72debaf9364d3656fee85a46921a"
+        ],
+        "lotus": []
+      },
+      "sequence": 24,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
