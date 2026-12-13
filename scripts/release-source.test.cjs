@@ -6,7 +6,7 @@ const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { test } = require("node:test");
 const { admitFeature, verifyAcceptedDev, requireController, requireProduct, sourceFromLog, contextFromLog,
-  executionOrigin, FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, MAIN_GATE,
+  executionOrigin, FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, MAIN_GATE,
   LEGACY_FEATURE_WORKFLOW_BLOB, FEATURE_PRODUCERS, featureTargets, FEATURE_CONTEXT_SCHEMA, ADMISSION_SCHEMA, ADMISSION_KIND } = require("./release-source.cjs");
 const { NATIVE_TARGETS, REPOSITORY } = require("./release-finalizer.cjs");
 const S = "1".repeat(40), B = "2".repeat(40), F = "3".repeat(40), M = "4".repeat(40), T = "5".repeat(40), C = "6".repeat(40);
@@ -25,7 +25,7 @@ function contextLog(value = originalContext()) {
     `2026-10-26T17:25:40.0280000Z Feature context: ${Buffer.from(JSON.stringify(value)).toString("base64")}\n`;
 }
 function fixture(workflowBlob = FEATURE_WORKFLOW_BLOB) {
-  const arm64 = workflowBlob === ARM64_FEATURE_WORKFLOW_BLOB;
+  const arm64 = [ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB].includes(workflowBlob);
   const targets = arm64 ? fiveTargets : NATIVE_TARGETS;
   const nativeGates = [sourceGate, ...(arm64 ? [architectureGate] : []), "Stage accepted inputs for debug assembly", "Run native shell unit tests",
     "Verify debug assembly inputs", "Run native actor and static frontend E2E", "Run native browser E2E"];
@@ -111,6 +111,32 @@ test("the original Node context selects the pinned ARM64 CI blob before reading 
   assert.deepEqual(proof.jobs.map(job => job.name), [
     "Unit Tests (Node)", ...fiveTargets.map(target => `Unit and E2E (${target})`), "Unit Tests", "E2E Tests",
   ]);
+});
+
+test("approved fork runs keep the five-target protected Dev evidence contract", () => {
+  const fork = { id: 101, full_name: "contributor/Bodhi-AI", fork: true };
+  const fromFork = (blob = FORK_FEATURE_WORKFLOW_BLOB) => {
+    const f = fixture(blob);
+    f.pr.head.repo = fork;
+    f.run.head_repository = fork;
+    f.run.pull_requests = [];
+    return f;
+  };
+  const actual = fromFork().verify();
+  assert.equal(actual.workflowBlob, FORK_FEATURE_WORKFLOW_BLOB);
+  assert.equal(actual.jobs.length, 8);
+  assert.equal(fixture(FORK_FEATURE_WORKFLOW_BLOB).verify().jobs.length, 8);
+  assert.throws(() => fromFork(ARM64_FEATURE_WORKFLOW_BLOB).verify(), /reviewed fork feature producer/);
+  const other = fromFork();
+  other.run.head_repository = { ...fork, id: 102 };
+  assert.throws(() => other.verify(), /another repository/);
+  const stale = fromFork();
+  let reads = 0;
+  assert.throws(() => verifyAcceptedDev(input, endpoint => {
+    const value = stale.request(endpoint);
+    if (endpoint === "pulls/17" && ++reads === 2) value.head.repo.id = 102;
+    return value;
+  }, job => stale.logs[job]), /Feature fork changed/);
 });
 
 test("job names cannot select a different feature workflow contract", () => {
@@ -427,7 +453,7 @@ test("the literal source-step CLI proves a clean depth-one merge, event parents 
   execute(temporary, "clone", "--quiet", "--depth=1", "--no-local", root, shallow);
   assert.equal(execute(shallow, "rev-parse", "--is-shallow-repository"), "true");
   const event = { repository: { full_name: REPOSITORY }, number: 17, pull_request: { number: 17,
-    base: { sha: base, ref: "dev", repo: { full_name: REPOSITORY } }, head: { sha: head, repo: { full_name: REPOSITORY } } } };
+    base: { sha: base, ref: "dev", repo: { full_name: REPOSITORY } }, head: { sha: head, repo: { id: 22, full_name: REPOSITORY } } } };
   fs.writeFileSync(eventFile, JSON.stringify(event));
   const env = Object.freeze({ ...processEnv, GITHUB_REPOSITORY: REPOSITORY, GITHUB_EVENT_NAME: "pull_request", GITHUB_EVENT_PATH: eventFile,
     GITHUB_REF: "refs/pull/17/merge", GITHUB_SHA: snapshot, GITHUB_RUN_ID: "42", GITHUB_RUN_ATTEMPT: "1" });
@@ -436,6 +462,16 @@ test("the literal source-step CLI proves a clean depth-one merge, event parents 
   const result = run(); assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.trim().split("\n").map(line => `2026-10-27T00:00:00.000Z ${line}`).join("\n");
   assert.deepEqual(contextFromLog(lines), originalContext({ base, head, snapshot, tree }));
+  if (workflow.includes("Missing feature head repository")) {
+    const sameRepo = event.pull_request.head.repo;
+    event.pull_request.head.repo = { id: 23, full_name: "contributor/Bodhi-AI", fork: true };
+    fs.writeFileSync(eventFile, JSON.stringify(event));
+    const fork = run(); assert.equal(fork.status, 0, fork.stderr);
+    assert.equal(fork.stdout, result.stdout);
+    event.pull_request.head.repo.fork = false; fs.writeFileSync(eventFile, JSON.stringify(event));
+    assert.notEqual(run().status, 0);
+    event.pull_request.head.repo = sameRepo; fs.writeFileSync(eventFile, JSON.stringify(event));
+  }
   assert.deepEqual(env, original);
   for (const extra of [{ GITHUB_SHA: head }, { GITHUB_RUN_ATTEMPT: "0" }, { GITHUB_REF: "refs/heads/dev" }, { GITHUB_EVENT_NAME: "workflow_dispatch" }])
     assert.notEqual(run(extra).status, 0);
