@@ -184,6 +184,13 @@ In **Versions and Updates**, set the automatic interval in hours. Set it to
 zero to check only when you choose **Check for updates**. Bodhi keeps the last
 attempt time across restarts and retains verified downloads in either mode.
 
+Bodhi groups new component versions into one reminder per profile. Versions
+already announced or shown by a manual check stay quiet across restarts,
+including when only the other component changes. Closing a reminder leaves
+the update available in **Versions and Updates**. Skipped and verified
+downloads do not trigger reminders. These records are separate from the
+component journal so earlier shells can still read the profile.
+
 Enable **Update Lotus in the background** to download the recommended Lotus
 release at scheduled checks. This setting starts off and requires a nonzero
 interval. A verified download waits until the workspace is hidden or minimized

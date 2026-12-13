@@ -495,7 +495,14 @@ async fn automatic_lotus_is_opt_in_and_only_stages_the_active_recommendation() {
     let update = manager.automatic_selection().unwrap().unwrap();
     assert_eq!(update.candidate.bamboo, active.bamboo);
     assert_eq!(update.candidate.lotus, lotus);
-    assert!(manager.has_other_updates());
+    assert_eq!(
+        manager
+            .snapshot(String::new(), Locale::English)
+            .unwrap()
+            .offers
+            .len(),
+        2
+    );
     let other = producer::bamboo_offer(&active, bamboo, vec![])
         .unwrap()
         .unwrap();
@@ -503,6 +510,11 @@ async fn automatic_lotus_is_opt_in_and_only_stages_the_active_recommendation() {
     assert!(manager.automatic_selection().unwrap().is_none());
     assert_eq!(journal::read_downloaded(&profile).unwrap(), Some(other));
     journal::save_downloaded(&profile, &update.candidate).unwrap();
+    assert_eq!(
+        manager.take_new_reminders(Locale::English, Presentation::Background),
+        ["Bamboo 2026.11.49"]
+    );
+    assert!(manager.automatic_selection().unwrap().is_some());
     journal::save_skipped(&profile, &[update.candidate.identity()]).unwrap();
     assert!(manager.automatic_selection().unwrap().is_none());
     journal::save_skipped(&profile, &[]).unwrap();
@@ -568,4 +580,181 @@ async fn automatic_lotus_never_uses_a_withdrawn_or_offline_offer() {
     assert!(manager.automatic_selection().unwrap().is_none());
     assert!(journal::read_downloaded(&profile).unwrap().is_none());
     assert!(Journal::read(&profile).unwrap().queued.is_none());
+}
+
+#[tokio::test]
+async fn reminder_same_offer_after_restart() {
+    let (_directory, profile, active) = direct_profile().await;
+    let bamboo = bamboo_release(&active.bamboo, "2026.11.49", "d");
+    let lotus = lotus_release(&active.lotus, "2026.11.35", "e");
+    let bamboo_json = document(1, Some(&bamboo.version), std::slice::from_ref(&bamboo));
+    let lotus_json = document(1, Some(&lotus.version), std::slice::from_ref(&lotus));
+    let mut reminders = 0;
+    for _ in 0..3 {
+        let manager = Manager::new(profile.clone()).unwrap();
+        let remind = manager
+            .check_with_catalogs(|_| async {
+                (
+                    stable::parse_bamboo(&bamboo_json),
+                    stable::parse_lotus(&lotus_json),
+                )
+            })
+            .await;
+        assert!(remind);
+        let new = manager.take_new_reminders(Locale::English, Presentation::Background);
+        if !new.is_empty() {
+            assert_eq!(new, ["Bamboo 2026.11.49", "Lotus Next 2026.11.35"]);
+            reminders += 1;
+        }
+        assert!(manager
+            .take_new_reminders(Locale::English, Presentation::Background)
+            .is_empty());
+        let snapshot = manager.snapshot("0.0.0".into(), Locale::English).unwrap();
+        assert_eq!(snapshot.offers.len(), 2);
+    }
+    assert_eq!(reminders, 1);
+}
+
+#[tokio::test]
+async fn reminder_tracks_the_offered_component_across_peer_changes_and_offline_checks() {
+    let (_dir, profile, mut active) = direct_profile().await;
+    let manager = Manager::new(profile.clone()).unwrap();
+    let bamboo = bamboo_release(&active.bamboo, "2026.11.49", "d");
+    let bamboo_json = document(1, Some(&bamboo.version), std::slice::from_ref(&bamboo));
+    let lotus = lotus_release(&active.lotus, "2026.11.35", "e");
+    let lotus_json = document(1, Some(&lotus.version), std::slice::from_ref(&lotus));
+    let check_bamboo = |_| async {
+        (
+            stable::parse_bamboo(&bamboo_json),
+            Err(ReleaseCheckError::Unavailable("offline".into())),
+        )
+    };
+    assert!(manager.check_with_catalogs(check_bamboo).await);
+    assert_eq!(
+        manager.take_new_reminders(Locale::English, Presentation::Background),
+        ["Bamboo 2026.11.49"]
+    );
+    manager
+        .check_with_catalogs(|_| async {
+            (
+                stable::parse_bamboo(&bamboo_json),
+                stable::parse_lotus(&lotus_json),
+            )
+        })
+        .await;
+    assert_eq!(
+        manager.take_new_reminders(Locale::English, Presentation::Background),
+        ["Lotus Next 2026.11.35"]
+    );
+    active.lotus = lotus;
+    active.sequence += 2;
+    Journal {
+        active: Some(active),
+        ..Journal::default()
+    }
+    .save(&profile)
+    .unwrap();
+    assert!(manager.check_with_catalogs(check_bamboo).await);
+    assert!(manager
+        .take_new_reminders(Locale::English, Presentation::Background)
+        .is_empty());
+
+    let newer = bamboo_release(&bamboo, "2026.11.50", "f");
+    let revision = document(2, Some(&newer.version), &[bamboo, newer.clone()]);
+    assert!(
+        manager
+            .check_with_catalogs(|_| async {
+                (
+                    stable::parse_bamboo(&revision),
+                    stable::parse_lotus(&lotus_json),
+                )
+            })
+            .await
+    );
+    assert_eq!(
+        manager.take_new_reminders(Locale::English, Presentation::Background),
+        ["Bamboo 2026.11.50"]
+    );
+}
+
+#[tokio::test]
+async fn reminder_respects_skips_and_keeps_the_offer_available_on_storage_error() {
+    let (_dir, profile, active) = direct_profile().await;
+    let manager = Manager::new(profile.clone()).unwrap();
+    let bamboo = bamboo_release(&active.bamboo, "2026.11.49", "d");
+    let candidate = producer::bamboo_offer(&active, bamboo.clone(), vec![])
+        .unwrap()
+        .unwrap();
+    let bamboo_json = document(1, Some(&bamboo.version), std::slice::from_ref(&bamboo));
+    let check = |_| async {
+        (
+            stable::parse_bamboo(&bamboo_json),
+            Err(ReleaseCheckError::Unavailable("offline".into())),
+        )
+    };
+    journal::save_skipped(&profile, &[candidate.identity()]).unwrap();
+    assert!(!manager.check_with_catalogs(check).await);
+    assert!(manager
+        .take_new_reminders(Locale::English, Presentation::Background)
+        .is_empty());
+    journal::save_skipped(&profile, &[]).unwrap();
+    assert!(manager.check_with_catalogs(check).await);
+    let notice_file = profile.state_dir.join("component-reminders-v1.json");
+    std::fs::write(&notice_file, b"bad json").unwrap();
+    assert!(manager
+        .take_new_reminders(Locale::English, Presentation::Background)
+        .is_empty());
+    let snapshot = manager.snapshot(String::new(), Locale::English).unwrap();
+    assert_eq!(snapshot.offers.len(), 1);
+    assert!(!snapshot.offers[0].skipped);
+    std::fs::remove_file(notice_file).unwrap();
+    assert_eq!(
+        manager.take_new_reminders(Locale::English, Presentation::Background),
+        ["Bamboo 2026.11.49"]
+    );
+    assert!(journal::read_skipped(&profile).unwrap().is_empty());
+    assert!(journal::read_downloaded(&profile).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn viewing_an_offer_during_a_legacy_snooze_prevents_a_later_popup() {
+    let (_directory, profile, active) = direct_profile().await;
+    let mut journal = Journal::read(&profile).unwrap();
+    journal.remind_after = Some(Utc::now().timestamp() + 1800);
+    journal.save(&profile).unwrap();
+    let bamboo = bamboo_release(&active.bamboo, "2026.11.49", "d");
+    let catalog = document(1, Some(&bamboo.version), std::slice::from_ref(&bamboo));
+    let check = |_| async {
+        (
+            stable::parse_bamboo(&catalog),
+            Err(ReleaseCheckError::Unavailable("offline".into())),
+        )
+    };
+    let manager = Manager::new(profile.clone()).unwrap();
+    assert!(manager.check_with_catalogs(check).await);
+    assert!(manager
+        .take_new_reminders(Locale::English, Presentation::Background)
+        .is_empty());
+    assert!(!profile
+        .state_dir
+        .join("component-reminders-v1.json")
+        .exists());
+    assert!(manager
+        .take_new_reminders(Locale::English, Presentation::UpdatesWindow)
+        .is_empty());
+    journal.remind_after = None;
+    journal.save(&profile).unwrap();
+    let reopened = Manager::new(profile).unwrap();
+    assert!(reopened.check_with_catalogs(check).await);
+    assert!(reopened
+        .take_new_reminders(Locale::English, Presentation::Background)
+        .is_empty());
+    assert_eq!(
+        reopened
+            .snapshot(String::new(), Locale::English)
+            .unwrap()
+            .offers
+            .len(),
+        1
+    );
 }
