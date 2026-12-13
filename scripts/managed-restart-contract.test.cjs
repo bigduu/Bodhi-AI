@@ -475,6 +475,14 @@ test("interruptible commands capture output and report nonzero exits", async () 
     runInterruptibleCommand(process.execPath, ["-e", 'process.stderr.write("expected"); process.exit(7)']),
     /status 7: expected/,
   );
+  const bounded = await runInterruptibleCommand(
+    process.execPath,
+    ["-e", 'process.stdout.write("中".repeat(40))'],
+    { maxOutputBytes: 64 },
+  );
+  assert.match(bounded.stdout, /^\[earlier output truncated\]\n中+$/);
+  assert(Buffer.byteLength(bounded.stdout) <= 64);
+  assert(!bounded.stdout.includes("\uFFFD"));
 });
 
 test("interruptible commands terminate their complete owned process group before rejecting", async (context) => {
