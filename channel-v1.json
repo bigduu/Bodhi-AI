@@ -4094,6 +4094,184 @@
       "sequence": 24,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.11",
+        "sourceRevision": "978e550dceca72debaf9364d3656fee85a46921a",
+        "manifest": {
+          "sha256": "9fb24af4cc092755c64c1fa1a7712335dc656ad666432df977ae664786d9f123",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "6408732e13890703dbb84eb6b80a0d7c6953fc37917b73bdd32ddd1072b06c0a",
+              "sizeBytes": 289080352
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "72eda0affbe6ca13b1febb96764bc211d2a51caa2f8dc565cf400fa04899fa6f",
+                "sizeBytes": 135226553
+              },
+              "receiptSha256": "5a6963d8ae1a9ed08a95e3dca35d4527e0b0076d805e875f1d86b32bdcdb4bb1"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "dbcddd0a522f11fc18a3a8ec929861a54b0a0c6d0ee0c0431afd8cb1173f913c",
+              "sizeBytes": 183044608
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "cdeeb2760e3f42d307543d66c0bbe6ead2b12adc371ffef6990888495a81a005",
+                "sizeBytes": 154112197
+              },
+              "receiptSha256": "3459197ed0e2257e8986da4379a872296bf7d4608f4929972fe11923ecae0fec"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "1a39dda5df4720a89631fe0ba7af791c67b0b539ba61efc2171d4daf98185370",
+              "sizeBytes": 284953312
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "24c1c10e1075169418890241e244a0b04662ed3df1ae9ca24939eadc99977ec2",
+                "sizeBytes": 163867228
+              },
+              "receiptSha256": "12bb5f6b705108c6a1e5b76df07cc9f769446626ad180a8e705035f9d2def883"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "33a2928c22ab10b7838798d53dc61999e1d15224de207d525edac6b28be9e96d",
+              "sizeBytes": 208003584
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "32e45d340c74a23765fcd114426cb033dc90279dac9a2e1069e002dcb2a7ba97",
+                "sizeBytes": 158151047
+              },
+              "receiptSha256": "67de0acb48886bf27ecc9bd365065130ed06eb16aa047fbf99accf6e939bb813"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "b020cd66e0cda27710196e4b5bae6a0cf88a3e9c0d6fc6cbb3416d7885f122ba",
+              "sizeBytes": 296026840
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "85c389eb9752800a99a55054cf166d850aa001dd3982401f3c2d8879c066097f",
+                "sizeBytes": 156682854
+              },
+              "receiptSha256": "22c0b46abf212fc8f9d8658b6cd397dd69f0d3f561860fbbbbc46ee73a366e73"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.12",
+        "sourceRevision": "b5b66f35bbdec50f4c5ab699bb25116529ba68da",
+        "manifestSha256": "ace24e7212445fcbf91a54c36add6bb6fad5c4bddd20ab7562a809499940ba8c",
+        "resourcesSha256": "f7bb046919be77ee0a8ac27b516c7dba558d3d3e6558b21dfbe2d66fe596a61f",
+        "tarball": {
+          "sha256": "3c61b39a3b7f9be6dc0b13a89f66985276d5651d860148d9e9668d3809bacfcb",
+          "sizeBytes": 4007879
+        }
+      },
+      "changes": {
+        "bamboo": [],
+        "lotus": [
+          "Integrate the provider draft guard with grouped settings navigation",
+          "Keep the Project sidebar navigable while lazy drag support loads (#977)",
+          "Merge pull request #1212 from bigduu/codex/lotus-quiet-workspace",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-977-sidebar-before-drag",
+          "Explain same-project moves and keep rejected drop feedback outside the list (#996)",
+          "Reserve the Discussion grip until dragging is available (#977)",
+          "Merge pull request #1213 from bigduu/codex/lotus-977-sidebar-before-drag",
+          "Simplify the Lotus composer, model settings and live inspector (#1214)",
+          "Guide discussion invitations and offer editable local Agent roles",
+          "Keep task model menus clickable and cover the actor header icon (#1214)",
+          "Keep generated invitation links focused across delayed dialog resets",
+          "feat: show advisory skill quality and availability in settings",
+          "Merge pull request #1215 from bigduu/codex/lotus-focus-and-usage",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-1021-discussion-invites-and-roles",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-68-skill-quality",
+          "Simplify session activity, workbench tabs and task navigation (#1218)",
+          "Load tab styles before docking to avoid a second layout pass in WebKit",
+          "Wait for composer color transitions before comparing Stop with Interject",
+          "Join task lines at arrow bases and gently pulse live work (#1218)",
+          "Assert accessible live task indicators in Inspector browser tests (#1218)",
+          "Keep task focus and zoom across session refreshes and defer map creation (#1218)",
+          "Merge pull request #1221 from bigduu/codex/lotus-1220-stop-color-transition",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-68-skill-quality",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-1021-discussion-invites-and-roles",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-navigation-and-task-map",
+          "Merge pull request #1217 from bigduu/codex/lotus-1021-discussion-invites-and-roles",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-68-skill-quality",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-navigation-and-task-map",
+          "Explain available reasoning levels and support forward keyboard traversal in the model picker",
+          "Keep read-only reasoning explanations keyboard accessible",
+          "Merge pull request #1216 from bigduu/codex/lotus-next-68-skill-quality",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-986-model-picker-keyboard-and-levels",
+          "Reopen the visible session row when activity shortcuts are collapsed (#1218)",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-navigation-and-task-map",
+          "Merge pull request #1219 from bigduu/codex/lotus-navigation-and-task-map",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-986-model-picker-keyboard-and-levels",
+          "Merge pull request #1222 from bigduu/codex/lotus-986-model-picker-keyboard-and-levels",
+          "Explain permission choices and scope before composer selection",
+          "Make conversation work, focused reading and file review share the workspace (#1224)",
+          "Return compact focus to the conversation heading across dock reflow (#1224)",
+          "Merge pull request #1223 from bigduu/codex/lotus-985-permission-mode-explanations",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-adaptive-workspace",
+          "Merge pull request #1225 from bigduu/codex/lotus-adaptive-workspace",
+          "Open reply results and current work from compact chat cards",
+          "Keep the workbench mounted when a card opens a lazy panel",
+          "fix: keep Project and Worktree management dialogs stable and reachable",
+          "Merge pull request #1227 from bigduu/codex/lotus-chat-result-cards",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1133-management-dialogs",
+          "Show live task and subagent progress cards in the conversation (#1229)",
+          "Hand focus to the conversation after the compact menu releases it (#1229)",
+          "Merge pull request #1228 from bigduu/codex/lotus-next-1133-management-dialogs",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-chat-progress",
+          "feat: remember confirmed Project folder selections per Host",
+          "test: use drawer state for project folder and worktree navigation",
+          "feat(inspector): show scoped orchestration and navigate to the active Ticket (#1232)",
+          "Merge pull request #1230 from bigduu/codex/lotus-chat-progress",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1132-project-recents",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-orchestration-inspector",
+          "fix(inspector): follow the current Project board cursor to the linked Ticket",
+          "Merge pull request #1233 from bigduu/codex/lotus-next-1132-project-recents",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-orchestration-inspector",
+          "fix(inspector): keep Ticket status styling in the lazy Inspector bundle",
+          "Merge pull request #1234 from bigduu/codex/lotus-orchestration-inspector",
+          "另有 174 条提交，完整记录 https://github.com/bigduu/lotus-next/compare/76a051f6776c3becc8af6b121207d393b707334a...b5b66f35bbdec50f4c5ab699bb25116529ba68da"
+        ]
+      },
+      "sequence": 25,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
