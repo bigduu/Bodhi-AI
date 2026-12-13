@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { test } = require("node:test");
-const { FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, LEGACY_FEATURE_WORKFLOW_BLOB,
+const { FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, LEGACY_FEATURE_WORKFLOW_BLOB,
   featureTargets, FEATURE_CONTEXT_SCHEMA, ADMISSION_SCHEMA } = require("./release-source.cjs");
 const processEnv = Object.fromEntries(["PATH", "HOME", "USERPROFILE", "SystemRoot", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL"]
   .filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]]));
@@ -16,6 +16,7 @@ const workflowBlob = execFileSync("git", ["hash-object", "--stdin"], { input: wo
 // independently extracted from the real Alpha CI blob 85fd611d3ee5171eb70b9c5a28d53c92a2c09c50.
 // Keep this literal; runtime policy checks must not require historical Git objects.
 const ORIGINAL_CONTEXT_WRITER_SHA256 = "15d48e67b95f619f44bda9434ffe058c7b2bcd5d441bd6b37bccbf88a30c7093";
+const FORK_CONTEXT_WRITER_SHA256 = "9fc364f9b37973fe3a6f2f6eef329e13f9215590245dcb5b1d1e51d3dc5c2c59";
 const job = (id) => {
   const match = workflow.match(new RegExp(`^  ${id}:\\n([\\s\\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?![\\s\\S]))`, "m"));
   assert.ok(match, `Missing job ${id}`);
@@ -32,7 +33,7 @@ test("CI splits Dev tests from read-only Main admission with no push/release pro
   assert.doesNotMatch(workflow, /contents: write|secrets\.|tauri-action|upload-artifact|cargo build|cargo test[^\n]*--release|release\/bundle|prepare-crates-io-build/);
 });
 test("the context producer agrees with admission and records before any product or unit command", () => {
-  assert.ok([FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB].includes(workflowBlob));
+  assert.ok([FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB].includes(workflowBlob));
   assert.notEqual(workflowBlob, LEGACY_FEATURE_WORKFLOW_BLOB);
   assert.equal(FEATURE_CONTEXT_SCHEMA, "bodhi-feature-context/v1"); assert.equal(ADMISSION_SCHEMA, 2);
   assert.equal([...workflow.matchAll(/^  [a-z][a-z0-9-]*:\n    name:/gm)].length, 5);
@@ -42,8 +43,9 @@ test("the context producer agrees with admission and records before any product 
     return writer[1];
   });
   assert.equal(writers.length, 2); assert.equal(writers[0], writers[1]);
+  const digest = workflowBlob === FORK_FEATURE_WORKFLOW_BLOB ? FORK_CONTEXT_WRITER_SHA256 : ORIGINAL_CONTEXT_WRITER_SHA256;
   assert.deepEqual(writers.map(writer => createHash("sha256").update(writer, "utf8").digest("hex")),
-    [ORIGINAL_CONTEXT_WRITER_SHA256, ORIGINAL_CONTEXT_WRITER_SHA256], "Original Alpha writer bytes must remain unchanged");
+    [digest, digest], "Source writer must match the exact reviewed producer");
   assert.match(writers[0], /schema: 'bodhi-feature-context\/v1'/);
   assert.doesNotMatch(writers[0], /require\(['"]\.\//);
   for (const id of ["unit-node", "native-tests"]) {
@@ -74,6 +76,23 @@ test("context-writer policy works in a real depth-one checkout without historica
   assert.equal(child.status, 0, child.stdout + child.stderr);
   assert.match(child.stdout, /ok \d+ - the context producer agrees/);
 });
+test("fork feature CI stays on GitHub-hosted read-only PR jobs without shared caches", () => {
+  if (workflowBlob !== FORK_FEATURE_WORKFLOW_BLOB) return;
+  assert.match(workflow, /permissions:\n  contents: read/);
+  assert.doesNotMatch(workflow, /self-hosted|allow-unsafe-pr-checkout|secrets\./);
+  for (const id of ["unit-node", "native-tests"]) {
+    const block = job(id);
+    assert.match(block, /pull_request' && github.base_ref == 'dev'/);
+    assert.match(block, /persist-credentials: false/);
+    assert.match(block, /pr\.head\.repo\.fork === true/);
+    assert.match(block, /package-manager-cache: false/);
+  }
+  const native = job("native-tests");
+  for (const name of ["Cache exact published Bamboo assets", "Rust test cache"]) {
+    assert.ok(native.includes(name + "\n        if: github.event.pull_request.head.repo.full_name == github.repository"));
+  }
+});
+
 test("Main executes only the base controller verifier, and all feature jobs skip on Main", () => {
   const main = job("main-admission");
   assert.match(main, /name: Main Admission/); assert.match(main, /github.event_name == 'pull_request_target' && github.base_ref == 'main'/);
@@ -120,12 +139,12 @@ test("each native target compiles once for Unit and E2E and consumes the same de
   const browser = native.indexOf('run: node scripts/browser-bundle-smoke.cjs "${{ matrix.target }}" "target/${{ matrix.target }}/debug/browser-runtime"');
   assert.ok(staging > 0 && unit > staging && assembly > unit && actor > assembly && browser > actor);
   const architecture = native.indexOf("name: Verify native runner architecture");
-  if (workflowBlob === ARM64_FEATURE_WORKFLOW_BLOB) {
+  if ([ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB].includes(workflowBlob)) {
     const rust = native.indexOf("uses: dtolnay/rust-toolchain@stable");
     assert.ok(rust >= 0 && architecture > rust && staging > architecture);
     assert.match(native, /architecture: \$\{\{ startsWith\(matrix.target, 'aarch64-'\) && 'arm64' \|\| 'x64' \}\}/);
     assert.match(native, /toolchain: 1\.99\.1-\$\{\{ matrix.target \}\}/);
-    const gate = native.slice(architecture, staging);
+    const gate = native.slice(architecture).split("\n      - name:", 1)[0];
     assert.match(gate, /assert\.equal\(process.arch/);
     assert.match(gate, /assert\.equal\(process.platform/);
     assert.match(gate, /execFileSync\("rustc", \["-vV"\]/);
