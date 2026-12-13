@@ -71,6 +71,17 @@ test("manual publishes without catalog_source protect the original archive acros
   await assert.rejects(request({ runs: [...other, manual], receipts: () => [previous, source] }), /retained/);
   await assert.rejects(request({ runs: [{ ...manual, conclusion: "success" }], receipts: () => [source] }), /no longer matches/);
   await assert.rejects(request({ runs: [manual], receipts: () => { throw new Error("unavailable"); } }), /unavailable/);
+  let pageCalls = 0;
+  const shrunk = await plan((route) => {
+    if (route.startsWith("branches/")) return { name: route.split("/")[1], protected: true, commit: { sha: source } };
+    if (route === "compare/" + previous + "..." + source) return { status: "ahead", merge_base_commit: { sha: previous } };
+    if (route === "commits/" + source + "/pulls") return [merge];
+    pageCalls += 1;
+    return pageCalls === 1
+      ? { total_count: 101, workflow_runs: other }
+      : { total_count: 99, workflow_runs: [] };
+  }, async () => published);
+  assert.equal(shrunk.source, source);
 });
 
 test("manual receipt lookup requires available originals from the correct run", () => {

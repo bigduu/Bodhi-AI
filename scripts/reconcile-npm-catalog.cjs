@@ -68,7 +68,7 @@ function publicationRuns(api) {
   for (let page = 1; page <= 10; page++) {
     const result = api("actions/workflows/prepare-components.yml/runs?branch=dev&event=workflow_dispatch&per_page=100&page=" + page);
     runs.push(...result.workflow_runs);
-    if (runs.length === result.total_count) return runs;
+    if (runs.length >= result.total_count) return runs;
     assert.equal(result.workflow_runs.length, 100, "Incomplete catalog publication history");
   }
   throw new Error("Inspect the truncated catalog publication history");
