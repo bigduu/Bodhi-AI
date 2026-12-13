@@ -93,6 +93,30 @@ test("manual publishes without catalog_source protect the original archive acros
       ? { total_count: 101, workflow_runs: other }
       : { total_count: 99, workflow_runs: [] };
   }, async () => published), /Incomplete catalog publication history/);
+
+  let overlapCalls = 0;
+  const overlapped = await plan((route) => {
+    if (route.startsWith("branches/")) return { name: route.split("/")[1], protected: true, commit: { sha: source } };
+    if (route === "compare/" + previous + "..." + source) return { status: "ahead", merge_base_commit: { sha: previous } };
+    if (route === "commits/" + source + "/pulls") return [merge];
+    overlapCalls += 1;
+    if (overlapCalls === 1) return { total_count: 101, workflow_runs: other };
+    if (overlapCalls === 2) return { total_count: 101, workflow_runs: [other[99]] };
+    if (overlapCalls === 3) return { total_count: 101, workflow_runs: other };
+    return { total_count: 101, workflow_runs: [{ ...run, id: 200 }] };
+  }, async () => published);
+  assert.deepEqual(overlapped, { reason: "publication in progress" });
+  assert.equal(overlapCalls, 4);
+
+  await assert.rejects(plan((route) => {
+    if (route.startsWith("branches/")) return { name: route.split("/")[1], protected: true, commit: { sha: source } };
+    if (route === "compare/" + previous + "..." + source) return { status: "ahead", merge_base_commit: { sha: previous } };
+    if (route === "commits/" + source + "/pulls") return [merge];
+    const page = Number(new URL("https://example.invalid/" + route).searchParams.get("page") || 1);
+    return page === 1
+      ? { total_count: 101, workflow_runs: other }
+      : { total_count: 101, workflow_runs: [other[99]] };
+  }, async () => published), /Incomplete catalog publication history/);
 });
 
 test("manual receipt lookup requires available originals from the correct run", () => {

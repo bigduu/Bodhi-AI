@@ -67,6 +67,7 @@ function publicationRuns(api) {
   const maxAttempts = 3;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const runs = [];
+    const seenIds = new Set();
     let expectedTotal = null;
     let unstable = false;
     for (let page = 1; page <= 10; page++) {
@@ -76,7 +77,17 @@ function publicationRuns(api) {
         unstable = true;
         break;
       }
-      runs.push(...result.workflow_runs);
+      for (const item of result.workflow_runs) {
+        if (item?.id !== undefined) {
+          if (seenIds.has(item.id)) {
+            unstable = true;
+            break;
+          }
+          seenIds.add(item.id);
+        }
+        runs.push(item);
+      }
+      if (unstable) break;
       if (runs.length === expectedTotal) return runs;
       if (result.workflow_runs.length < 100) {
         unstable = true;
