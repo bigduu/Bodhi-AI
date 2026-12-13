@@ -237,7 +237,7 @@ function bundleLayout(args) {
       if (token.value) bundles.push(...token.value.split(",").filter(Boolean));
     }
   }
-  const rpmRequested = bundles.includes("rpm");
+  const rpmRequested = bundles.includes("rpm") || bundles.includes("all");
   if (sawBundles && !rpmRequested) return null;
   const targets = (values.target || []).map((target) => target.trim()).filter(Boolean);
   return { targets: targets.length ? targets : [undefined], profile: values.debug ? "debug" : "release", rpmRequested };

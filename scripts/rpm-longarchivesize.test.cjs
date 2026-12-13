@@ -138,6 +138,9 @@ test("both linux release layouts are stamped and other bundles are left alone", 
   assert.ok(fs.readFileSync(debug).equals(original));
   assert.deepEqual(rewriteBuiltRpms(root, ["-t", X64, "-b", "rpm", "--debug"]), [debug]);
   assert.equal(archiveSize(fs.readFileSync(debug)), 568);
+  fs.copyFileSync(FIXTURE, debug);
+  assert.deepEqual(rewriteBuiltRpms(root, ["--target", X64, "--bundles", "all", "--debug"]), [debug]);
+  assert.equal(archiveSize(fs.readFileSync(debug)), 568);
   assert.deepEqual(rewriteBuiltRpms(root, ["--no-bundle"]), []);
   const again = rewriteRpmFile(x64);
   assert.equal(again.changed, false);
