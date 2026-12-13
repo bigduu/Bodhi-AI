@@ -149,6 +149,11 @@ the original physical times; current protection cannot waive a post-merge run.
 - Keep `Unit Tests` and `E2E Tests` as real aggregates. Failed, cancelled, skipped
   or missing selected jobs must not become a successful admission result.
 
+- Keep Homebrew notification separate from publication. Verify the successful
+  Main run and publication step before dispatching the tap scan. The tap owns
+  version selection, installation checks, merge and the six-hour fallback.
+  Follow [Homebrew delivery](docs/releasing.md#homebrew-delivery) for replay.
+
 ## Validation and review
 
 Run `npm run test:build` and the affected native Unit/E2E commands from
