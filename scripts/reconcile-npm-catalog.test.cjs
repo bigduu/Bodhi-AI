@@ -77,11 +77,22 @@ test("manual publishes without catalog_source protect the original archive acros
     if (route === "compare/" + previous + "..." + source) return { status: "ahead", merge_base_commit: { sha: previous } };
     if (route === "commits/" + source + "/pulls") return [merge];
     pageCalls += 1;
-    return pageCalls === 1
+    if (pageCalls === 1) return { total_count: 101, workflow_runs: other };
+    if (pageCalls === 2) return { total_count: 99, workflow_runs: [] };
+    return { total_count: 99, workflow_runs: [...other.slice(0, 98), run] };
+  }, async () => published);
+  assert.deepEqual(shrunk, { reason: "publication in progress" });
+  assert.equal(pageCalls, 3);
+
+  await assert.rejects(plan((route) => {
+    if (route.startsWith("branches/")) return { name: route.split("/")[1], protected: true, commit: { sha: source } };
+    if (route === "compare/" + previous + "..." + source) return { status: "ahead", merge_base_commit: { sha: previous } };
+    if (route === "commits/" + source + "/pulls") return [merge];
+    const page = Number(new URL("https://example.invalid/" + route).searchParams.get("page") || 1);
+    return page === 1
       ? { total_count: 101, workflow_runs: other }
       : { total_count: 99, workflow_runs: [] };
-  }, async () => published);
-  assert.equal(shrunk.source, source);
+  }, async () => published), /Incomplete catalog publication history/);
 });
 
 test("manual receipt lookup requires available originals from the correct run", () => {

@@ -64,14 +64,28 @@ function manualSources(run, api = github, read = receiptSource) {
 }
 
 function publicationRuns(api) {
-  const runs = [];
-  for (let page = 1; page <= 10; page++) {
-    const result = api("actions/workflows/prepare-components.yml/runs?branch=dev&event=workflow_dispatch&per_page=100&page=" + page);
-    runs.push(...result.workflow_runs);
-    if (runs.length >= result.total_count) return runs;
-    assert.equal(result.workflow_runs.length, 100, "Incomplete catalog publication history");
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const runs = [];
+    let expectedTotal = null;
+    let unstable = false;
+    for (let page = 1; page <= 10; page++) {
+      const result = api("actions/workflows/prepare-components.yml/runs?branch=dev&event=workflow_dispatch&per_page=100&page=" + page);
+      if (expectedTotal === null) expectedTotal = result.total_count;
+      else if (result.total_count !== expectedTotal) {
+        unstable = true;
+        break;
+      }
+      runs.push(...result.workflow_runs);
+      if (runs.length === expectedTotal) return runs;
+      if (result.workflow_runs.length < 100) {
+        unstable = true;
+        break;
+      }
+    }
+    if (!unstable) throw new Error("Inspect the truncated catalog publication history");
   }
-  throw new Error("Inspect the truncated catalog publication history");
+  throw new Error("Incomplete catalog publication history");
 }
 
 async function plan(api = github, registry = registryVersion, receipts = manualSources) {
