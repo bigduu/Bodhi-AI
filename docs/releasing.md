@@ -601,3 +601,20 @@ required Main PR check, perform the one source-only bootstrap, dispatch the firs
 production release, and verify a real completed v2 promotion. This change does
 none of those operations. Historical v1 recovery, frozen fixtures and both
 upstream locks are unchanged.
+
+## Fork PR testing
+
+The fork-capable feature producer runs on the original PR's GitHub merge ref
+after normal GitHub Actions approval, with a read-only token, no checkout
+credentials, and no access to the same-repository npm, Cargo or sidecar caches.
+It checks the same Node and five native targets as a same-repository PR. It
+does not change the protected checks on Dev or allow a fork to run Main admission,
+sign an installer or publish a release.
+
+Install the backward-compatible verifier on the trusted release controller
+before enabling the new producer on Dev. The old producer and its historical
+receipts remain valid; only the explicitly pinned fork-capable blob may
+provide fork evidence. Release admission compares the originating repository
+ID from the PR and GitHub run, the exact merge tree, and all selected physical
+jobs. A real fork PR plus a read-only accepted-Dev receipt are required for
+rollout verification; local fixtures alone are not rollout evidence.

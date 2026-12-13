@@ -76,7 +76,7 @@ function releaseContract(ctx) {
     return V4_CONTRACT;
   }
   if (ctx.v3FeatureWorkflowBlob === undefined) return V2_CONTRACT;
-  assert.equal(ctx.v3FeatureWorkflowBlob, admission.ARM64_FEATURE_WORKFLOW_BLOB, "Require the reviewed v3 feature workflow blob");
+  assert.equal(admission.featureTargets(ctx.v3FeatureWorkflowBlob).length, V3_CONTRACT.targets.length, "Require a reviewed five-target feature workflow blob");
   return V3_CONTRACT;
 }
 function releaseMatrix(ctx) {
@@ -117,7 +117,7 @@ function originalContext(ctx, commit, request = api) {
   const targets = admission.featureTargets(featureBlob);
   const v3FeatureWorkflowBlob = targets.length === V3_CONTRACT.targets.length ? featureBlob : undefined;
   const thin = producer === THIN_RELEASE_WORKFLOW_BLOB && Boolean(request(`contents/src-tauri/component-bootstrap.json?ref=${ctx.source}`));
-  if (thin) assert.equal(v3FeatureWorkflowBlob, admission.ARM64_FEATURE_WORKFLOW_BLOB, "Thin publication requires all five native tests");
+  if (thin) assert.equal(targets.length, V3_CONTRACT.targets.length, "Thin publication requires all five native tests");
   return releaseContext({ ...ctx, controller: commit, producer, v3FeatureWorkflowBlob, thin });
 }
 function runIdentity(ctx, value) {
