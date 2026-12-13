@@ -47,15 +47,6 @@ impl Manager {
         }))
     }
 
-    pub(super) fn has_other_updates(&self) -> bool {
-        self.snapshot(String::new(), Locale::English)
-            .map_or(true, |snapshot| {
-                snapshot.offers.iter().any(|offer| {
-                    offer.kind != UpdateKind::Lotus && !offer.skipped && !offer.downloaded
-                })
-            })
-    }
-
     pub(super) async fn stage_automatic_lotus<R: Runtime>(
         &self,
         app: &AppHandle<R>,

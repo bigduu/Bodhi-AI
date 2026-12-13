@@ -22,14 +22,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Manager as _, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::DialogExt;
 
 pub(crate) const MENU_ID: &str = "component-updates";
 const PAGE: &str = "component-updates.html";
-const REMINDER_DELAY: Duration = Duration::from_secs(30 * 60);
 const IMMEDIATE_RELEASE_CHECK: Duration = Duration::from_secs(3);
 
 mod automatic_lotus;
+mod reminders;
+use reminders::Presentation;
 #[cfg(test)]
 mod stable_tests;
 
@@ -431,13 +432,6 @@ impl Manager {
         Ok(())
     }
 
-    fn snooze(&self) -> Result<(), String> {
-        let _lock = self.profile.update_lock()?;
-        let mut journal = Journal::read(&self.profile)?;
-        journal.remind_after = Some(Utc::now().timestamp() + REMINDER_DELAY.as_secs() as i64);
-        journal.save(&self.profile)
-    }
-
     pub(crate) async fn poll<R: Runtime>(&self, app: &AppHandle<R>) {
         self.updates.github_credentials.initialize().await;
         let mut schedule = self.check_policy.subscribe();
@@ -449,7 +443,7 @@ impl Manager {
                 let interval = check_interval(policy.hours);
                 let remaining = match self.prepare_automatic_check(interval, Utc::now()) {
                     Ok(Some(remaining)) if remaining.is_zero() => {
-                        let remind = self.check().await;
+                        let available = self.check().await;
                         if policy.auto_lotus {
                             match self.stage_automatic_lotus(app).await {
                                 Ok(selection) => pending = selection,
@@ -459,7 +453,7 @@ impl Manager {
                                 }
                             }
                         }
-                        if remind && (pending.is_none() || self.has_other_updates()) {
+                        if available {
                             self.remind(app);
                         }
                         interval
@@ -751,45 +745,14 @@ impl Manager {
             .collect();
         let skipped = journal::read_skipped(&self.profile)?;
         let warning = (!failures.is_empty()).then(|| failures.join("\n"));
-        let available =
-            self.updates
-                .set_selections(selections, downloaded.as_ref(), &skipped, warning)?;
-        Ok(available
-            && journal
-                .remind_after
-                .is_none_or(|deadline| deadline <= Utc::now().timestamp()))
+        self.updates
+            .set_selections(selections, downloaded.as_ref(), &skipped, warning)
     }
 
-    fn remind<R: Runtime>(&self, app: &AppHandle<R>) {
-        if app.get_webview_window(MENU_ID).is_some()
-            || self.updates.dialog_open.swap(true, Ordering::AcqRel)
-        {
-            return;
+    async fn check_from_window(&self, locale: Locale) {
+        if self.check().await {
+            self.take_new_reminders(locale, Presentation::UpdatesWindow);
         }
-        let locale = i18n::active(app);
-        let handle = app.clone();
-        app.dialog()
-            .message(locale.text("updates.availableBody"))
-            .title(locale.text("updates.availableTitle"))
-            .kind(MessageDialogKind::Info)
-            .buttons(MessageDialogButtons::OkCancelCustom(
-                locale.text("updates.view").into(),
-                locale.text("updates.remindLater").into(),
-            ))
-            .show(move |view| {
-                tauri::async_runtime::spawn(async move {
-                    let manager = handle.state::<Manager>();
-                    let result = if view {
-                        open(&handle)
-                    } else {
-                        manager.snooze()
-                    };
-                    if let Err(error) = result {
-                        log::warn!("Cannot handle the component update reminder: {error}");
-                    }
-                    manager.updates.dialog_open.store(false, Ordering::Release);
-                });
-            });
     }
 
     async fn import_local_bamboo(&self, manifest: PathBuf, locale: Locale) -> Result<(), String> {
@@ -1233,7 +1196,7 @@ impl Manager {
             }
             journal.save(&self.profile)?;
         }
-        self.check().await;
+        self.check_from_window(locale).await;
         Ok(())
     }
 
@@ -1532,7 +1495,7 @@ pub(crate) async fn check_components<R: Runtime>(
     authorize(&window, false)?;
     let manager = running_manager(&app)?;
     let _action = manager.updates.action.lock().await;
-    manager.check().await;
+    manager.check_from_window(i18n::active(&app)).await;
     Ok(())
 }
 
