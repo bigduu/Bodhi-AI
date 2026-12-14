@@ -165,11 +165,11 @@ npm run test:managed-restart -- --help
 
 ### macOS 网页视图自动复位
 
-主窗口中的 WKWebView 与容器等大、原点偏移至少 2 点时，Bodhi 等布局稳定 300 毫秒再复测。确认偏移后就地复位，保留当前页面和输入焦点。300 毫秒后再次检查结果。如果偏移仍在，冷却 5 秒后最多重试一次。检查由原生窗口和视图事件触发。普通滚动、网页高度变化，以及原生坐标不变的画面合成异常不会触发复位。
+主窗口中的 WKWebView 铺满容器时，Bodhi 会检查两处坐标。外框原点应与容器的内部原点重合，视图自身的内部原点应为零，标题栏覆盖视图时也一样。任一处偏移至少 2 点并持续 300 毫秒后，Bodhi 就地复位，保留当前页面和输入焦点。300 毫秒后再次检查结果。如果偏移仍在，冷却 5 秒后最多重试一次。检查由原生窗口和视图事件触发。普通滚动、网页高度变化，以及原生坐标不变的画面合成异常不会触发复位。
 
-每次尝试都记在本机的 `~/Library/Logs/com.bodhi.app/webview-layout.jsonl`。当前文件和上一份文件各保留最多 128 KiB。日志包含 UTC 时间、版本、触发事件、结果和复位前后的原生布局。矩形按 `[x, y, 宽, 高]` 记录，单位为点。对比 `web_frame` 与 `content_bounds` 可判断偏移。无法确认时标记为 `unconfirmed`。检测过程不读取聊天文本、网址、按键或截图。
+每次尝试都记在本机的 `~/Library/Logs/com.bodhi.app/webview-layout.jsonl`。当前文件和上一份文件各保留最多 128 KiB。日志包含 UTC 时间、版本、触发事件、结果和复位前后的原生布局。矩形按 `[x, y, 宽, 高]` 记录，单位为点。排查时对比 `web_frame` 与 `content_bounds`，再查看 `web_bounds` 的前两个数。顶部安全区高度 `safe_top` 和 WebKit 报告的顶部遮挡高度 `obscured_top`（macOS 26 起可用）只作排查参考。无法确认时标记为 `unconfirmed`。检测过程不读取聊天文本、网址、按键或截图。
 
-在 macOS 图形会话中运行 `cargo run --locked --manifest-path src-tauri/Cargo.toml --target aarch64-apple-darwin --example webview_alignment`，可用临时窗口验证短暂偏移、持续上移 24 点以及移除监听后的行为。
+在 macOS 图形会话中运行 `cargo run --locked --manifest-path src-tauri/Cargo.toml --target aarch64-apple-darwin --example webview_alignment`，可用临时窗口验证短暂偏移、外框偏移 24 点、外框不动而内部原点偏移 32 点，以及移除监听后的行为。
 
 ### 运行时诊断环境变量
 

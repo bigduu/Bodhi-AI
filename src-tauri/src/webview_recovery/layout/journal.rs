@@ -1,4 +1,4 @@
-use super::{record, Layout};
+use super::{record, Sample};
 use chrono::{DateTime, Utc};
 use std::{
     fs,
@@ -14,10 +14,10 @@ pub(super) fn write(
     directory: Option<PathBuf>,
     at: DateTime<Utc>,
     reason: &'static str,
-    before: Layout,
-    after: Option<Layout>,
+    before: Sample,
+    after: Option<Sample>,
 ) {
-    let outcome = after.as_ref().map_or("unconfirmed", Layout::outcome);
+    let outcome = after.as_ref().map_or("unconfirmed", |s| s.layout.outcome());
     record(&format!("Main WebView alignment after {reason}: {outcome}"));
     tauri::async_runtime::spawn_blocking(move || {
         let Some(dir) = directory else {

@@ -31,7 +31,7 @@ fn main() {
         let window = NSWindow::initWithContentRect_styleMask_backing_defer(
             NSWindow::alloc(mtm),
             NSRect::new(NSPoint::ZERO, size),
-            NSWindowStyleMask::Titled,
+            NSWindowStyleMask::Titled | NSWindowStyleMask::FullSizeContentView,
             NSBackingStoreType::Buffered,
             false,
         );
@@ -40,12 +40,10 @@ fn main() {
         window.setIgnoresMouseEvents(true);
         let config = WKWebViewConfiguration::new(mtm);
         config.setWebsiteDataStore(&WKWebsiteDataStore::nonPersistentDataStore(mtm));
-        let web = WKWebView::initWithFrame_configuration(
-            WKWebView::alloc(mtm),
-            NSRect::new(NSPoint::ZERO, size),
-            &config,
-        );
-        window.contentView().unwrap().addSubview(&web);
+        let parent = window.contentView().unwrap();
+        let web =
+            WKWebView::initWithFrame_configuration(WKWebView::alloc(mtm), parent.bounds(), &config);
+        parent.addSubview(&web);
         window.orderBack(None);
         (window, web)
     };
@@ -53,8 +51,21 @@ fn main() {
         NSRunLoop::currentRunLoop().runUntilDate(&NSDate::dateWithTimeIntervalSinceNow(secs))
     };
     let shift = |y| web.setFrameOrigin(NSPoint::new(0., y));
+    let wait_for_entry = |count| {
+        for _ in 0..50 {
+            pump(0.05);
+            if let Ok(log) = std::fs::read_to_string(&journal) {
+                if log.ends_with('\n') && log.lines().count() == count {
+                    return serde_json::from_str::<serde_json::Value>(log.lines().last().unwrap())
+                        .unwrap();
+                }
+            }
+        }
+        panic!("expected {count} WebView layout entries");
+    };
     pump(0.1);
     let original = window.frame();
+    let original_posts = web.postsBoundsChangedNotifications();
     layout::observe(&web, Some(logs.path().to_owned()));
 
     shift(24.);
@@ -65,27 +76,37 @@ fn main() {
     assert!(!journal.exists(), "transient offset triggered recovery");
 
     shift(24.);
-    for _ in 0..50 {
-        pump(0.05);
-        if std::fs::read_to_string(&journal).is_ok_and(|s| s.ends_with('\n')) {
-            break;
-        }
-    }
+    let entry = wait_for_entry(1);
     assert_eq!(web.frame(), window.contentView().unwrap().bounds());
     assert_eq!(window.frame(), original);
-    let line = std::fs::read_to_string(&journal).unwrap();
-    let entry: serde_json::Value = serde_json::from_str(&line).unwrap();
     assert_eq!(entry["before"]["web_frame"][1], 24.);
     assert_eq!(entry["after"]["web_frame"][1], 0.);
     assert_eq!(entry["outcome"], "aligned");
 
     layout::stop();
     layout::observe(&web, Some(logs.path().to_owned()));
+    let frame = web.frame();
+    web.setBoundsOrigin(NSPoint::new(0., 32.));
+    pump(0.05);
+    assert_eq!(web.bounds().origin.y, 32.);
+    assert_eq!(web.frame(), frame);
+    let entry = wait_for_entry(2);
+    assert_eq!(entry["trigger"], "web-bounds");
+    assert_eq!(entry["before"]["web_bounds"][1], 32.);
+    assert_eq!(entry["after"]["web_bounds"][1], 0.);
+    assert_eq!(entry["before"]["web_frame"], entry["after"]["web_frame"]);
+    assert_eq!(entry["outcome"], "aligned");
+    assert_eq!(web.bounds().origin, NSPoint::ZERO);
+    assert_eq!(window.frame(), original);
+    let log = std::fs::read_to_string(&journal).unwrap();
     shift(20.);
     layout::stop();
+    assert_eq!(web.postsBoundsChangedNotifications(), original_posts);
+    web.setBoundsOrigin(NSPoint::new(0., 18.));
     pump(0.7);
     assert_eq!(web.frame().origin.y, 20.);
-    assert_eq!(std::fs::read_to_string(journal).unwrap(), line);
+    assert_eq!(web.bounds().origin.y, 18.);
+    assert_eq!(std::fs::read_to_string(journal).unwrap(), log);
     window.orderOut(None);
 }
 

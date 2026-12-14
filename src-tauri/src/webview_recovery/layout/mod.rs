@@ -1,5 +1,6 @@
 //! Wry sizes the main (non-child) WKWebView to its AppKit parent's bounds.
-//! Only repair a persistent translation of that whole, full-size view.
+//! Its frame is in parent coordinates. Its own bounds normally start at zero,
+//! even when the document inside WebKit scrolls.
 use super::record;
 use block2::RcBlock;
 use objc2::{rc::Retained, runtime::AnyObject, Message};
@@ -10,7 +11,9 @@ use objc2_app_kit::{
     NSWindowDidExitFullScreenNotification, NSWindowStyleMask,
     NSWindowWillEnterFullScreenNotification, NSWindowWillExitFullScreenNotification,
 };
-use objc2_foundation::{NSNotification, NSNotificationCenter, NSOperationQueue, NSRect, NSTimer};
+use objc2_foundation::{
+    NSNotification, NSNotificationCenter, NSOperationQueue, NSPoint, NSRect, NSTimer,
+};
 use objc2_web_kit::WKWebView;
 use serde::Serialize;
 use std::{
@@ -27,6 +30,7 @@ mod tests;
 
 const SETTLE: Duration = Duration::from_millis(300);
 const COOLDOWN: Duration = Duration::from_secs(5);
+const MIN_SHIFT: f64 = 2.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 struct Layout {
@@ -41,6 +45,16 @@ struct Layout {
     fullscreen: bool,
 }
 
+// WebKit can update the title bar inset asynchronously after a bounds change.
+// Sample it for the journal only, outside the layout stability comparison.
+#[derive(Clone, Copy, Serialize)]
+struct Sample {
+    #[serde(flatten)]
+    layout: Layout,
+    safe_top: f64,
+    obscured_top: Option<f64>,
+}
+
 fn rect(r: NSRect) -> [f64; 4] {
     [r.origin.x, r.origin.y, r.size.width, r.size.height]
 }
@@ -48,26 +62,32 @@ fn rect(r: NSRect) -> [f64; 4] {
 impl Layout {
     fn full_size(&self) -> bool {
         let [_, _, width, height] = self.content_bounds;
-        let [_, _, w, h] = self.web_frame;
         width > 0.0
             && height > 0.0
-            && (width - w).abs() <= 1.0
-            && (height - h).abs() <= 1.0
-            && self
-                .content_bounds
-                .iter()
-                .chain(&self.web_frame)
-                .all(|v| v.is_finite())
+            && self.content_bounds.iter().all(|v| v.is_finite())
+            && [self.web_frame, self.web_bounds].iter().all(|r| {
+                r.iter().all(|v| v.is_finite())
+                    && (width - r[2]).abs() <= 1.0
+                    && (height - r[3]).abs() <= 1.0
+            })
     }
 
-    fn displacement(&self) -> f64 {
+    fn frame_shift(&self) -> f64 {
         let dx = self.web_frame[0] - self.content_bounds[0];
         let dy = self.web_frame[1] - self.content_bounds[1];
         dx.abs().max(dy.abs())
     }
 
+    fn bounds_shift(&self) -> f64 {
+        self.web_bounds[0].abs().max(self.web_bounds[1].abs())
+    }
+
+    fn displacement(&self) -> f64 {
+        self.frame_shift().max(self.bounds_shift())
+    }
+
     fn displaced(&self) -> bool {
-        self.full_size() && self.displacement() >= 2.0
+        self.full_size() && self.displacement() >= MIN_SHIFT
     }
 
     fn outcome(&self) -> &'static str {
@@ -119,6 +139,7 @@ pub(super) fn observe(web: &WKWebView, logs: Option<PathBuf>) {
         let host: &AnyObject = &window;
         for (name, object, reason) in [
             (NSViewFrameDidChangeNotification, frame, "web-frame"),
+            (NSViewBoundsDidChangeNotification, frame, "web-bounds"),
             (NSViewBoundsDidChangeNotification, parent, "content-bounds"),
             (NSViewFrameDidChangeNotification, parent, "content-frame"),
             (NSWindowDidEndLiveResizeNotification, host, "resize-end"),
@@ -155,9 +176,11 @@ pub(super) fn observe(web: &WKWebView, logs: Option<PathBuf>) {
         }
     }
     let web_posts = web.postsFrameChangedNotifications();
+    let web_bounds_posts = web.postsBoundsChangedNotifications();
     let parent_posts = content.postsFrameChangedNotifications();
     let bounds_posts = content.postsBoundsChangedNotifications();
     web.setPostsFrameChangedNotifications(true);
+    web.setPostsBoundsChangedNotifications(true);
     content.setPostsFrameChangedNotifications(true);
     content.setPostsBoundsChangedNotifications(true);
     let web = web.retain();
@@ -175,6 +198,7 @@ pub(super) fn observe(web: &WKWebView, logs: Option<PathBuf>) {
                 unsafe { center.removeObserver((**token).as_ref()) };
             }
             web.setPostsFrameChangedNotifications(web_posts);
+            web.setPostsBoundsChangedNotifications(web_bounds_posts);
             content.setPostsFrameChangedNotifications(parent_posts);
             content.setPostsBoundsChangedNotifications(bounds_posts);
         }),
@@ -236,6 +260,7 @@ impl Monitor {
             || window.isMiniaturized()
             || window.inLiveResize()
             || web.isHiddenOrHasHiddenAncestor()
+            || web.isRotatedOrScaledFromBase()
             || !std::ptr::eq(&*window.contentView()?, &*self.content)
         {
             return None;
@@ -259,6 +284,19 @@ impl Monitor {
             zoom: unsafe { web.pageZoom() },
             fullscreen: window.styleMask().contains(NSWindowStyleMask::FullScreen),
         })
+    }
+
+    fn sample(&self, layout: Layout) -> Sample {
+        Sample {
+            layout,
+            safe_top: self.web.safeAreaInsets().top,
+            obscured_top: if objc2::available!(macos = 26.0) {
+                // SAFETY: macOS 26 added this getter. We're on the main thread.
+                Some(unsafe { self.web.obscuredContentInsets() }.top)
+            } else {
+                None
+            },
+        }
     }
 
     fn cancel(&self) {
@@ -286,17 +324,29 @@ impl Monitor {
     }
 
     fn repair(&self, reason: &'static str, before: Layout, allow_retry: bool) {
-        // setFrameOrigin can synchronously post its own frame notification.
+        // Both setters can synchronously post their own notifications.
         self.verifying.set(true);
         self.last_repair.set(Some(Instant::now()));
         let at = chrono::Utc::now();
-        self.web.setFrameOrigin(self.content.bounds().origin);
+        let entry = self.sample(before);
+        if before.frame_shift() >= MIN_SHIFT {
+            self.web.setFrameOrigin(self.content.bounds().origin);
+        }
+        if before.bounds_shift() >= MIN_SHIFT {
+            self.web.setBoundsOrigin(NSPoint::ZERO);
+        }
         self.content.setNeedsDisplay(true);
         self.web.setNeedsDisplay(true);
         self.after(SETTLE, move |monitor| {
             let after = monitor.snapshot();
             monitor.verifying.set(false);
-            journal::write(monitor.logs.clone(), at, reason, before, after);
+            journal::write(
+                monitor.logs.clone(),
+                at,
+                reason,
+                entry,
+                after.map(|layout| monitor.sample(layout)),
+            );
             // A second layout pass can undo the change. Allow one delayed
             // retry for this incident, then wait for a new external event.
             if allow_retry && after.is_some_and(|layout| layout.displaced()) {
