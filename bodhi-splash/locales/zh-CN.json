@@ -100,6 +100,7 @@
   "phase.starting": "正在启动 Bamboo…",
   "phase.startupFailed": "启动失败",
   "phase.verified": "已验证下载内容",
+  "progress.remaining": "预计还需 {time}",
   "progress.label": "下载进度",
   "source.github": "GitHub",
   "source.custom": "自定义镜像",

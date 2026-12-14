@@ -100,6 +100,7 @@
   "phase.starting": "Démarrage de Bamboo…",
   "phase.startupFailed": "Échec du démarrage",
   "phase.verified": "Téléchargement vérifié",
+  "progress.remaining": "Environ {time} restantes",
   "progress.label": "Progression du téléchargement",
   "source.github": "GitHub",
   "source.custom": "Miroir personnalisé",

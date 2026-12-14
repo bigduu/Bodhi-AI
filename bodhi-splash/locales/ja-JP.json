@@ -100,6 +100,7 @@
   "phase.starting": "Bamboo を起動中…",
   "phase.startupFailed": "起動に失敗しました",
   "phase.verified": "ダウンロードを検証済み",
+  "progress.remaining": "残り約 {time}",
   "progress.label": "ダウンロードの進捗状況",
   "source.github": "GitHub",
   "source.custom": "カスタムミラー",

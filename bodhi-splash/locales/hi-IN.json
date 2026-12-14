@@ -100,6 +100,7 @@
   "phase.starting": "Bamboo शुरू हो रहा है…",
   "phase.startupFailed": "शुरू नहीं हो सका",
   "phase.verified": "डाउनलोड सत्यापित है",
+  "progress.remaining": "लगभग {time} शेष",
   "progress.label": "डाउनलोड की प्रगति",
   "source.github": "GitHub",
   "source.custom": "कस्टम मिरर",

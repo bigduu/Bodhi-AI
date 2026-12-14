@@ -314,6 +314,7 @@ function render(snapshot) {
 
   const transfer = display.progress;
   get("download").hidden = !transfer;
+  get("download-detail").textContent = i18n.transferText(transfer);
   if (transfer) {
     const meter = get("progress");
     const total = transfer.total;
@@ -323,7 +324,6 @@ function render(snapshot) {
     } else {
       meter.removeAttribute("value");
     }
-    get("download-detail").textContent = i18n.transferText(transfer);
   }
 
   const historyKey = JSON.stringify([snapshot.locale, history]);

@@ -100,6 +100,7 @@
   "phase.starting": "Starting Bamboo…",
   "phase.startupFailed": "Startup failed",
   "phase.verified": "Download verified",
+  "progress.remaining": "About {time} left",
   "progress.label": "Download progress",
   "source.github": "GitHub",
   "source.custom": "Custom mirror",
