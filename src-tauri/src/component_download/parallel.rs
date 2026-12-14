@@ -4,7 +4,9 @@ use futures_util::{stream, StreamExt};
 use reqwest::header::{ACCEPT_ENCODING, RANGE};
 use reqwest::{Client, Response, StatusCode, Url};
 use std::fs::File;
+use std::future::poll_fn;
 use std::io::{Seek, SeekFrom, Write};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 const CONCURRENT_RANGES: usize = 4;
 pub(super) const CHUNK_SIZE: u64 = 8 * 1024 * 1024;
@@ -31,6 +33,7 @@ pub(super) async fn transfer(
     };
     let url = probe.url().clone();
     drop(probe);
+    let received = AtomicU64::new(start);
     let mut chunks = stream::iter((start..total).step_by(chunk_size as usize))
         .map(|start| {
             read_chunk(
@@ -39,20 +42,32 @@ pub(super) async fn transfer(
                 start,
                 start.saturating_add(chunk_size).min(total),
                 total,
+                &received,
             )
         })
         .buffered(CONCURRENT_RANGES);
     file.seek(SeekFrom::Start(start))
         .map_err(|error| error.to_string())?;
-    let mut received = start;
-    while let Some(chunk) = chunks.next().await {
+    // Report network progress even while the next ordered range is pending.
+    // Only the file length is resumable. Reserve 100% for the final write.
+    let mut reported = start;
+    while let Some(chunk) = poll_fn(|cx| {
+        let next = chunks.poll_next_unpin(cx);
+        let current = received.load(Ordering::Relaxed);
+        if current > reported && current < total {
+            reported = current;
+            progress(current);
+        }
+        next
+    })
+    .await
+    {
         let Some(chunk) = chunk else {
             return Ok(false);
         };
         file.write_all(&chunk).map_err(|error| error.to_string())?;
-        received += chunk.len() as u64;
-        progress(received);
     }
+    progress(total);
     Ok(true)
 }
 
@@ -79,6 +94,7 @@ async fn read_chunk(
     start: u64,
     end: u64,
     total: u64,
+    received: &AtomicU64,
 ) -> Option<Vec<u8>> {
     let mut response = range(client, url, start, end, total).await?;
     let size = (end - start) as usize;
@@ -88,6 +104,7 @@ async fn read_chunk(
             return None;
         }
         bytes.extend_from_slice(&chunk);
+        received.fetch_add(chunk.len() as u64, Ordering::Relaxed);
     }
     (bytes.len() == size).then_some(bytes)
 }

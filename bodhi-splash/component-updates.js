@@ -58,6 +58,7 @@ function renderCheckInterval(hours, autoLotus) {
 }
 
 function showSettingsState() {
+  get("auto-hint").hidden = get("source").value !== "auto";
   const npm = get("source").value === "npm";
   get("npm-settings").hidden = !npm;
   get("npm-registry").disabled = !npm;

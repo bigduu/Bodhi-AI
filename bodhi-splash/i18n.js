@@ -2,7 +2,7 @@
   let locale = "en-US";
   let messages;
   let pending = Promise.resolve();
-  const mirrors = { "gh-proxy": "gh-proxy.com", "gh-fast": "ghfast.top" };
+  const mirrors = { "gh-proxy": "gh-proxy.com", "gh-fast": "ghfast.top", "npm-mirror": "npmmirror" };
 
   function text(key, values = {}) {
     return (messages?.[key] || key).replace(/\{([A-Za-z]+)\}/g, (match, name) =>
@@ -80,7 +80,7 @@
       const percent = (Math.floor(100 * received / total) / 100).toLocaleString(locale, { style: "percent" });
       counter += " / " + bytes(total) + " · " + percent;
     }
-    const sourceName = source === "github" || source === "custom"
+    const sourceName = source === "github" || source === "custom" || source === "tencent"
       ? text(`source.${source}`) : mirrors[source] || "npm";
     return file + " · " + sourceName + " · " + counter + (rate ? "\n" + rate : "");
   }
@@ -89,6 +89,7 @@
     const notices = settings.source === "npm"
       ? display.npmFallbacks.map((reason) => text(`source.npmFallback.${reason}`))
       : [];
+    if (settings.source === "auto" && display.npmFallbacks.length) notices.push(text("source.autoFallback"));
     if (notices.length && display.error) notices.push(text("source.npmFallback.retry"));
     const message = notices.join(" ");
     node.hidden = !message;

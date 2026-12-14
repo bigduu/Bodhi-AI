@@ -56,7 +56,7 @@ pub(crate) async fn prepare_runtime(
     let download = loop {
         let selected = settings.borrow_and_update().clone();
         let has_cache = cache_slots(&profile).next().is_some();
-        if selected.source == DownloadSource::Npm {
+        if selected.uses_npm() {
             let load = npm::load_bamboo(&selected, candidate);
             let Some(package) = while_selected(&mut settings, &selected, load).await else {
                 continue;

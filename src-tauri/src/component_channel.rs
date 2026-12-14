@@ -300,10 +300,22 @@ pub(crate) async fn load_stable(
 }
 
 fn producer_client(settings: &DownloadSettings, label: &str) -> Result<Client, String> {
+    let redirects = if settings.registry_override() == Some("https://registry.npmmirror.com") {
+        Policy::custom(|attempt| {
+            if crate::component_download::npm_cdn_redirect(attempt.previous(), attempt.url()) {
+                attempt.follow()
+            } else {
+                attempt.stop()
+            }
+        })
+    } else {
+        Policy::none()
+    };
     settings
         .client()?
         .user_agent("Bodhi component updater")
-        .redirect(Policy::none())
+        .referer(false)
+        .redirect(redirects)
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(30))
         .build()
