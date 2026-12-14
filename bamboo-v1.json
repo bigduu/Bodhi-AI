@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 22,
-  "recommendedVersion": "2026.12.12",
+  "revision": 23,
+  "recommendedVersion": "2026.12.13",
   "releases": [
     {
       "release": {
@@ -3095,6 +3095,133 @@
         "Merge pull request #3972 from bigduu/codex/bamboo-1848-typed-chat-observations",
         "test(engine): observe UTC expiry across four concurrent pre-ACK cases",
         "Merge pull request #3974 from bigduu/codex/bamboo-1705-3777-pre-ack-expiry"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.13",
+        "sourceRevision": "955d6c8b8a7545132b17f3f1b41b754a85248b4b",
+        "manifest": {
+          "sha256": "6770410396aee112e23d8b65d52fe72b96d1ce900c897bee6f1d71aff3ea72c4",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "1a2690923d3796f17d0affc4fe29d3ed77f9bb8c837bccde64c735b18d44b01d",
+              "sizeBytes": 290589408
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "b1ace32fd6d8a4575e919eec99523493a4519d6674a42f38555ad0dc57835766",
+                "sizeBytes": 135226504
+              },
+              "receiptSha256": "e45796ac512a60c5efe156b5fc3d5419490530d293bf4b251b8dfa409edc3d55"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "a26a0feb6be7f04e80d7c89c899f9259038a36ab4a10c6b321be7679feb173c1",
+              "sizeBytes": 184131584
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "2727da8d8191231569bd01df985e8847d09c027523649b9224d32765364abd16",
+                "sizeBytes": 154111720
+              },
+              "receiptSha256": "c2493bd4bca20c50e14d863cbfcd9d94d9a967168e92ac45915f9c7d402e73bc"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "d51d93f0a8ff6b1728d5450ad78eb63d84bf7d616196f433c87401fcd853e444",
+              "sizeBytes": 286581416
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "5aa6e3c1526ad77d58b882649771e588e43cfcbf2dafabe24585480fa29d146f",
+                "sizeBytes": 163867311
+              },
+              "receiptSha256": "3eaedcf2e0ab8032f6b8201a34dad35d67ba2fdca06c9b3fc10bc7fbb8076e44"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "2a6acb8c8030da26b3829bdf92bb14514ff8a6312687289976b1138cf5fd9c09",
+              "sizeBytes": 209233920
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "ed594554aba8bc2248cb46c0c55a5ac5fb88368ca64bbbb070d8f2d911ddcfb2",
+                "sizeBytes": 158150979
+              },
+              "receiptSha256": "5a252943a62dffdda46aed4c02391e1ccc78feb930c4bf7d62807bf1d50cc97f"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "fa2d0d626e530f99f2e78fad0c200feedf206509aaff055f3cd0a52632a1a893",
+              "sizeBytes": 297824720
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "1d00a39b8796182d02a30624a10143af584654afef37a190cd88798ff911d4d9",
+                "sizeBytes": 156684830
+              },
+              "receiptSha256": "0d09753a40396b5ec420ff7297376ded159bab4c449200e03fcb93746a583260"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "fix(engine): distinguish a cancelled turn from a terminal provider failure",
+        "Merge pull request #3978 from bigduu/codex/bamboo-3904-child-timeout-log",
+        "test(engine): share an async-aware cache lock and clear strict test lint",
+        "Merge pull request #3980 from bigduu/codex/bamboo-3975-engine-test-clippy",
+        "feat(engine): warn once as a child approaches its total timeout",
+        "Coordinate Project Workers, Ticket decisions and native dispatch through scoped orchestration",
+        "Merge pull request #3987 from bigduu/codex/bamboo-3977-child-limit-warning",
+        "Replay the original patch request before source checks and bound route guidance",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/p4-orchestration",
+        "Project available owner actions from the board snapshot and retain exact Write retries",
+        "test(engine): isolate child log capture from concurrent callsite registration",
+        "Merge pull request #3988 from bigduu/bamboo/feat/p4-orchestration",
+        "Merge branch 'dev' into codex/bamboo-3986-child-log-capture",
+        "fix: recover compaction history and resume bounded summary work",
+        "Merge pull request #3992 from bigduu/codex/bamboo-3986-child-log-capture",
+        "Merge remote-tracking branch 'origin/dev' into codex/compaction-recovery",
+        "fix: retain adopted history on stale rebuilds and report rejected reasoning options",
+        "test: import the reasoning diagnostic helper in recovery tests",
+        "fix(engine): guide deferred history recovery after context changes",
+        "Merge pull request #3993 from bigduu/codex/compaction-recovery",
+        "Merge branch 'dev' into codex/bamboo-3889-deferred-history",
+        "feat(orchestration): fence Manager starts and resume scoped Worker and Ticket watches",
+        "test(orchestration): reselect rejected Tickets and register existing feature test owners",
+        "Merge pull request #3995 from bigduu/codex/bamboo-3889-deferred-history",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/feat/p5-orchestration",
+        "fix(orchestration): wake on submission stop and prerequisite acceptance (#4001)",
+        "Merge pull request #4004 from bigduu/bamboo/feat/p5-orchestration",
+        "test: let the native tool ceiling Host bind its own port",
+        "Merge pull request #4007 from bigduu/codex/bamboo-4003-native-host-port"
       ]
     }
   ]
