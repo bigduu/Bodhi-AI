@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 18,
-  "recommendedVersion": "2026.12.13",
+  "revision": 19,
+  "recommendedVersion": "2026.12.14",
   "releases": [
     {
       "release": {
@@ -716,6 +716,44 @@
         "Merge pull request #1236 from bigduu/codex/lotus-chat-activity",
         "Merge remote-tracking branch 'origin/dev' into codex/lotus-p3-delivery",
         "Merge pull request #1239 from bigduu/codex/lotus-p3-delivery"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.14",
+        "sourceRevision": "6cd00fc5db7b7f9a7893caa96f13e1ea6de52939",
+        "manifestSha256": "4281097afcefe275a33c4e3603f4ec70fe5d41fa82513405e38e041e95fc8189",
+        "resourcesSha256": "3a52ecd664c5ff05d491db1718d5cb24a74d1c0f4b0fed53c12be073c3f14ac7",
+        "tarball": {
+          "sha256": "3b169df0a734c406ce49934e53b021658ff11d0b6b97b898fa7c47996ba3caf6",
+          "sizeBytes": 4029297
+        }
+      },
+      "changes": [
+        "Guide session goals and recurring tasks from the composer and inspector",
+        "Require live loop details before enabling controls on a restored marker",
+        "Preserve exact second intervals when editing a fixed Loop",
+        "Restore stopped loops in a reopened editor without overwriting in-progress edits",
+        "Merge pull request #1244 from bigduu/codex/lotus-goal-loop-guidance",
+        "fix(sidebar): keep new conversations visible and preserve pinned home rows",
+        "Merge pull request #1246 from bigduu/codex/lotus-next-1008-sidebar-recent",
+        "fix: bound sidebar title search and find Discussions in the command palette",
+        "fix: track ranked palette positions for keyboard selection",
+        "Merge pull request #1247 from bigduu/codex/lotus-next-997-conversation-search",
+        "fix: restore sidebar focus after dismissing Create section",
+        "Merge pull request #1249 from bigduu/codex/lotus-next-1248-discussion-escape",
+        "fix: align Subagents and Inspector recovery for failed structure reads",
+        "Merge pull request #1250 from bigduu/codex/lotus-next-1006-subagents-read-limit",
+        "feat: let desktop users dock the workbench beside chat from the overlay",
+        "fix(chat): localize Environment controls through the Review handoff",
+        "Merge pull request #1251 from bigduu/codex/lotus-next-991-workbench-split",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-994-environment-review-i18n",
+        "Merge pull request #1252 from bigduu/codex/lotus-994-environment-review-i18n",
+        "Keep model, effort and delivery actions aligned in one row",
+        "Group task and subagent progress in independent, collapsible rows",
+        "Describe folded activity, failures and blockers to screen readers",
+        "Center live progress above the composer with optional floating previews",
+        "Merge pull request #1255 from bigduu/codex/lotus-composer-model-width"
       ]
     }
   ]
