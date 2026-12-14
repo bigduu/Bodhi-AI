@@ -73,13 +73,16 @@ libc = { workspace = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 security-framework = "3"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["NSView", "NSWorkspace"] }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["NSView", "NSWindow", "NSWorkspace"] }
 objc2-foundation = { version = "0.3", default-features = false, features = [
     "block2",
     "NSDistributedNotificationCenter",
     "NSNotification",
     "NSOperation",
     "NSString",
+    "NSTimer",
+    "objc2-core-foundation",
 ] }
 objc2-web-kit = { version = "0.3", default-features = false, features = ["WKWebView", "objc2-app-kit"] }
 

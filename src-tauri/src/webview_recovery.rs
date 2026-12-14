@@ -6,6 +6,8 @@ use objc2_foundation::{
 use std::{cell::RefCell, ffi::CString, ptr::NonNull};
 use tauri::{AppHandle, Manager, Runtime};
 
+mod layout;
+
 pub(crate) const RELOAD_MENU_ID: &str = "reload-main-page";
 
 // WKWebView hosts the page's layers separately from its AppKit background.
@@ -36,11 +38,24 @@ fn record(message: &str) {
 
 pub(crate) fn observe<R: Runtime>(app: &AppHandle<R>) {
     remove_observers();
+    if let Some(main) = app.get_webview_window("main") {
+        let logs = app.path().app_log_dir().ok();
+        let result = main.with_webview(move |webview| {
+            // Wry lends the main WKWebView on the AppKit thread. The monitor
+            // retains it until remove_observers, never the raw pointer.
+            let view = unsafe { &*webview.inner().cast::<objc2_web_kit::WKWebView>() };
+            layout::observe(view, logs);
+        });
+        if result.is_err() {
+            record("Could not observe main WebView layout");
+        }
+    }
     let app = app.clone();
     let redraw = RcBlock::new(move |notification: NonNull<NSNotification>| {
         // The notification center keeps this object alive during the call.
         let name = unsafe { notification.as_ref() }.name();
         request_redraw(&app, &name.to_string());
+        layout::check("wake-or-unlock");
     });
 
     let workspace = NSWorkspace::sharedWorkspace().notificationCenter();
@@ -72,6 +87,7 @@ pub(crate) fn observe<R: Runtime>(app: &AppHandle<R>) {
 }
 
 pub(crate) fn remove_observers() {
+    layout::stop();
     if let Some(remove) = REMOVE_OBSERVERS.take() {
         remove();
     }
