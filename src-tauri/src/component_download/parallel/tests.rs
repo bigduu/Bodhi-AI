@@ -309,3 +309,67 @@ async fn a_malformed_or_disconnected_chunk_resumes_from_the_committed_prefix() {
         assert_eq!(contents(&mut pending.file), BODY);
     }
 }
+
+#[tokio::test]
+async fn buffered_range_bytes_keep_a_busy_route_alive_before_the_first_write() {
+    use super::super::automatic::{download, Route};
+    use super::{CHUNK_SIZE, CONCURRENT_RANGES, MIN_REMAINING};
+
+    const SAMPLE: u64 = 256 * 1024;
+    let (listener, url) = listen().await;
+    let route = Route {
+        client: Client::builder().no_proxy().build().unwrap(),
+        url,
+        source: None,
+    };
+    let server = async {
+        let (_, stream) = accept_range(&listener).await;
+        let range = format!("bytes 0-0/{MIN_REMAINING}");
+        reply(stream, "206 Partial Content", Some(&range), 1, b"a")
+            .await
+            .unwrap();
+        let mut sockets = Vec::new();
+        for _ in 0..CONCURRENT_RANGES {
+            let (range, mut socket) = accept_range(&listener).await;
+            let range = range.strip_prefix("bytes=").unwrap();
+            let headers = format!(
+                "HTTP/1.1 206 Partial Content\r\nContent-Length: {CHUNK_SIZE}\r\nContent-Range: bytes {range}/{MIN_REMAINING}\r\n\r\n"
+            );
+            socket.write_all(headers.as_bytes()).await.unwrap();
+            socket
+                .write_all(&vec![1; SAMPLE as usize / CONCURRENT_RANGES])
+                .await
+                .unwrap();
+            sockets.push(socket);
+        }
+        sockets
+    };
+    let mut file = partial(&[]);
+    let prefix = file.try_clone().unwrap();
+    let buffered = Notify::new();
+    let mut report = |_, current, _| {
+        if current == SAMPLE {
+            buffered.notify_one();
+        }
+    };
+    let pending = download(&route, &mut file, MIN_REMAINING, &mut report, true, true);
+    tokio::pin!(pending);
+    let _sockets = tokio::select! {
+        sockets = timeout(DEADLINE, async {
+            let sockets = server.await;
+            buffered.notified().await;
+            sockets
+        }) => sockets.expect("report bytes before a complete range arrives"),
+        result = &mut pending => panic!("unexpected transfer result {result:?}"),
+    };
+    assert_eq!(prefix.metadata().unwrap().len(), 0);
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_secs(26)).await;
+    assert!(futures_util::poll!(&mut pending).is_pending());
+    // No more bytes arrived in the second window. It must still time out.
+    tokio::time::advance(Duration::from_secs(26)).await;
+    assert_eq!(
+        pending.await.unwrap_err().to_string(),
+        "Component download stalled"
+    );
+}
