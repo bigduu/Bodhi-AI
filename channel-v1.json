@@ -4854,6 +4854,133 @@
       "sequence": 29,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.13",
+        "sourceRevision": "955d6c8b8a7545132b17f3f1b41b754a85248b4b",
+        "manifest": {
+          "sha256": "6770410396aee112e23d8b65d52fe72b96d1ce900c897bee6f1d71aff3ea72c4",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "1a2690923d3796f17d0affc4fe29d3ed77f9bb8c837bccde64c735b18d44b01d",
+              "sizeBytes": 290589408
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "b1ace32fd6d8a4575e919eec99523493a4519d6674a42f38555ad0dc57835766",
+                "sizeBytes": 135226504
+              },
+              "receiptSha256": "e45796ac512a60c5efe156b5fc3d5419490530d293bf4b251b8dfa409edc3d55"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "a26a0feb6be7f04e80d7c89c899f9259038a36ab4a10c6b321be7679feb173c1",
+              "sizeBytes": 184131584
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "2727da8d8191231569bd01df985e8847d09c027523649b9224d32765364abd16",
+                "sizeBytes": 154111720
+              },
+              "receiptSha256": "c2493bd4bca20c50e14d863cbfcd9d94d9a967168e92ac45915f9c7d402e73bc"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "d51d93f0a8ff6b1728d5450ad78eb63d84bf7d616196f433c87401fcd853e444",
+              "sizeBytes": 286581416
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "5aa6e3c1526ad77d58b882649771e588e43cfcbf2dafabe24585480fa29d146f",
+                "sizeBytes": 163867311
+              },
+              "receiptSha256": "3eaedcf2e0ab8032f6b8201a34dad35d67ba2fdca06c9b3fc10bc7fbb8076e44"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "2a6acb8c8030da26b3829bdf92bb14514ff8a6312687289976b1138cf5fd9c09",
+              "sizeBytes": 209233920
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "ed594554aba8bc2248cb46c0c55a5ac5fb88368ca64bbbb070d8f2d911ddcfb2",
+                "sizeBytes": 158150979
+              },
+              "receiptSha256": "5a252943a62dffdda46aed4c02391e1ccc78feb930c4bf7d62807bf1d50cc97f"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "fa2d0d626e530f99f2e78fad0c200feedf206509aaff055f3cd0a52632a1a893",
+              "sizeBytes": 297824720
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "1d00a39b8796182d02a30624a10143af584654afef37a190cd88798ff911d4d9",
+                "sizeBytes": 156684830
+              },
+              "receiptSha256": "0d09753a40396b5ec420ff7297376ded159bab4c449200e03fcb93746a583260"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.16",
+        "sourceRevision": "25118fb4576be180f48e9f09d8e75e7ba99a4736",
+        "manifestSha256": "3241bd1214a6ed1f641998f9a3b12860163519455b217d59f7a6099031a6eb32",
+        "resourcesSha256": "98106ddebff9856edaeab271d73d92b9c8c404a48e97e4c15fc88cc53c59c6fa",
+        "tarball": {
+          "sha256": "9b20ed639efa3fd7c2857ab099c1f75a8ac889dff6defbf082d6ded709e91b6d",
+          "sizeBytes": 4043075
+        }
+      },
+      "changes": {
+        "bamboo": [],
+        "lotus": [
+          "Scope Actor reads and permission controls to the admitted chat transport (#978)",
+          "Keep Actor snapshots and orchestration out of the local Inspector (#978)",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-978-local-chat-capabilities",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-978-local-chat-capabilities",
+          "fix(sidebar): contain project status labels in the scrolling session list",
+          "Merge pull request #1265 from bigduu/codex/lotus-978-local-chat-capabilities",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-sidebar-scroll-boundary",
+          "test(sidebar): check the chat shell after sending a multiline draft",
+          "Warn before discarding New Session and local chat drafts on reload (#979)",
+          "Keep reload protection while the original local draft can still be restored (#979)",
+          "Merge pull request #1272 from bigduu/codex/lotus-979-unrecoverable-drafts",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-sidebar-scroll-boundary",
+          "Merge pull request #1267 from bigduu/codex/lotus-sidebar-scroll-boundary"
+        ]
+      },
+      "sequence": 30,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
