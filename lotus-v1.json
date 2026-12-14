@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 20,
-  "recommendedVersion": "2026.12.15",
+  "revision": 21,
+  "recommendedVersion": "2026.12.16",
   "releases": [
     {
       "release": {
@@ -793,6 +793,33 @@
         "Merge pull request #1262 from bigduu/codex/compaction-progress",
         "Merge remote-tracking branch 'origin/dev' into codex/lotus-p5-decision-routes",
         "Merge pull request #1264 from bigduu/codex/lotus-p5-decision-routes"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.16",
+        "sourceRevision": "25118fb4576be180f48e9f09d8e75e7ba99a4736",
+        "manifestSha256": "3241bd1214a6ed1f641998f9a3b12860163519455b217d59f7a6099031a6eb32",
+        "resourcesSha256": "98106ddebff9856edaeab271d73d92b9c8c404a48e97e4c15fc88cc53c59c6fa",
+        "tarball": {
+          "sha256": "9b20ed639efa3fd7c2857ab099c1f75a8ac889dff6defbf082d6ded709e91b6d",
+          "sizeBytes": 4043075
+        }
+      },
+      "changes": [
+        "Scope Actor reads and permission controls to the admitted chat transport (#978)",
+        "Keep Actor snapshots and orchestration out of the local Inspector (#978)",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-978-local-chat-capabilities",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-978-local-chat-capabilities",
+        "fix(sidebar): contain project status labels in the scrolling session list",
+        "Merge pull request #1265 from bigduu/codex/lotus-978-local-chat-capabilities",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-sidebar-scroll-boundary",
+        "test(sidebar): check the chat shell after sending a multiline draft",
+        "Warn before discarding New Session and local chat drafts on reload (#979)",
+        "Keep reload protection while the original local draft can still be restored (#979)",
+        "Merge pull request #1272 from bigduu/codex/lotus-979-unrecoverable-drafts",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-sidebar-scroll-boundary",
+        "Merge pull request #1267 from bigduu/codex/lotus-sidebar-scroll-boundary"
       ]
     }
   ]
