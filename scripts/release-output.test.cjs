@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const { execFileSync, spawnSync } = require("node:child_process");
 const out = require("./release-output.cjs");
 const finalizer = require("./release-finalizer-v2.cjs");
-const { FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, LEGACY_FEATURE_WORKFLOW_BLOB,
+const { FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, LEGACY_FEATURE_WORKFLOW_BLOB,
   ADMISSION_SCHEMA, ADMISSION_KIND } = require("./release-source.cjs");
 const C = "c".repeat(40), S = "a".repeat(40), T = "b".repeat(40);
 const env = { GITHUB_REPOSITORY: out.REPOSITORY, RELEASE_VERSION: "2026.10.30", EXPECTED_SOURCE_SHA: S,
@@ -143,7 +143,7 @@ test("the unbound CLI context defaults to v2 while a reviewed v3 context names i
     "Bodhi.AI_2026.10.30_aarch64.AppImage", "Bodhi.AI_2026.10.30_arm64.deb", "Bodhi.AI-2026.10.30-1.aarch64.rpm",
   ]);
   assert.deepEqual(out.names(ctx.version, ARM_WINDOWS), ["Bodhi.AI_2026.10.30_arm64-setup.exe"]);
-  assert.throws(() => out.releaseContext({ ...ctx, v3FeatureWorkflowBlob: FEATURE_WORKFLOW_BLOB }), /reviewed v3 feature workflow blob/);
+  assert.throws(() => out.releaseContext({ ...ctx, v3FeatureWorkflowBlob: FEATURE_WORKFLOW_BLOB }), /reviewed five-target feature workflow blob/);
 });
 test("a trusted dispatcher selects the matrix from the frozen CI workflow, including on recovery", () => {
   const recoveryController = "d".repeat(40);
@@ -162,6 +162,9 @@ test("a trusted dispatcher selects the matrix from the frozen CI workflow, inclu
   feature = ARM64_FEATURE_WORKFLOW_BLOB;
   const native = finalizer.recoverContext(ctx, recoveryController, request);
   assert.equal(out.releaseContract(native).schemaVersion, 3);
+  feature = FORK_FEATURE_WORKFLOW_BLOB;
+  assert.deepEqual(out.releaseMatrix(out.originalContext(ctx, C, request)), out.releaseMatrix(native));
+
   assert.deepEqual(out.releaseMatrix(native).include.slice(-2), [
     { target: ARM_LINUX, platform: "ubuntu-22.04-arm", bundles: "appimage,deb,rpm" },
     { target: ARM_WINDOWS, platform: "windows-11-arm", bundles: "nsis" },
@@ -254,7 +257,7 @@ test("v3 assembles five exact original targets and verifies all eleven retained 
 test("v3 refuses unrelated workflow evidence, mixed reservations and missing ARM64 originals", t => {
   const f = fixture(v3Context), a = adapters(f);
   assert.throws(() => out.verifyReservation(f.reservation, ctx));
-  assert.throws(() => out.verifyReservation(f.reservation, { ...v3Context, v3FeatureWorkflowBlob: "2".repeat(40) }), /reviewed v3 feature workflow blob/);
+  assert.throws(() => out.verifyReservation(f.reservation, { ...v3Context, v3FeatureWorkflowBlob: "2".repeat(40) }), /Unreviewed feature workflow/);
   assert.throws(() => out.verifyReservation({ ...f.reservation, admission: { ...f.reservation.admission, workflowBlob: FEATURE_WORKFLOW_BLOB } },
     v3Context), /differs from the reviewed feature workflow/);
   assert.throws(() => out.verifyReservation({ ...f.reservation, admission: { ...f.reservation.admission, jobs: f.reservation.admission.jobs.slice(0, 6) } }, v3Context));
