@@ -5,6 +5,12 @@ use std::time::Duration;
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum DownloadSource {
+    Auto,
+    // Actual transport labels for progress only, never saved preferences.
+    #[serde(skip_deserializing)]
+    Tencent,
+    #[serde(skip_deserializing)]
+    NpmMirror,
     #[default]
     #[serde(rename = "github")]
     GitHub,
@@ -25,6 +31,16 @@ pub(crate) struct DownloadSettings {
 }
 
 impl DownloadSettings {
+    pub fn uses_npm(&self) -> bool {
+        matches!(self.source, DownloadSource::Auto | DownloadSource::Npm)
+    }
+
+    pub fn registry_override(&self) -> Option<&str> {
+        self.npm_registry_url
+            .as_deref()
+            .filter(|_| self.source == DownloadSource::Npm)
+    }
+
     pub fn validated(mut self) -> Result<Self, String> {
         self.proxy_url = optional_url(self.proxy_url);
         self.mirror_url = optional_url(self.mirror_url);
@@ -63,8 +79,8 @@ impl DownloadSettings {
         use DownloadSource::*;
         let github = official.host_str() == Some("github.com");
         match (self.source, github) {
-            (Npm, _) if official.host_str() == Some("registry.npmjs.org") => {
-                let selected = match self.npm_registry_url.as_deref() {
+            (Auto | Npm, _) if official.host_str() == Some("registry.npmjs.org") => {
+                let selected = match self.registry_override() {
                     Some(base) => {
                         let mut url = mirror(base)?;
                         url.set_path(&format!(
@@ -109,6 +125,8 @@ impl DownloadSettings {
     pub fn artifact_client(&self, official: &Url, selected: &Url) -> Result<Client, String> {
         let github = official.host_str() == Some("github.com");
         let original = official.origin();
+        let automatic = self.source == DownloadSource::Auto
+            && official.host_str() == Some("registry.npmjs.org");
         let selected = selected.origin();
         let redirects = if !github && original == selected {
             Policy::none()
@@ -127,7 +145,10 @@ impl DownloadSettings {
                 if attempt.previous().len() < 5
                     && url.scheme() == "https"
                     && has_no_credentials(url)
-                    && (url.origin() == selected || url.origin() == original || from_github)
+                    && (url.origin() == selected
+                        || url.origin() == original
+                        || from_github
+                        || npm_cdn_redirect(attempt.previous(), url))
                 {
                     attempt.follow()
                 } else {
@@ -142,12 +163,47 @@ impl DownloadSettings {
             .no_zstd()
             .referer(false)
             .redirect(redirects)
-            .connect_timeout(Duration::from_secs(15))
-            .read_timeout(Duration::from_secs(60))
+            .connect_timeout(Duration::from_secs(if automatic { 5 } else { 15 }))
+            .read_timeout(Duration::from_secs(if automatic { 10 } else { 60 }))
             .timeout(Duration::from_secs(20 * 60))
             .build()
             .map_err(|error| error.without_url().to_string())
     }
+}
+
+// npmmirror serves tarballs from a separate CDN. Only accept the matching
+// package and version, in one HTTPS hop from the built-in registry.
+pub(crate) fn npm_cdn_redirect(previous: &[Url], next: &Url) -> bool {
+    let [from] = previous else { return false };
+    if [from, next].iter().any(|url| {
+        url.scheme() != "https"
+            || url.port_or_known_default() != Some(443)
+            || !has_no_credentials(url)
+            || url.query().is_some()
+            || url.fragment().is_some()
+    }) || from.host_str() != Some("registry.npmmirror.com")
+        || next.host_str() != Some("cdn.npmmirror.com")
+    {
+        return false;
+    }
+    let Some((package, file)) = from
+        .path()
+        .strip_prefix("/@bigduu/")
+        .and_then(|p| p.split_once("/-/"))
+    else {
+        return false;
+    };
+    let Some(version) = file
+        .strip_prefix(package)
+        .and_then(|s| s.strip_prefix('-'))
+        .and_then(|s| s.strip_suffix(".tgz"))
+    else {
+        return false;
+    };
+    !package.is_empty()
+        && !package.contains('/')
+        && semver::Version::parse(version).is_ok()
+        && next.path() == format!("/packages/%40bigduu/{package}/{version}/{file}")
 }
 
 fn optional_url(value: Option<String>) -> Option<String> {

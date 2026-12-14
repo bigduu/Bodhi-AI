@@ -92,7 +92,7 @@ pub(crate) async fn prepare_kernel(
 
     let download = loop {
         let selected = settings.borrow_and_update().clone();
-        if selected.source == DownloadSource::Npm {
+        if selected.uses_npm() {
             let load = npm::load_bamboo(&selected, candidate);
             let Some(package) = while_selected(&mut settings, &selected, load).await else {
                 continue;
