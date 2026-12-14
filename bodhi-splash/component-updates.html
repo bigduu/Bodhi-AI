@@ -27,6 +27,7 @@
     fieldset { display: grid; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
     .setting { display: grid; gap: 4px; }
     .setting[hidden] { display: none; }
+    #download-detail { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
     #auto-check-hours { width: 8ch; }
     #auto-lotus { width: 16px; height: 16px; margin: 0 7px 0 0; vertical-align: middle; accent-color: #c2dcff; }
     .settings-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -164,6 +165,7 @@
         <div class="row">
           <label for="source" data-i18n="source.label">Download source</label>
           <select id="source">
+            <option value="auto" data-i18n="source.auto">Automatic (prefer official)</option>
             <option value="github" data-i18n="source.github">GitHub</option>
             <option value="npm">npm Registry</option>
             <option value="gh-proxy">gh-proxy.com</option>
@@ -171,6 +173,7 @@
             <option value="custom" data-i18n="source.custom">Custom mirror</option>
           </select>
         </div>
+        <small id="auto-hint" data-i18n="source.autoHint" hidden>Compare the official npm registry, Tencent Cloud and npmmirror before downloading. Use the official source unless a mirror is clearly faster.</small>
         <div class="setting" id="npm-settings" hidden>
           <div class="row">
             <label for="npm-registry" data-i18n="source.npmRegistry">npm download mirror</label>

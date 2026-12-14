@@ -58,6 +58,7 @@ function renderCheckInterval(hours, autoLotus) {
 }
 
 function showSettingsState() {
+  get("auto-hint").hidden = get("source").value !== "auto";
   const npm = get("source").value === "npm";
   get("npm-settings").hidden = !npm;
   get("npm-registry").disabled = !npm;
@@ -314,6 +315,7 @@ function render(snapshot) {
 
   const transfer = display.progress;
   get("download").hidden = !transfer;
+  get("download-detail").textContent = i18n.transferText(transfer);
   if (transfer) {
     const meter = get("progress");
     const total = transfer.total;
@@ -323,7 +325,6 @@ function render(snapshot) {
     } else {
       meter.removeAttribute("value");
     }
-    get("download-detail").textContent = i18n.transferText(transfer);
   }
 
   const historyKey = JSON.stringify([snapshot.locale, history]);

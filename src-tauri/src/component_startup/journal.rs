@@ -142,14 +142,48 @@ pub(super) fn read_settings(profile: &Profile) -> Result<DownloadSettings, Strin
     if let Some(settings) = read_json::<DownloadSettings>(profile, DOWNLOAD_SETTINGS)? {
         return settings.validated();
     }
+    // Old journals always wrote GitHub for untouched profiles. An explicit
+    // selection (including GitHub) lives in DOWNLOAD_SETTINGS and wins above.
+    let source = match Journal::read(profile)?.source {
+        DownloadSource::GitHub => DownloadSource::Auto,
+        legacy => legacy,
+    };
     Ok(DownloadSettings {
-        source: Journal::read(profile)?.source,
+        source,
         ..DownloadSettings::default()
     })
 }
 
 pub(super) fn save_settings(profile: &Profile, settings: &DownloadSettings) -> Result<(), String> {
     save_json(profile, DOWNLOAD_SETTINGS, settings)
+}
+
+#[test]
+fn auto_is_only_the_unsaved_default_and_never_changes_a_saved_source() {
+    let root = tempfile::tempdir().unwrap();
+    let profile = Profile::open(root.path()).unwrap();
+    assert_eq!(
+        read_settings(&profile).unwrap().source,
+        DownloadSource::Auto
+    );
+    Journal::default().save(&profile).unwrap();
+    assert_eq!(
+        read_settings(&profile).unwrap().source,
+        DownloadSource::Auto
+    );
+    for source in [
+        DownloadSource::GitHub,
+        DownloadSource::Npm,
+        DownloadSource::Auto,
+    ] {
+        let saved = DownloadSettings {
+            source,
+            proxy_url: Some("http://127.0.0.1:2180".into()),
+            ..Default::default()
+        };
+        save_settings(&profile, &saved).unwrap();
+        assert_eq!(read_settings(&profile).unwrap(), saved);
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -186,20 +186,27 @@ pub(super) async fn load_catalog_files<const N: usize>(
     names: [&str; N],
     on_fallback: impl FnOnce(NpmFallback) + Send,
 ) -> Result<Option<[Vec<u8>; N]>, ReleaseCheckError> {
-    if settings.source != DownloadSource::Npm {
+    if !settings.uses_npm() {
         return Ok(None);
     }
     let client = producer_client(settings, "npm component catalog")?;
     // The official registry fixes the approved catalog version and SHA-512.
     // Mirrors transport those bytes but cannot choose a new release identity.
-    fetch_catalog(
+    let result = fetch_catalog(
         &client,
         REGISTRY,
-        settings.npm_registry_url.as_deref().unwrap_or(REGISTRY),
+        settings.registry_override().unwrap_or(REGISTRY),
         names,
         on_fallback,
     )
-    .await
+    .await;
+    match result {
+        Err(ReleaseCheckError::Unavailable(_)) if settings.source == DownloadSource::Auto => {
+            log::info!("Official npm catalog unavailable. Trying the official GitHub catalog.");
+            Ok(None)
+        }
+        result => result,
+    }
 }
 
 async fn fetch_catalog<const N: usize>(
@@ -307,7 +314,7 @@ pub(crate) async fn load_bamboo(
     candidate: &Candidate<'_>,
 ) -> Result<Option<BambooPackage>, String> {
     let client = producer_client(settings, "npm Bamboo component")?;
-    let registry = settings.npm_registry_url.as_deref().unwrap_or(REGISTRY);
+    let registry = settings.registry_override().unwrap_or(REGISTRY);
     let package = fetch_package(
         &client,
         registry,
@@ -318,6 +325,10 @@ pub(crate) async fn load_bamboo(
     .await;
     match package {
         Ok(package) => bamboo_package(&package, candidate).map(Some),
+        Err(ReleaseCheckError::Unavailable(_)) if settings.source == DownloadSource::Auto => {
+            log::info!("Official Bamboo npm metadata unavailable. Trying GitHub.");
+            Ok(None)
+        }
         Err(ReleaseCheckError::NpmNotFound(address)) => {
             log::info!("npm Registry returned HTTP 404 for {address}. Trying GitHub.");
             Ok(None)

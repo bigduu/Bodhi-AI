@@ -1,8 +1,9 @@
 //! Acquire immutable component artifacts using a profile-local partial file.
+mod automatic;
 mod parallel;
 mod settings;
 
-pub(crate) use settings::{DownloadSettings, DownloadSource};
+pub(crate) use settings::{npm_cdn_redirect, DownloadSettings, DownloadSource};
 
 use crate::bamboo_profile::{create_directory, is_link, open_state_file, Profile};
 use crate::component_channel::Asset;
@@ -124,54 +125,92 @@ pub(crate) async fn acquire_asset_for_settings(
 ) -> Result<Option<VerifiedDownload>, AssetDownloadError> {
     let official = Url::parse(official).map_err(|_| "Invalid official artifact URL")?;
     let mut partial = Partial::open(profile, &official, expected)?;
-    let mut tried_clean = false;
+    let total = expected.size_bytes;
     loop {
         let selected = settings.borrow_and_update().clone();
         if bound.is_some_and(|bound| bound != &selected) {
             return Ok(None);
         }
-        let (url, source) = selected.route(&official)?;
-        let client = selected.artifact_client(&official, &url)?;
-        let mut report = |received| progress(source, received, expected.size_bytes);
-        let work = transfer_asset(
-            &client,
-            &url,
-            &mut partial.file,
-            expected.size_bytes,
-            &mut report,
-            !tried_clean,
-        );
-        let Some(result) = while_selected(&mut settings, &selected, work).await else {
-            if bound.is_some() {
-                return Ok(None);
-            }
+        let complete = partial.file.metadata().map_err(|e| e.to_string())?.len() == total;
+        let plan = automatic::plan(&selected, &official, total, complete);
+        let Some(routes) = while_selected(&mut settings, &selected, plan).await else {
             continue;
         };
-        let can_retry_clean = result?;
-        let expected = expected.clone();
-        let (checked, valid) = tokio::task::spawn_blocking(move || {
-            let valid = partial.matches(&expected)?;
-            Ok::<_, io::Error>((partial, valid))
-        })
-        .await
-        .map_err(|error| error.to_string())?
-        .map_err(|error| error.to_string())?;
+        let (checked, verified) = try_routes(
+            partial,
+            expected,
+            &mut settings,
+            &selected,
+            routes?,
+            &mut progress,
+        )
+        .await?;
         partial = checked;
-        if valid {
+        if verified {
             let path = TempPath::from_path(partial.path);
             return Ok(Some(VerifiedDownload {
                 file: NamedTempFile::from_parts(partial.file, path),
                 _lock: partial.lock,
             }));
         }
-        if bound.is_some_and(|bound| bound != &*settings.borrow()) {
-            return Ok(None);
-        }
-        if !can_retry_clean || tried_clean {
-            return Err("The downloaded bytes failed the component catalog SHA-256 check.".into());
-        }
-        tried_clean = true;
     }
+}
+
+// Keep the profile lock and the existing partial file across source changes. A
+// settings change cancels network work, but never interrupts file verification.
+async fn try_routes(
+    mut partial: Partial,
+    expected: &Asset,
+    settings: &mut watch::Receiver<DownloadSettings>,
+    selected: &DownloadSettings,
+    routes: Vec<automatic::Route>,
+    progress: &mut (impl FnMut(Option<DownloadSource>, u64, u64) + Send),
+) -> Result<(Partial, bool), AssetDownloadError> {
+    let mut routes = routes.into_iter().peekable();
+    while let Some(route) = routes.next() {
+        for clean in [false, true] {
+            let work = automatic::download(
+                &route,
+                &mut partial.file,
+                expected.size_bytes,
+                progress,
+                !clean,
+                routes.peek().is_some(),
+            );
+            let Some(result) = while_selected(settings, selected, work).await else {
+                return Ok((partial, false));
+            };
+            let can_retry_clean = match result {
+                Ok(value) => value,
+                Err(error) if routes.peek().is_some() => {
+                    log::info!(
+                        "Component transfer failed on {:?} ({error}). Trying another source.",
+                        route.source
+                    );
+                    break;
+                }
+                Err(error) => return Err(error),
+            };
+            let identity = expected.clone();
+            let (checked, valid) = tokio::task::spawn_blocking(move || {
+                let valid = partial.matches(&identity)?;
+                Ok::<_, io::Error>((partial, valid))
+            })
+            .await
+            .map_err(|error| error.to_string())?
+            .map_err(|error| error.to_string())?;
+            partial = checked;
+            if valid || *settings.borrow() != *selected {
+                return Ok((partial, valid));
+            }
+            // matches() discarded the bad file. A resumed or parallel transfer
+            // gets one clean serial retry, then only a different source can help.
+            if !can_retry_clean {
+                break;
+            }
+        }
+    }
+    Err("The downloaded bytes failed the component catalog SHA-256 check.".into())
 }
 
 /// Open an imported file without following links or reading special files.

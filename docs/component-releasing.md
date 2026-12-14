@@ -167,6 +167,22 @@ installation. Verify each new bootstrap pair before marking it eligible.
 
 ## Applying an update in Bodhi
 
+Open **Download settings** on the startup screen or in **Help → Versions and
+Updates**. **Automatic (prefer official)** is the default for profiles without
+a saved source or a legacy mirror. Saved choices and the proxy are preserved.
+Select **GitHub** or **npm Registry** with the mirror field empty to avoid
+contacting the built-in mirrors.
+
+Automatic mode reads version information from the official npm registry and
+can use the official GitHub records when npm is unavailable. Before transferring
+Bamboo, its browser runtime or Lotus, Bodhi requests the first 8 KiB of the
+same archive from npm, Tencent Cloud and npmmirror in parallel. Each round
+has a 1.25 second limit. A mirror needs two consistent wins by at least 80 ms
+and 25% over npm, or two unavailable npm samples. Close mirror results,
+inconsistent measurements and missing evidence favor npm. Unavailable or
+stalled transfers can switch sources. Only files matching the approved size
+and SHA-256 are accepted. The selected transport is shown for each download.
+
 Select **npm Registry** in **Download settings** to use an optional HTTPS npm
 mirror, including a registry under a path such as `https://example.org/npm/`.
 Use **Use official registry** and save to clear the override. The official

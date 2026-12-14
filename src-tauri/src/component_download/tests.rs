@@ -145,6 +145,123 @@ async fn interrupted_bytes_survive_reopening_and_resume_from_another_source() {
 }
 
 #[tokio::test]
+async fn probes_stop_after_a_valid_prefix_even_when_the_origin_ignores_ranges() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = Url::parse(&format!("http://{}/asset", listener.local_addr().unwrap())).unwrap();
+    let server = tokio::spawn(async move {
+        let (stream, _) = listener.accept().await.unwrap();
+        let mut stream = BufReader::new(stream);
+        let mut request = String::new();
+        while !request.ends_with("\r\n\r\n") {
+            assert!(stream.read_line(&mut request).await.unwrap() > 0);
+        }
+        assert!(request.to_lowercase().contains("range: bytes=0-8191"));
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 999999\r\n\r\n")
+            .await
+            .unwrap();
+        stream.write_all(&[0x1f, 0x8b, 0x08]).await.unwrap();
+        stream.write_all(&[0; 8189]).await.unwrap();
+        stream
+    });
+    let route = automatic::Route {
+        client: local_client(),
+        url,
+        source: Some(DownloadSource::Tencent),
+    };
+    assert!(route.sample(999999).await.is_some());
+    drop(server.await.unwrap());
+}
+
+#[tokio::test]
+async fn probes_reject_http_errors_html_and_mismatched_content_ranges() {
+    for response in [
+        "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabcdefghij",
+        "HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\n\r\n",
+        "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-9/11\r\nContent-Length: 10\r\n\r\nabcdefghij",
+    ] {
+        let (url, requests) = serve(&[response]).await;
+        let route = automatic::Route { client: local_client(), url, source: Some(DownloadSource::Npm) };
+        assert!(route.sample(10).await.is_none());
+        assert!(requests.await.unwrap()[0].to_lowercase().contains("range: bytes=0-9"));
+    }
+}
+
+#[tokio::test]
+async fn a_stalled_connection_yields_to_the_next_route_with_a_bounded_wait() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = Url::parse(&format!("http://{}/asset", listener.local_addr().unwrap())).unwrap();
+    let route = automatic::Route {
+        client: Client::builder().no_proxy().build().unwrap(),
+        url,
+        source: Some(DownloadSource::Tencent),
+    };
+    let mut file = tempfile::tempfile().unwrap();
+    let mut report = |_, _, _| {};
+    let pending = automatic::download(&route, &mut file, 10, &mut report, true, true);
+    tokio::pin!(pending);
+    let _socket = tokio::select! {
+        socket = listener.accept() => socket.unwrap(),
+        result = &mut pending => panic!("unexpected transfer result {result:?}"),
+    };
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_secs(26)).await;
+    assert_eq!(
+        pending.await.unwrap_err().to_string(),
+        "Component download stalled"
+    );
+}
+
+#[tokio::test]
+async fn a_failed_or_corrupt_mirror_uses_the_official_bytes_under_the_same_profile_lock() {
+    for bad in [
+        "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n0123456789",
+        "HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\n\r\n",
+    ] {
+        let (mirror, first) = serve(&[bad]).await;
+        let (url, second) =
+            serve(&["HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabcdefghij"]).await;
+        let scratch = tempfile::tempdir().unwrap();
+        let profile = Profile::open(scratch.path()).unwrap();
+        let partial = Partial::open(&profile, &url, &identity()).unwrap();
+        let selected = DownloadSettings {
+            source: DownloadSource::Auto,
+            ..Default::default()
+        };
+        let (_sender, mut settings) = watch::channel(selected.clone());
+        let routes = vec![
+            automatic::Route {
+                client: local_client(),
+                url: mirror,
+                source: Some(DownloadSource::Tencent),
+            },
+            automatic::Route {
+                client: local_client(),
+                url,
+                source: Some(DownloadSource::Npm),
+            },
+        ];
+        let mut seen = vec![];
+        let (partial, valid) = try_routes(
+            partial,
+            &identity(),
+            &mut settings,
+            &selected,
+            routes,
+            &mut |source, _, _| seen.push(source.unwrap()),
+        )
+        .await
+        .unwrap();
+        assert!(valid);
+        assert_eq!(fs::read(partial.path).unwrap(), BODY);
+        seen.dedup();
+        assert_eq!(seen, [DownloadSource::Tencent, DownloadSource::Npm]);
+        assert_eq!(first.await.unwrap().len(), 1);
+        assert_eq!(second.await.unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
 async fn a_source_change_keeps_completed_bytes_and_releases_the_transfer_lock() {
     let scratch = tempfile::tempdir().unwrap();
     let profile = Profile::open(scratch.path()).unwrap();
