@@ -47,6 +47,7 @@
   "language.saveFailed": "无法切换语言",
   "locale.name": "简体中文",
   "menu.applyKernel": "应用 Bamboo 内核更新…",
+  "menu.devtools": "开发者工具",
   "menu.edit": "编辑",
   "menu.file": "文件",
   "menu.help": "帮助",

@@ -171,6 +171,14 @@ Each attempt produces a local entry in `~/Library/Logs/com.bodhi.app/webview-lay
 
 Run `cargo run --locked --manifest-path src-tauri/Cargo.toml --target aarch64-apple-darwin --example webview_alignment` in a macOS graphical session to exercise a transient offset, a 24-point frame shift, a 32-point bounds shift with a stationary frame and monitor cleanup in a disposable window.
 
+### Inspect frontend logs
+
+In the main Bodhi window, open **Help → Developer Tools** and select **Console** before reproducing the problem. Press `Option+Command+I` on macOS or `Ctrl+Shift+I` on Windows and Linux. Remove conversation text, secrets and local paths before sharing logs.
+
+The inspector starts closed in both development and release builds. To diagnose startup on macOS, quit Bodhi completely and run `BODHI_OPEN_DEVTOOLS=1 "/Applications/Bodhi AI.app/Contents/MacOS/bodhi"` in a terminal. The next normal launch keeps the inspector closed.
+
+On macOS, [Tauri uses a private inspector API](https://v2.tauri.app/develop/debug/#using-the-inspector-in-production). Builds with this feature enabled cannot be submitted to the Mac App Store.
+
 ### Runtime diagnostic env vars
 
 > These are actually read and honored in `src-tauri/src/lib.rs`.

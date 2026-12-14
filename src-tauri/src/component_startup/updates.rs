@@ -1414,6 +1414,7 @@ pub(crate) fn open<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
         return window.set_focus().map_err(|error| error.to_string());
     }
     WebviewWindowBuilder::new(app, MENU_ID, WebviewUrl::App(PAGE.into()))
+        .devtools(cfg!(debug_assertions))
         .title(i18n::active(app).text("updates.title"))
         .inner_size(690.0, 680.0)
         .min_inner_size(460.0, 420.0)
