@@ -47,6 +47,7 @@
   "language.saveFailed": "Could not change the language",
   "locale.name": "English",
   "menu.applyKernel": "Apply Bamboo update…",
+  "menu.devtools": "Developer Tools",
   "menu.edit": "Edit",
   "menu.file": "File",
   "menu.help": "Help",

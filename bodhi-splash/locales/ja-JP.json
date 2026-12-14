@@ -47,6 +47,7 @@
   "language.saveFailed": "言語を変更できませんでした",
   "locale.name": "日本語",
   "menu.applyKernel": "Bamboo のアップデートを適用…",
+  "menu.devtools": "開発者ツール",
   "menu.edit": "編集",
   "menu.file": "ファイル",
   "menu.help": "ヘルプ",
