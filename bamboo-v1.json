@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 21,
-  "recommendedVersion": "2026.12.11",
+  "revision": 22,
+  "recommendedVersion": "2026.12.12",
   "releases": [
     {
       "release": {
@@ -2976,6 +2976,125 @@
         "fix(orchestration): revalidate a nested Worker readiness change against the last Host offer",
         "Merge pull request #3962 from bigduu/bamboo/feat/orchestration-rescheduling",
         "另有 107 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/f5fd45ef385c3e22e9cae30a7ca6b105964c3d2f...978e550dceca72debaf9364d3656fee85a46921a"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.12",
+        "sourceRevision": "a9c6303d69f9a4cc90b04a9494b564bf119adcab",
+        "manifest": {
+          "sha256": "68b3595ab1fc047ea3992e6efc9e301999c3640b73cf2696cb5abfa2cc864772",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "ad79803f9c251d531baaee89f925f58ca14e7acea095f95ab28eb3b96b091066",
+              "sizeBytes": 289499536
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "af3fb0a2d4e04e47b67b879bf8b3d4e326f2df401871c326563d8988baeca405",
+                "sizeBytes": 135226566
+              },
+              "receiptSha256": "ba237732d2da3d0d914d8a7ff087a273bf8d72c8b48ca20f9b749be88a208550"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "d0bd6d168e7e8c761901c64656560c3a31d76ca3636faaafb4e095bcbd3652af",
+              "sizeBytes": 183619072
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "7b7c52972075680f7973f2754f02e0ffbb15c91d392445174646e238f66d0165",
+                "sizeBytes": 154111835
+              },
+              "receiptSha256": "53c2b438af16668d4b5ae3370f869ed541f05121a32b5ef0ce1db8b4ce9009c4"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "bf7de681e70988233ab9d177aa17bd329808c7032162ef14217bc94fc01d41c9",
+              "sizeBytes": 285693800
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "afbe294c9676246241583d4b61f99c9230f433c21a050ad12bd24d592fe455a9",
+                "sizeBytes": 163867379
+              },
+              "receiptSha256": "b55f1c730a65412791ccd99c3ec56711120f555a47c8f4af94c56d8d4b171db5"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "cd51cfd965483da8acafc74fea619f1d99c8255bb30595a57aeb1aff8a03585b",
+              "sizeBytes": 208742912
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "2326868c3b96f036d22512ce19d9b94c3fd1e91e8a36fc26f3b2fe3848bbdb39",
+                "sizeBytes": 158150967
+              },
+              "receiptSha256": "644576f05311e6b3ae6fa3abed8b83ae97e642a4471f86ecda2d3646a9d79f88"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "cae9b64fecfb6c1c2d3ccbda835de833067504c1228bc46d9eabd748841423b1",
+              "sizeBytes": 296833088
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "fbef1bcae06834b7e149b1c461f8ed1899485eb4a0912bde4221314c53661776",
+                "sizeBytes": 156683911
+              },
+              "receiptSha256": "ad3531dd9ba1a4f3559ed5a568e487e47181142a013535a26d96c8ba6731d3c9"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "Retain bounded phase observations for the typed chat reservation race",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1848-typed-chat-observations",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1848-typed-chat-observations",
+        "feat(orchestration): coordinate scoped waits, delivery evidence, Worker dispatch and replanning",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1848-typed-chat-observations",
+        "docs: keep orchestration examples with the pull request",
+        "fix(orchestration): serialize Inbox writer reuse with new launches and verify Manager consent",
+        "fix(orchestration): keep progress summaries and stale approvals out of delivery evidence",
+        "fix(orchestration): recheck the observed Git origin and revision before delivery",
+        "Keep orchestration evidence private and verify compact delegation boundaries",
+        "Merge pull request #3966 from bigduu/bamboo/feat/p3-orchestration",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1848-typed-chat-observations",
+        "fix(subagent): carry full_result through the subprocess reply limits",
+        "Merge pull request #3970 from bigduu/codex/bamboo-3968-worker-full-result",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1848-typed-chat-observations",
+        "test(engine): bound runner stack use and keep the Gold relay pending",
+        "Merge pull request #3973 from bigduu/codex/bamboo-3969-managed-test-stack",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1848-typed-chat-observations",
+        "Merge pull request #3972 from bigduu/codex/bamboo-1848-typed-chat-observations",
+        "test(engine): observe UTC expiry across four concurrent pre-ACK cases",
+        "Merge pull request #3974 from bigduu/codex/bamboo-1705-3777-pre-ack-expiry"
       ]
     }
   ]
