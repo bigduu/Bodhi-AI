@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 19,
-  "recommendedVersion": "2026.12.14",
+  "revision": 20,
+  "recommendedVersion": "2026.12.15",
   "releases": [
     {
       "release": {
@@ -754,6 +754,45 @@
         "Describe folded activity, failures and blockers to screen readers",
         "Center live progress above the composer with optional floating previews",
         "Merge pull request #1255 from bigduu/codex/lotus-composer-model-width"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.15",
+        "sourceRevision": "e59b6ac09be83f75e0e1ef697bb240894011d42a",
+        "manifestSha256": "fa9437785b99ad9538dda9ec689723f88ee89f7aa64868a1ae8aadc814098111",
+        "resourcesSha256": "a3189fbdc34a0e895bb1c5c12a973b9b70ca432d0d357c3f68d64a123db0e525",
+        "tarball": {
+          "sha256": "8e43ffd4b005d37df0fc2705ba7fa4448edf37a9600fffeb40ff18bcc7933430",
+          "sizeBytes": 4042802
+        }
+      },
+      "changes": [
+        "Open fresh Project trees along the active path and restore saved folds after search (#972)",
+        "Rank confirmed owner actions and preview desktop Project row drops (#1007)",
+        "Bind permission reads to session birth and reject drops across entire Discussion rows",
+        "Keep mixed activity counts on one line at minimum desktop width",
+        "Disclose the empty Project before creating a section-scoped worktree chat",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-972-project-sidebar",
+        "Offer native Bamboo dispatch, file permissions and exact rework in Project Ticket details",
+        "Refresh after leaving details and present only server-confirmed owner actions",
+        "Merge pull request #1256 from bigduu/codex/lotus-972-project-sidebar",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-p4-ticket-actions",
+        "Keep clarification questions in the session timeline (#1136)",
+        "Exercise persisted progress and reconnect against the inline question (#1136)",
+        "fix: reconcile compaction progress, cancellation and strategy changes",
+        "Merge pull request #1259 from bigduu/codex/lotus-p4-ticket-actions",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1136-inline-clarification",
+        "Merge remote-tracking branch 'origin/dev' into codex/compaction-progress",
+        "fix: wait for manual eligibility before retrying and explain rejected reasoning settings",
+        "Merge pull request #1261 from bigduu/codex/lotus-1136-inline-clarification",
+        "Merge remote-tracking branch 'origin/dev' into codex/compaction-progress",
+        "fix: suppress synthetic thinking during foreground compaction and verify the visible status",
+        "feat(projects): open verified Worker and Ticket decisions from the Inspector and board (#1263)",
+        "fix(inspector): preserve resumed Worker links alongside delivery evidence (#1263)",
+        "Merge pull request #1262 from bigduu/codex/compaction-progress",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-p5-decision-routes",
+        "Merge pull request #1264 from bigduu/codex/lotus-p5-decision-routes"
       ]
     }
   ]
