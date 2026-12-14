@@ -47,7 +47,8 @@ jobs:
           const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
           assert.equal(env.GITHUB_REPOSITORY, repository); assert.equal(env.GITHUB_EVENT_NAME, 'pull_request');
           assert.equal(event.repository.full_name, repository); assert.equal(pr.base.repo.full_name, repository);
-          assert.equal(pr.head.repo.full_name, repository); assert.equal(pr.base.ref, 'dev'); assert.equal(event.number, pr.number);
+          assert.ok(pr.head.repo && (pr.head.repo.full_name === repository || pr.head.repo.fork === true), 'Missing feature head repository');
+          positive(pr.head.repo.id); assert.equal(pr.base.ref, 'dev'); assert.equal(event.number, pr.number);
           assert.equal(env.GITHUB_REF, `refs/pull/${positive(pr.number)}/merge`);
           const snapshot = git('rev-parse', 'HEAD'), tree = git('rev-parse', 'HEAD^{tree}');
           assert.equal(env.GITHUB_SHA, snapshot); assert.equal(git('status', '--porcelain', '--untracked-files=all'), '');
@@ -65,6 +66,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: lts/*
+          package-manager-cache: false
 
       - name: Verify migration and docs boundaries
         run: |
@@ -119,7 +121,8 @@ jobs:
           const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
           assert.equal(env.GITHUB_REPOSITORY, repository); assert.equal(env.GITHUB_EVENT_NAME, 'pull_request');
           assert.equal(event.repository.full_name, repository); assert.equal(pr.base.repo.full_name, repository);
-          assert.equal(pr.head.repo.full_name, repository); assert.equal(pr.base.ref, 'dev'); assert.equal(event.number, pr.number);
+          assert.ok(pr.head.repo && (pr.head.repo.full_name === repository || pr.head.repo.fork === true), 'Missing feature head repository');
+          positive(pr.head.repo.id); assert.equal(pr.base.ref, 'dev'); assert.equal(event.number, pr.number);
           assert.equal(env.GITHUB_REF, `refs/pull/${positive(pr.number)}/merge`);
           const snapshot = git('rev-parse', 'HEAD'), tree = git('rev-parse', 'HEAD^{tree}');
           assert.equal(env.GITHUB_SHA, snapshot); assert.equal(git('status', '--porcelain', '--untracked-files=all'), '');
@@ -144,7 +147,8 @@ jobs:
         with:
           node-version: lts/*
           architecture: ${{ startsWith(matrix.target, 'aarch64-') && 'arm64' || 'x64' }}
-          cache: npm
+          cache: ${{ github.event.pull_request.head.repo.full_name == github.repository && 'npm' || '' }}
+          package-manager-cache: false
           cache-dependency-path: package-lock.json
 
       - name: Install shell dependencies
@@ -177,12 +181,14 @@ jobs:
           NODE
 
       - name: Cache exact published Bamboo assets
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/cache@v5
         with:
           path: src-tauri/.bamboo-sidecar-cache
           key: bodhi-bamboo-assets-v1-${{ matrix.target }}-${{ hashFiles('scripts/bamboo-sidecar-lock.json') }}
 
       - name: Rust test cache
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: swatinem/rust-cache@v2
         with:
           workspaces: ". -> target"
