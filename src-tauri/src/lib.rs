@@ -66,30 +66,20 @@ fn is_webview_diag_enabled() -> bool {
         .unwrap_or(false)
 }
 
-#[cfg(feature = "dev")]
-fn should_open_devtools() -> bool {
-    std::env::var("BODHI_OPEN_DEVTOOLS")
-        .map(|value| parse_truthy_flag(&value))
-        .unwrap_or(false)
-}
+const DEVTOOLS_MENU_ID: &str = "open-main-devtools";
+#[cfg(target_os = "macos")]
+const DEVTOOLS_SHORTCUT: &str = "Cmd+Alt+I";
+#[cfg(not(target_os = "macos"))]
+const DEVTOOLS_SHORTCUT: &str = "Ctrl+Shift+I";
 
-#[cfg(feature = "dev")]
-fn maybe_open_devtools<R: Runtime>(app: &App<R>) {
-    if !should_open_devtools() {
-        return;
-    }
-
+fn open_main_devtools<R: Runtime>(app: &tauri::AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
         window.open_devtools();
-        log::info!("[webview-diag] Opened devtools for main window");
+        log::info!("[webview-diag] Requested developer tools for main window");
     } else {
         log::warn!("[webview-diag] main window not found for devtools");
     }
 }
-
-/// No-op when the `dev` feature is disabled (release builds).
-#[cfg(not(feature = "dev"))]
-fn maybe_open_devtools<R: Runtime>(_app: &App<R>) {}
 
 fn schedule_webview_diag<R: Runtime>(app: &App<R>) {
     if !is_webview_diag_enabled() {
@@ -227,6 +217,11 @@ fn setup<R: Runtime>(app: &mut App<R>) -> std::result::Result<(), Box<dyn std::e
 
     #[cfg(target_os = "macos")]
     webview_recovery::observe(app.handle());
+
+    // Both the thin installer and the bundled app navigate this same WebView.
+    if std::env::var("BODHI_OPEN_DEVTOOLS").is_ok_and(|value| parse_truthy_flag(&value)) {
+        open_main_devtools(app.handle());
+    }
 
     let app_data_dir = app_settings::bamboo_dir();
     std::fs::create_dir_all(&app_data_dir)?;
@@ -388,7 +383,6 @@ fn setup<R: Runtime>(app: &mut App<R>) -> std::result::Result<(), Box<dyn std::e
         }
     });
 
-    maybe_open_devtools(app);
     schedule_webview_diag(app);
 
     // One-time first-launch offer, also available from the Help menu.
@@ -497,6 +491,13 @@ fn build_app_menu<R: Runtime>(
         )?)?;
     }
     help.append(&language_menu)?;
+    help.append(&MenuItem::with_id(
+        handle,
+        DEVTOOLS_MENU_ID,
+        locale.text("menu.devtools"),
+        true,
+        Some(DEVTOOLS_SHORTCUT),
+    )?)?;
 
     Ok(menu)
 }
@@ -593,6 +594,9 @@ pub fn run() {
                         .show(|_| {});
                 }
                 return;
+            }
+            if event.id() == DEVTOOLS_MENU_ID {
+                open_main_devtools(app);
             }
             if event.id() == cli_install::MENU_ID {
                 cli_install::run_from_menu(app);
@@ -724,6 +728,22 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn web_content_cannot_toggle_the_native_inspector() {
+        // Tauri includes the internal toggle in core:default when devtools is enabled.
+        for source in [
+            include_str!("../capabilities/default.json"),
+            include_str!("../capabilities/component-updates.json"),
+        ] {
+            let capability: serde_json::Value = serde_json::from_str(source).unwrap();
+            assert!(capability["permissions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|grant| grant == "core:webview:deny-internal-toggle-devtools"));
+        }
+    }
+
     #[test]
     fn ready_navigation_keeps_the_dev_origin_and_removes_startup_only_identity() {
         let startup = tauri::Url::parse("http://127.0.0.1:1420/__bodhi_startup?run=owned").unwrap();

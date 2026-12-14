@@ -13,6 +13,7 @@
   },
   "permissions": [
     "core:default",
+    "core:webview:deny-internal-toggle-devtools",
     "dialog:default",
     "fs:default",
     "fs:allow-write-file",

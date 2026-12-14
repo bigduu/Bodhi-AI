@@ -171,6 +171,14 @@ npm run test:managed-restart -- --help
 
 在 macOS 图形会话中运行 `cargo run --locked --manifest-path src-tauri/Cargo.toml --target aarch64-apple-darwin --example webview_alignment`，可用临时窗口验证短暂偏移、外框偏移 24 点、外框不动而内部原点偏移 32 点，以及移除监听后的行为。
 
+### 查看前端日志
+
+在 Bodhi 主窗口选择 **帮助 → 开发者工具**，切到 **控制台（Console）** 后再复现问题。macOS 可以按 `⌥⌘I`，Windows 和 Linux 可以按 `Ctrl+Shift+I`。分享日志前请先去掉对话内容、密钥和本地路径。
+
+开发版和发布版默认都不弹出控制台。排查启动问题时，可以完全退出 Bodhi 后，在 macOS 终端里运行 `BODHI_OPEN_DEVTOOLS=1 "/Applications/Bodhi AI.app/Contents/MacOS/bodhi"`。下次正常启动时控制台仍默认关闭。
+
+macOS 版使用了 [Tauri 的私有检查器 API](https://v2.tauri.app/develop/debug/#using-the-inspector-in-production)，启用此功能的构建不能提交至 Mac App Store。
+
 ### 运行时诊断环境变量
 
 > 以下变量在 `src-tauri/src/lib.rs` 中实际读取并生效。

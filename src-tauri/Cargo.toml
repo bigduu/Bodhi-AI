@@ -21,9 +21,8 @@ tauri-build = { workspace = true }
 
 [dependencies]
 # Tauri core and plugins
-# `devtools` is only enabled for development/debug builds via the `dev` feature
-# (wired to debug builds in build.rs). Release builds ship without devtools.
-tauri = { workspace = true }
+# Allow inspecting the main WebView in packaged desktop builds.
+tauri = { workspace = true, features = ["devtools"] }
 
 # Serialization
 serde = { workspace = true }
@@ -105,8 +104,7 @@ windows-sys = { version = "0.59", features = [
 
 [features]
 default = []
-# Enable the Tauri Web Inspector (devtools). Intended for development/debug
-# builds only; keep it out of `default` so release builds ship without it.
+# Retain compatibility with local scripts that pass --features dev.
 dev = ["tauri/devtools"]
 thin-shell = []
 
