@@ -38,7 +38,43 @@
     return (size / divisor).toLocaleString(locale, { maximumFractionDigits: 1 }) + " " + unit;
   }
 
-  function transferText({ file, source, received, total }) {
+  // Each window polls one active transfer. Start from the first observed offset,
+  // including for a resumed download, and average a short window of progress.
+  let samples = [];
+  let lastAdvance = 0;
+  function transferRate(progress) {
+    if (!progress || (progress.total > 0 && progress.received >= progress.total)) {
+      samples = [];
+      return "";
+    }
+    const now = performance.now();
+    const { file, source, received, total } = progress;
+    const previous = samples.at(-1);
+    if (!previous || previous.file !== file || previous.source !== source ||
+        previous.total !== total || received < previous.received || now - lastAdvance >= 5000) {
+      samples = [];
+      lastAdvance = now;
+    } else if (received > previous.received) {
+      lastAdvance = now;
+    }
+    samples.push({ file, source, received, total, time: now });
+    while (samples.length > 1 && samples[1].time <= now - 5000) samples.shift();
+    const elapsed = now - samples[0].time;
+    const delta = received - samples[0].received;
+    if (elapsed < 1000 || delta <= 0) return "";
+    const rate = delta * 1000 / elapsed;
+    const speed = bytes(Math.max(1, Math.round(rate))) + "/s";
+    if (!total) return speed;
+    const seconds = (total - received) / rate;
+    const [scale, unit] = seconds < 60 ? [1, "second"] : seconds < 3600 ? [60, "minute"] : [3600, "hour"];
+    const time = Math.ceil(seconds / scale).toLocaleString(locale, { style: "unit", unit, unitDisplay: "short" });
+    return speed + " · " + text("progress.remaining", { time });
+  }
+
+  function transferText(progress) {
+    const rate = transferRate(progress);
+    if (!progress) return "";
+    const { file, source, received, total } = progress;
     let counter = bytes(received);
     if (total > 0) {
       const percent = (Math.floor(100 * received / total) / 100).toLocaleString(locale, { style: "percent" });
@@ -46,7 +82,7 @@
     }
     const sourceName = source === "github" || source === "custom"
       ? text(`source.${source}`) : mirrors[source] || "npm";
-    return file + " · " + sourceName + " · " + counter;
+    return file + " · " + sourceName + " · " + counter + (rate ? "\n" + rate : "");
   }
 
   function renderNpmFallback(node, { display, settings }) {

@@ -26,6 +26,7 @@ if (window.__TAURI_INTERNALS__) {
       get("component-error").textContent = error || "";
       const progress = display.progress;
       transfer.hidden = !progress;
+      detail.textContent = i18n.transferText(progress);
       if (progress) {
         const total = progress.total;
         if (total > 0) {
@@ -34,7 +35,6 @@ if (window.__TAURI_INTERNALS__) {
         } else {
           meter.removeAttribute("value");
         }
-        detail.textContent = i18n.transferText(progress);
       }
       setTimeout(refresh, 600);
     } catch {
