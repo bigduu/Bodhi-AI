@@ -163,6 +163,14 @@ The visual record is an explicit headless black-box capture of the exact live ma
 
 `SIGINT` or `SIGTERM` at any phase, including dependency installation, Rust compilation, signing checks, API polling, and either capture prompt, aborts the gate with a nonzero result. Build commands run in owned process groups that are fully settled before failure is returned; request and polling work shares the same cancellation signal. The gate then closes any prompt, performs bounded identity-safe app/sidecar/provider cleanup, and writes a failed evidence report rather than silently succeeding.
 
+### macOS WebView alignment
+
+When the main WKWebView fills its parent, Bodhi checks two native origins. Its frame should start at the parent's bounds origin. Its own bounds should start at zero, even when the title bar overlaps the view. If either origin is off by at least two AppKit points for 300 ms, Bodhi realigns it in place, keeping the current page and input focus. After another 300 ms it checks the result. If the offset persists, it allows one retry after a five-second cooldown. Native view and window events drive these checks. Ordinary scrolling, page height changes and compositor-only shifts with unchanged native geometry are outside this detector.
+
+Each attempt produces a local entry in `~/Library/Logs/com.bodhi.app/webview-layout.jsonl`. Bodhi keeps one previous file, with a 128 KiB limit per file. Entries include UTC time, version, trigger, outcome and native geometry before and after the attempt. Rectangles use `[x, y, width, height]` in points. Compare `web_frame` with `content_bounds` and check the first two numbers of `web_bounds`. The top safe area (`safe_top`) and the top inset reported by WebKit (`obscured_top`, available on macOS 26 and later) provide context only. An unavailable or ambiguous sample gives `unconfirmed`. The monitor reads no page text, URLs, keys or screenshots.
+
+Run `cargo run --locked --manifest-path src-tauri/Cargo.toml --target aarch64-apple-darwin --example webview_alignment` in a macOS graphical session to exercise a transient offset, a 24-point frame shift, a 32-point bounds shift with a stationary frame and monitor cleanup in a disposable window.
+
 ### Runtime diagnostic env vars
 
 > These are actually read and honored in `src-tauri/src/lib.rs`.
