@@ -17,9 +17,10 @@ const LEGACY_FEATURE_WORKFLOW_BLOB = "492770d810a8c51df8f63057ed95f1446426c7c6";
 const CONTEXT_WORKFLOW_BLOB = "85fd611d3ee5171eb70b9c5a28d53c92a2c09c50";
 const FEATURE_WORKFLOW_BLOB = "577c4f021a0f543c7ceb06232504d87d07cd9a05";
 const ARM64_FEATURE_WORKFLOW_BLOB = "e7716b6d4c9a1ca26917c68d7ad57aa392c30b29";
+const FORK_FEATURE_WORKFLOW_BLOB = "90bc8842753b4af67c84dd0197d197f408c5aada";
 const MAIN_GATE = "Main Admission";
 const FEATURE_PRODUCERS = new Map([
-  [CONTEXT_WORKFLOW_BLOB, false], [FEATURE_WORKFLOW_BLOB, true], [ARM64_FEATURE_WORKFLOW_BLOB, true],
+  [CONTEXT_WORKFLOW_BLOB, false], [FEATURE_WORKFLOW_BLOB, true], [ARM64_FEATURE_WORKFLOW_BLOB, true], [FORK_FEATURE_WORKFLOW_BLOB, true],
 ]);
 const FEATURE_CONTEXT_SCHEMA = "bodhi-feature-context/v1";
 const ADMISSION_SCHEMA = 2;
@@ -43,7 +44,7 @@ function sha(value, label) { assert.match(value || "", SHA, `Invalid ${label}`);
 function featureTargets(workflowBlob) {
   assert.notEqual(workflowBlob, LEGACY_FEATURE_WORKFLOW_BLOB, "Legacy feature producer cannot authorize new releases or bootstrap");
   assert.ok(FEATURE_PRODUCERS.has(workflowBlob), "Unreviewed feature workflow");
-  return workflowBlob === ARM64_FEATURE_WORKFLOW_BLOB ? ARM64_NATIVE_TARGETS : NATIVE_TARGETS;
+  return [ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB].includes(workflowBlob) ? ARM64_NATIVE_TARGETS : NATIVE_TARGETS;
 }
 function workflow(value) {
   assert.equal(typeof value, "string");
@@ -199,7 +200,12 @@ function verifyAcceptedDev({ source, pullRequest, runId, attempt }, request = ap
   assert.equal(pr.state, "closed");
   assert.equal(pr.number, pullRequest);
   assert.equal(pr.base.repo.full_name, REPOSITORY);
-  assert.equal(pr.head.repo.full_name, REPOSITORY);
+  const foreignHead = pr.head.repo?.full_name !== REPOSITORY;
+  let forkId;
+  if (foreignHead) {
+    assert.equal(pr.head.repo?.fork, true, "Missing fork head repository");
+    forkId = id(pr.head.repo.id, "fork repository ID");
+  }
   assert.equal(pr.base.ref, "dev");
   assert.equal(pr.merge_commit_sha, source, "Cut must be the actual accepted dev merge");
   assert.ok(typeof pr.merged_at === "string" &&
@@ -222,6 +228,7 @@ function verifyAcceptedDev({ source, pullRequest, runId, attempt }, request = ap
   assert.equal(run.event, "pull_request");
   assert.equal(workflow(run.path), FEATURE_WORKFLOW);
   assert.equal(run.head_sha, head, "Feature run belongs to another head");
+  if (foreignHead) assert.equal(run.head_repository?.id, forkId, "Feature run belongs to another repository");
   assert.equal(run.run_attempt, attempt, "Feature attempt changed");
   assert.equal(run.status, "completed"); assert.equal(run.conclusion, "success");
   association(run, pullRequest, base, head);
@@ -262,7 +269,8 @@ function verifyAcceptedDev({ source, pullRequest, runId, attempt }, request = ap
   const blob = request(`contents/${FEATURE_WORKFLOW}?ref=${snapshot}`)?.sha;
   const nativeGates = [SOURCE_GATE, "Stage accepted inputs for debug assembly", "Run native shell unit tests",
     "Verify debug assembly inputs", "Run native actor and static frontend E2E", "Run native browser E2E"];
-  if (blob === ARM64_FEATURE_WORKFLOW_BLOB) nativeGates.splice(1, 0, NATIVE_ARCHITECTURE_GATE);
+  if (foreignHead) assert.equal(blob, FORK_FEATURE_WORKFLOW_BLOB, "Fork evidence requires the reviewed fork feature producer");
+  if (featureTargets(blob) === ARM64_NATIVE_TARGETS) nativeGates.splice(1, 0, NATIVE_ARCHITECTURE_GATE);
   const expected = new Map([
     ...featureTargets(blob).map((target) => [`Unit and E2E (${target})`, nativeGates]),
     ["Unit Tests", ["Require every unit test result"]], ["E2E Tests", ["Require every native E2E result"]],
@@ -284,10 +292,15 @@ function verifyAcceptedDev({ source, pullRequest, runId, attempt }, request = ap
   assert.ok(fresh.merged && fresh.state === "closed" && fresh.merge_commit_sha === source && fresh.head.sha === head && fresh.base.sha === base, "Feature PR changed during admission");
   assert.equal(fresh.number, pullRequest); assert.equal(fresh.base.ref, "dev");
   assert.equal(fresh.merged_at, pr.merged_at, "Feature merge time changed during admission");
-  assert.equal(fresh.base.repo.full_name, REPOSITORY); assert.equal(fresh.head.repo.full_name, REPOSITORY);
+  assert.equal(fresh.base.repo.full_name, REPOSITORY);
+  if (foreignHead) {
+    assert.equal(fresh.head.repo?.id, forkId, "Feature fork changed during admission");
+    assert.equal(fresh.head.repo.fork, true, "Feature fork changed during admission");
+  } else assert.equal(fresh.head.repo.full_name, REPOSITORY);
   assert.ok(latestRun.run_attempt === attempt && latestRun.status === "completed" && latestRun.conclusion === "success", "Feature run changed during admission");
   assert.equal(latestRun.id, runId); assert.equal(latestRun.repository.full_name, REPOSITORY);
   assert.equal(latestRun.event, "pull_request"); assert.equal(workflow(latestRun.path), FEATURE_WORKFLOW); assert.equal(latestRun.head_sha, head);
+  if (foreignHead) assert.equal(latestRun.head_repository?.id, forkId, "Feature run repository changed during admission");
   association(latestRun, pullRequest, base, head);
   const currentDev = devHead(request("branches/dev"));
   if (currentDev !== observedDev) {
@@ -315,7 +328,7 @@ function main() {
   fs.writeFileSync(output, JSON.stringify({ ...proof, controller, lockHashes: product.lockHashes,
     frontend: product.frontend }, null, 2) + "\n", { flag: "wx" });
 }
-module.exports = { LEGACY_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB,
+module.exports = { LEGACY_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB,
   MAIN_GATE, FEATURE_PRODUCERS, featureTargets, FEATURE_CONTEXT_SCHEMA, ADMISSION_SCHEMA, ADMISSION_KIND,
   requireController, requireProduct, sourceFromLog, contextFromLog, executionOrigin, devHead, verifyAcceptedDev, admitFeature };
 if (require.main === module) { try { main(); } catch (error) { console.error(`Bodhi source: ${error.message}`); process.exitCode = 1; } }

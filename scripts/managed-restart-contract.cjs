@@ -370,10 +370,26 @@ async function runInterruptibleCommand(command, args, options = {}) {
   });
   let stdout = "";
   let stderr = "";
+  const TRUNCATION_NOTICE = "[earlier output truncated]\n";
   const append = (current, chunk) => {
     const combined = current + chunk.toString("utf8");
-    if (Buffer.byteLength(combined) <= maxOutputBytes) return combined;
-    return `[earlier output truncated]\n${combined.slice(-Math.floor(maxOutputBytes / 2))}`;
+    if(Buffer.byteLength(combined) <= maxOutputBytes) {
+      return combined;
+    }
+
+    const noticeBytes = Buffer.byteLength(TRUNCATION_NOTICE);
+    const tailBudget = Math.max(0, Math.min(Math.floor(maxOutputBytes / 2), maxOutputBytes - noticeBytes));
+    if(tailBudget === 0) {
+      return Buffer.from(TRUNCATION_NOTICE).subarray(0, maxOutputBytes).toString("utf8");
+    }
+
+    const buf = Buffer.from(combined, "utf8");
+    let start = Math.max(0, buf.length - tailBudget);
+    while(start < buf.length && (buf[start] & 0xc0) === 0x80) {
+      start += 1;
+    }
+
+    return `${TRUNCATION_NOTICE}${buf.subarray(start).toString("utf8")}`;
   };
   child.stdout?.on("data", (chunk) => {
     stdout = append(stdout, chunk);
