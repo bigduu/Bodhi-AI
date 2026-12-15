@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 22,
-  "recommendedVersion": "2026.12.17",
+  "revision": 23,
+  "recommendedVersion": "2026.12.18",
   "releases": [
     {
       "release": {
@@ -896,6 +896,38 @@
         "Check the saved theme after the sidebar has mounted (#1131)",
         "Clarify legacy and nested Project directory conflicts (#1131)",
         "Merge pull request #1297 from bigduu/codex/lotus-1131-explicit-project"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.18",
+        "sourceRevision": "078767d645946d6dc8b3dc3370d81e3cd2c0cc18",
+        "manifestSha256": "28b9f0e095beaf89ae048d087b7c05376ee973602435f5e03d0dffcb2ee24266",
+        "resourcesSha256": "8713d91497b4f3deca4029d622929fae6b6f0f0e20a7c06a261e8aed62ae7479",
+        "tarball": {
+          "sha256": "17c0d293e29ea4b2bd9ae6ce8b6a4cbb6498d16b70760483688808422e195c6a",
+          "sizeBytes": 4070144
+        }
+      },
+      "changes": [
+        "Show verified segment reuse on active compaction attempts",
+        "Inspect and revise verified session summaries from the inspector",
+        "Reveal original conversation messages from summary history",
+        "Compare summary revisions and visualize verified generation checks and request size",
+        "Review current summary claims beside their sources in the inspector",
+        "fix: keep draft worktree destinations inherited until explicitly edited",
+        "Show opt-in summary review progress, cancellation and verified excerpts",
+        "Merge remote-tracking branch 'origin/dev' into codex/summary-history-and-review",
+        "Merge pull request #1298 from bigduu/codex/lotus-next-1296-inherit-worktree-root",
+        "Merge remote-tracking branch 'origin/dev' into codex/summary-history-and-review",
+        "Verify automatic panel dismissal on tablet and phone after summary navigation",
+        "Invalidate stored usage after history changes while retaining newer live events",
+        "Merge pull request #1300 from bigduu/codex/summary-history-and-review",
+        "Keep accepted summary reviews cancellable during chat and cover partial reuse (#1301, #1269)",
+        "Wait for the scoped review write before refreshing or reopening history",
+        "Merge pull request #1303 from bigduu/codex/lotus-1301-summary-review-cancel",
+        "fix(browser): offer explicit clean recovery after writer quarantine",
+        "Merge pull request #1304 from bigduu/codex/browser-start-errors"
       ]
     }
   ]

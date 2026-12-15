@@ -5222,6 +5222,203 @@
       "sequence": 31,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.15",
+        "sourceRevision": "85642e515ea62bbdeea3f118efdc673f1311c23a",
+        "manifest": {
+          "sha256": "7063f0a822884146bec7adff66ef61d89e4166069e111c5e0a617ef041d40e3d",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "5f663981bf00ecd6c04d1bde77062fbe97d36c6865a999d3de8a0567728257c4",
+              "sizeBytes": 293678560
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "e3721c4e2e45ea83cf9949da7f0c0a0e4c23de49e8620cc2fda4661f19656691",
+                "sizeBytes": 135226437
+              },
+              "receiptSha256": "047ce9a0e2e4dde13a14d973fd408744f6c032382fcd63cadaa18c3471519157"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "60ca460c238131f9c125defb4e0b601ce5a4c2993da7a889a81e8c19b3c88893",
+              "sizeBytes": 185765376
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "b27f6f13abbf799cd2424a9938e28b21cafd2536746d29405204908333c89313",
+                "sizeBytes": 154111779
+              },
+              "receiptSha256": "6dcb735d5a3c7fa6a08f00aae375812c2ce774348ea4ae73b6f929913f867996"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "6b308b5b899174e8512720eee292fc56059509874269146b4c96ec409bd26feb",
+              "sizeBytes": 289928824
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "9102a0e5f6c757a5bd8dd83024fd0430354cd39e096cddf22a0b281a7acbf04c",
+                "sizeBytes": 163867282
+              },
+              "receiptSha256": "03373a0a609daca3eed1b4cc732d113f7c3f04c49563c62c7782ab63568b6327"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "59ab6948ba24283af93bf86fb437f996f47d15dc52d8ef6dd101f3fc3d544c6a",
+              "sizeBytes": 211129856
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "24d319aea28942b574bf0c770c332b18a8df64673bc433f4663c06b8dd8abc4b",
+                "sizeBytes": 158151162
+              },
+              "receiptSha256": "8b8a8e633b2849f24117c0fe8f75ca0dcc0d7df8336706c918b42d0d32d2e0af"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "7228dad65ceab567173be781f1bc3dcf0a9d28ede2ac90e6d2fc188d88e8d80e",
+              "sizeBytes": 300983664
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "92b3e6cdec4e8d65861792b1eaf70dc9d4d88ddf2f319e92b8cbddbeb13d4560",
+                "sizeBytes": 156684071
+              },
+              "receiptSha256": "92d1b8c98942f4972ed0b59e6f94ecb1b2c0b3df99828e7ab172ffac70b53df3"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.18",
+        "sourceRevision": "078767d645946d6dc8b3dc3370d81e3cd2c0cc18",
+        "manifestSha256": "28b9f0e095beaf89ae048d087b7c05376ee973602435f5e03d0dffcb2ee24266",
+        "resourcesSha256": "8713d91497b4f3deca4029d622929fae6b6f0f0e20a7c06a261e8aed62ae7479",
+        "tarball": {
+          "sha256": "17c0d293e29ea4b2bd9ae6ce8b6a4cbb6498d16b70760483688808422e195c6a",
+          "sizeBytes": 4070144
+        }
+      },
+      "changes": {
+        "bamboo": [
+          "Merge remote-tracking branch 'origin/dev' into codex/summary-recovery-and-review",
+          "Merge branch 'dev' into codex/bamboo-4022-ticket-408",
+          "Preserve summary provenance when archiving tool-only exchanges",
+          "Use plain files for all settings domains and reconcile provider edits with protected credentials",
+          "Merge pull request #4106 from bigduu/codex/4094-acp-cancel",
+          "Merge remote-tracking branch 'origin/dev' into codex/4095-claude-retire",
+          "Merge remote-tracking branch 'origin/dev' into codex/summary-recovery-and-review",
+          "Merge branch 'dev' into codex/bamboo-4022-ticket-408",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3877-shared-project-folders",
+          "Merge pull request #4107 from bigduu/codex/4095-claude-retire",
+          "Merge remote-tracking branch 'origin/dev' into codex/4096-codex-retire",
+          "Refresh combined source catalog after dev update",
+          "Merge branch 'dev' into codex/bamboo-4022-ticket-408",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3877-shared-project-folders",
+          "Merge pull request #4099 from bigduu/codex/summary-recovery-and-review",
+          "Merge branch 'dev' into codex/bamboo-4022-ticket-408",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3877-shared-project-folders",
+          "Refresh the source catalog after integrating summary changes from dev",
+          "Make settings credentials write-only and bind stored provider keys to approved origins",
+          "Merge pull request #4108 from bigduu/codex/4096-codex-retire",
+          "Merge branch 'dev' into codex/bamboo-4022-ticket-408",
+          "Detect qualified ACP executables with isolated version probes (#4110)",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3877-shared-project-folders",
+          "Exclude implicit workspace paths from discovery and ACP interpreter lookup",
+          "Install and verify versioned ACP runtimes without global dependencies (#4111)",
+          "Merge pull request #4105 from bigduu/codex/bamboo-4022-ticket-408",
+          "Handle fallible ZIP paths and exercise the actual installer lifecycle (#4111)",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3877-shared-project-folders",
+          "Emit typed session progress for ACP activation and steering (#4114)",
+          "Merge remote-tracking branch 'origin/dev' into codex/4110-acp-discovery",
+          "Allow slow active downloads and retry interrupted transfers once (#4111)",
+          "Provision pinned runtimes on first admitted Worker activation (#4112)",
+          "Merge branch 'codex/4111-acp-install' into codex/4112-acp-auto",
+          "Share one installation deadline across all artifacts and lock waits (#4111)",
+          "Merge branch 'codex/4111-acp-install' into codex/4112-acp-auto",
+          "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+          "Record the editable settings tests in the feature source catalog",
+          "Merge pull request #4100 from bigduu/codex/bamboo-3877-shared-project-folders",
+          "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+          "Merge pull request #4113 from bigduu/codex/4110-acp-discovery",
+          "Merge remote-tracking branch 'origin/dev' into codex/4111-acp-install",
+          "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+          "test: isolate stale Core publication from background journal replay (#4109)",
+          "Merge pull request #4116 from bigduu/codex/4111-acp-install",
+          "Keep SSH credential summaries reference-free and test plain-file conflicts at CLI and trust boundaries",
+          "Merge branch 'dev' into codex/bamboo-4109-stale-core-event",
+          "Merge remote-tracking branch 'origin/dev' into codex/4114-acp-progress",
+          "Advertise the Magpie handoff only on eligible direct host requests",
+          "Read MCP startup generation through the configuration facade in ticket fixtures",
+          "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+          "Discard provider status on compatibility writes and refresh ticket fixture ownership",
+          "Merge pull request #4117 from bigduu/codex/bamboo-4109-stale-core-event",
+          "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+          "Merge remote-tracking branch 'origin/dev' into codex/4114-acp-progress",
+          "Merge pull request #4115 from bigduu/codex/editable-settings",
+          "Merge remote-tracking branch 'origin/dev' into codex/4114-acp-progress",
+          "Merge remote-tracking branch 'origin/dev' into codex/4112-acp-auto",
+          "Merge pull request #4121 from bigduu/codex/4114-acp-progress",
+          "Merge remote-tracking branch 'origin/dev' into codex/4112-acp-auto",
+          "fix(browser): allow isolated clean sessions after an unconfirmed writer exit",
+          "Merge pull request #4122 from bigduu/codex/4112-acp-auto",
+          "Merge remote-tracking branch 'origin/dev' into codex/browser-writer-exit",
+          "Merge pull request #4123 from bigduu/codex/browser-writer-exit",
+          "另有 46 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/fb0857c31728cfd6a9ee19b35d1f467bca28799e...85642e515ea62bbdeea3f118efdc673f1311c23a"
+        ],
+        "lotus": [
+          "Show verified segment reuse on active compaction attempts",
+          "Inspect and revise verified session summaries from the inspector",
+          "Reveal original conversation messages from summary history",
+          "Compare summary revisions and visualize verified generation checks and request size",
+          "Review current summary claims beside their sources in the inspector",
+          "fix: keep draft worktree destinations inherited until explicitly edited",
+          "Show opt-in summary review progress, cancellation and verified excerpts",
+          "Merge remote-tracking branch 'origin/dev' into codex/summary-history-and-review",
+          "Merge pull request #1298 from bigduu/codex/lotus-next-1296-inherit-worktree-root",
+          "Merge remote-tracking branch 'origin/dev' into codex/summary-history-and-review",
+          "Verify automatic panel dismissal on tablet and phone after summary navigation",
+          "Invalidate stored usage after history changes while retaining newer live events",
+          "Merge pull request #1300 from bigduu/codex/summary-history-and-review",
+          "Keep accepted summary reviews cancellable during chat and cover partial reuse (#1301, #1269)",
+          "Wait for the scoped review write before refreshing or reopening history",
+          "Merge pull request #1303 from bigduu/codex/lotus-1301-summary-review-cancel",
+          "fix(browser): offer explicit clean recovery after writer quarantine",
+          "Merge pull request #1304 from bigduu/codex/browser-start-errors"
+        ]
+      },
+      "sequence": 32,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
