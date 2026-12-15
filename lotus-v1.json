@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 21,
-  "recommendedVersion": "2026.12.16",
+  "revision": 22,
+  "recommendedVersion": "2026.12.17",
   "releases": [
     {
       "release": {
@@ -820,6 +820,82 @@
         "Merge pull request #1272 from bigduu/codex/lotus-979-unrecoverable-drafts",
         "Merge remote-tracking branch 'origin/dev' into codex/lotus-sidebar-scroll-boundary",
         "Merge pull request #1267 from bigduu/codex/lotus-sidebar-scroll-boundary"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.17",
+        "sourceRevision": "abc7474273cf34524c0051acbc47d9cb9dc58c31",
+        "manifestSha256": "f53c84078e19c51693d09d90f7a63f3985a12153b9adcae67b9f4c06bec78dc5",
+        "resourcesSha256": "0ac62b96cc5f020866d1b1006f83bbf3e79a57a027db236e6a00349f979df2d8",
+        "tarball": {
+          "sha256": "bd484d16d939be1957e37c69848a29fc4c8d8162210ca83c0b09c2069ba0814a",
+          "sizeBytes": 4055763
+        }
+      },
+      "changes": [
+        "Replace template text through the editor selection in the retry test (#1271)",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1271-template-replacement",
+        "feat(orchestration): show scoped progress, recheck navigation and honor current owner decisions (#1268)",
+        "Merge pull request #1273 from bigduu/codex/lotus-1271-template-replacement",
+        "Merge remote-tracking branch 'origin/dev' into lotus/feat/p6-scoped-actions",
+        "Anchor the desktop chat frame to the viewport through focus, send and resize (#1142)",
+        "Keep guest discussions within both touch safe-area insets",
+        "Merge pull request #1274 from bigduu/lotus/feat/p6-scoped-actions",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1142-chat-window-height",
+        "Clear recalled and restored drafts with the editor's keyboard selection (#1279)",
+        "fix: order sidebar Discussions by visible group activity",
+        "Merge pull request #1280 from bigduu/codex/lotus-next-1009-discussion-recency",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1142-chat-window-height",
+        "fix: keep Discussion focus on the member roster and chosen guest type",
+        "Merge pull request #1276 from bigduu/codex/lotus-1142-chat-window-height",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1277-discussion-focus",
+        "Show independent GitHub, GitLab and Ticket delivery requirements and refresh one target (#1282)",
+        "Keep the receipt and evidence on the active delivery row (#1282)",
+        "Preserve the local streaming reader at commit and profile paced Markdown (#981, #983)",
+        "Show deployment evidence by environment without inferring an artifact digest",
+        "Refresh jump distance while revealing a source without treating it as user input",
+        "Keep the profile command in the existing verification guide and report measurements on the PR",
+        "Merge pull request #1281 from bigduu/codex/lotus-next-1277-discussion-focus",
+        "Merge remote-tracking branch 'origin/dev' into codex/p7-task-delivery",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-981-streaming-reader",
+        "fix: preserve Discussion recency across delayed create and list responses",
+        "Merge pull request #1284 from bigduu/codex/p7-task-delivery",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-981-streaming-reader",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1283-discussion-order",
+        "feat(inspector): review the evolving task graph and scoped evidence (#1287)",
+        "fix(inspector): distinguish parent tasks from parent sessions",
+        "Merge pull request #1285 from bigduu/codex/lotus-981-streaming-reader",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1283-discussion-order",
+        "Merge remote-tracking branch 'origin/dev' into codex/p8-adaptive-orchestration",
+        "fix(inspector): preserve the reviewed outline through progress refreshes",
+        "Explain local cancellation and offer safe editing after generation failure (#980, #982)",
+        "Scope history failures and settle pending Stop across session switches",
+        "Merge pull request #1286 from bigduu/codex/lotus-next-1283-discussion-order",
+        "Merge remote-tracking branch 'origin/dev' into codex/p8-adaptive-orchestration",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-980-local-turn-recovery",
+        "Merge pull request #1288 from bigduu/codex/p8-adaptive-orchestration",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-980-local-turn-recovery",
+        "Merge pull request #1289 from bigduu/codex/lotus-980-local-turn-recovery",
+        "Load Settings-only Tailwind utilities with the existing Settings stylesheet (#1086)",
+        "Check the audited PostCSS floor for the new direct build import",
+        "Let the reply result tiles and the work card span the reading column",
+        "fix(composer): align running controls and group each progress shortcut (#1293)",
+        "Merge pull request #1292 from bigduu/codex/lotus-next-1290-reading-column-cards",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-composer-controls",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1086-lazy-feature-css",
+        "Merge pull request #1291 from bigduu/codex/lotus-1086-lazy-feature-css",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-composer-controls",
+        "fix: make the first Project chat worktree choice explicit",
+        "Merge pull request #1294 from bigduu/codex/lotus-composer-controls",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1130-worktree-choice",
+        "fix: refresh draft destinations after a saved root changes",
+        "Merge pull request #1295 from bigduu/codex/lotus-next-1130-worktree-choice",
+        "Keep new chat Project destinations explicit and refuse silent workspace retries (#1131)",
+        "Preserve the chosen folder across candidates and follow explicit Project actions with a draft",
+        "Check the saved theme after the sidebar has mounted (#1131)",
+        "Clarify legacy and nested Project directory conflicts (#1131)",
+        "Merge pull request #1297 from bigduu/codex/lotus-1131-explicit-project"
       ]
     }
   ]
