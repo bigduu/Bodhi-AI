@@ -4981,6 +4981,247 @@
       "sequence": 30,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.14",
+        "sourceRevision": "fb0857c31728cfd6a9ee19b35d1f467bca28799e",
+        "manifest": {
+          "sha256": "fcf88ac5bbc6a0a1f0273eb194720b55239e59793e8c98a38345d4b99ef42704",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "ef3f65b50c495a712f8cdadda321d52a8cdd4123090f02b6cc3c4c57fd732999",
+              "sizeBytes": 291793424
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "5275e8fa09c044f7d06c9a5a51015fef8464b4b6ac2a91db384cf4feb8888565",
+                "sizeBytes": 135226508
+              },
+              "receiptSha256": "03bd97d11174e183ad80b7958c251c7825c1e9fb405a2a401a0842415c0be48b"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "86f055bd2767f365528788c682b1a658e4f93c506b41be4b38fb275b3a946def",
+              "sizeBytes": 184694784
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "3d9bef242fa0f1391ff2123a3f5e6825018092a695e3d1f1def88ea8b7566588",
+                "sizeBytes": 154111908
+              },
+              "receiptSha256": "c225ca91a8ea9aece14e3f0f1feebcec5c173d85189ce82752eac3158c52782f"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "0d6e0e8c6684245d4e2ee35085562f842a037dfbe3fc29d704b4ae0fed142aec",
+              "sizeBytes": 287930904
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "c80addcf5c365704581ed1d2be41e5450dfd5fe8e6e5abb104ab4601b6341e81",
+                "sizeBytes": 163868226
+              },
+              "receiptSha256": "98216411d6ba2ae11f56b0511b028ba87b5c7185d719e9b952a45c076d6d1a26"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "5de0b2c9c682088833fdb9479e8af16025a5e3359686d28ed2c25f463587d12f",
+              "sizeBytes": 209976320
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "91f7e5cacd917c12f310c839894816cbf0e246730539f5731e7dd42f095d4566",
+                "sizeBytes": 158151154
+              },
+              "receiptSha256": "baaa618c10e8fc8e40b3a9f92af5c2ce44e079b8a2c9e99a9a56878f7d1e9335"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "ea85cb4f20ec945210f06cc6f10f61979683d136e1099fb7815d6f6621f0603f",
+              "sizeBytes": 299166288
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "c742fffef78ba5adbdb562651909534be1df75bc3f73473a9c787c36521f95de",
+                "sizeBytes": 156683893
+              },
+              "receiptSha256": "e3c97a8b7052e25ac139c8dec2e3d5315d0943cfcef67919327d29c3e91c6922"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.17",
+        "sourceRevision": "abc7474273cf34524c0051acbc47d9cb9dc58c31",
+        "manifestSha256": "f53c84078e19c51693d09d90f7a63f3985a12153b9adcae67b9f4c06bec78dc5",
+        "resourcesSha256": "0ac62b96cc5f020866d1b1006f83bbf3e79a57a027db236e6a00349f979df2d8",
+        "tarball": {
+          "sha256": "bd484d16d939be1957e37c69848a29fc4c8d8162210ca83c0b09c2069ba0814a",
+          "sizeBytes": 4055763
+        }
+      },
+      "changes": {
+        "bamboo": [
+          "Merge pull request #4058 from bigduu/codex/4047-neutral-session-registry",
+          "Merge remote-tracking branch 'origin/dev' into codex/4048-child-routing-docs",
+          "refactor(orchestration): adapt task plans independently of verified outcomes (#4059, #4060, #4061)",
+          "fix(tasks): reject self references and retain unfinished acceptance criteria",
+          "test(orchestration): distinguish open checks after a turn from resumed verification",
+          "fix(orchestration): retain owned process outcomes across output collection (#4060)",
+          "Merge pull request #4065 from bigduu/codex/4048-child-routing-docs",
+          "Merge remote-tracking branch 'origin/dev' into codex/4049-chat-lifecycle",
+          "Merge remote-tracking branch 'origin/dev' into codex/p8-adaptive-orchestration",
+          "plugin: version the manifest schema and enforce host compatibility (#4067)",
+          "style: apply rustfmt to the manifest compatibility change",
+          "Merge pull request #4068 from bigduu/codex/4049-chat-lifecycle",
+          "Merge remote-tracking branch 'origin/dev' into codex/4050-atomic-update",
+          "test(orchestration): exercise independent evidence at the Host and Supervisor boundaries",
+          "Merge remote-tracking branch 'origin/dev' into codex/p8-adaptive-orchestration",
+          "Merge pull request #4070 from bigduu/codex/4050-atomic-update",
+          "Merge remote-tracking branch 'origin/dev' into codex/4051-actor-executor",
+          "Merge remote-tracking branch 'origin/dev' into codex/p8-adaptive-orchestration",
+          "fix(plugin): parse semver strictly and pin the incompatible-upgrade boundary (#4067)",
+          "Merge pull request #4066 from bigduu/codex/p8-adaptive-orchestration",
+          "Merge remote-tracking branch 'origin/dev' into codex/4051-actor-executor",
+          "style(engine): sort actor executor module declaration",
+          "style(engine): sort ACP module declaration",
+          "Merge origin/dev into feat/4067-plugin-npm",
+          "Merge pull request #4071 from bigduu/codex/4051-actor-executor",
+          "Merge remote-tracking branch 'origin/dev' into codex/4052-a2a-terminal",
+          "Merge origin/dev into feat/4067-plugin-npm",
+          "Merge pull request #4073 from bigduu/codex/4052-a2a-terminal",
+          "Merge remote-tracking branch 'origin/dev' into codex/4053-acp-client",
+          "test: distinguish failed Child retry refusals from the first rejected reply",
+          "Merge origin/dev into feat/4067-plugin-npm",
+          "Merge pull request #4074 from bigduu/codex/4053-acp-client",
+          "Merge remote-tracking branch 'origin/dev' into codex/4054-claude-acp-qualification",
+          "Merge branch 'dev' into codex/bamboo-4005-failed-retry",
+          "Merge pull request #4069 from bigduu/feat/4067-plugin-npm",
+          "plugin: install and update plugins from exact npm packages (#4067)",
+          "Merge remote-tracking branch 'origin/dev' into codex/4054-claude-acp-qualification",
+          "Merge branch 'dev' into codex/bamboo-4005-failed-retry",
+          "Merge pull request #4076 from bigduu/codex/4054-claude-acp-qualification",
+          "Merge remote-tracking branch 'origin/dev' into codex/4055-codex-acp-qualification",
+          "fix(plugin): hold the npm guard across the snapshot and discover npm package roots (#4067)",
+          "Merge origin/dev into feat/4067-plugin-npm-source",
+          "Merge branch 'dev' into codex/bamboo-4005-failed-retry",
+          "test: refresh the reviewed feature source catalogue for npm plugin sources (#4067)",
+          "Merge pull request #4079 from bigduu/codex/4055-codex-acp-qualification",
+          "Merge remote-tracking branch 'origin/dev' into codex/4056-protocol-boundary",
+          "Merge branch 'dev' into codex/bamboo-4005-failed-retry",
+          "Merge origin/dev into feat/4067-plugin-npm-source",
+          "Merge pull request #4075 from bigduu/codex/bamboo-4005-failed-retry",
+          "Merge origin/dev into feat/4067-plugin-npm-source",
+          "Merge remote-tracking branch 'origin/dev' into codex/4056-protocol-boundary",
+          "Merge pull request #4072 from bigduu/feat/4067-plugin-npm-source",
+          "Merge remote-tracking branch 'origin/dev' into codex/4056-protocol-boundary",
+          "Merge pull request #4080 from bigduu/codex/4056-protocol-boundary",
+          "Test parent approval timing at the armed window and recover expired pending replies (#1839, #1840, #1887)",
+          "Require review to wake before timer expiry and consume the arm event first",
+          "Merge pull request #4082 from bigduu/codex/approval-reviewer-timing-1839",
+          "fix: defer Inbox reservations for a blocked Root projection",
+          "Merge pull request #4084 from bigduu/codex/bamboo-4081-blocked-root-wake",
+          "test: recheck the Root Inbox UTC deadline after waking",
+          "Merge pull request #4086 from bigduu/codex/bamboo-4083-inbox-lease-clock",
+          "test: clear strict Server Clippy diagnostics across fixtures",
+          "Merge pull request #4089 from bigduu/codex/bamboo-1647-server-clippy",
+          "另有 61 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/955d6c8b8a7545132b17f3f1b41b754a85248b4b...fb0857c31728cfd6a9ee19b35d1f467bca28799e"
+        ],
+        "lotus": [
+          "Replace template text through the editor selection in the retry test (#1271)",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-1271-template-replacement",
+          "feat(orchestration): show scoped progress, recheck navigation and honor current owner decisions (#1268)",
+          "Merge pull request #1273 from bigduu/codex/lotus-1271-template-replacement",
+          "Merge remote-tracking branch 'origin/dev' into lotus/feat/p6-scoped-actions",
+          "Anchor the desktop chat frame to the viewport through focus, send and resize (#1142)",
+          "Keep guest discussions within both touch safe-area insets",
+          "Merge pull request #1274 from bigduu/lotus/feat/p6-scoped-actions",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-1142-chat-window-height",
+          "Clear recalled and restored drafts with the editor's keyboard selection (#1279)",
+          "fix: order sidebar Discussions by visible group activity",
+          "Merge pull request #1280 from bigduu/codex/lotus-next-1009-discussion-recency",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-1142-chat-window-height",
+          "fix: keep Discussion focus on the member roster and chosen guest type",
+          "Merge pull request #1276 from bigduu/codex/lotus-1142-chat-window-height",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1277-discussion-focus",
+          "Show independent GitHub, GitLab and Ticket delivery requirements and refresh one target (#1282)",
+          "Keep the receipt and evidence on the active delivery row (#1282)",
+          "Preserve the local streaming reader at commit and profile paced Markdown (#981, #983)",
+          "Show deployment evidence by environment without inferring an artifact digest",
+          "Refresh jump distance while revealing a source without treating it as user input",
+          "Keep the profile command in the existing verification guide and report measurements on the PR",
+          "Merge pull request #1281 from bigduu/codex/lotus-next-1277-discussion-focus",
+          "Merge remote-tracking branch 'origin/dev' into codex/p7-task-delivery",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-981-streaming-reader",
+          "fix: preserve Discussion recency across delayed create and list responses",
+          "Merge pull request #1284 from bigduu/codex/p7-task-delivery",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-981-streaming-reader",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1283-discussion-order",
+          "feat(inspector): review the evolving task graph and scoped evidence (#1287)",
+          "fix(inspector): distinguish parent tasks from parent sessions",
+          "Merge pull request #1285 from bigduu/codex/lotus-981-streaming-reader",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1283-discussion-order",
+          "Merge remote-tracking branch 'origin/dev' into codex/p8-adaptive-orchestration",
+          "fix(inspector): preserve the reviewed outline through progress refreshes",
+          "Explain local cancellation and offer safe editing after generation failure (#980, #982)",
+          "Scope history failures and settle pending Stop across session switches",
+          "Merge pull request #1286 from bigduu/codex/lotus-next-1283-discussion-order",
+          "Merge remote-tracking branch 'origin/dev' into codex/p8-adaptive-orchestration",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-980-local-turn-recovery",
+          "Merge pull request #1288 from bigduu/codex/p8-adaptive-orchestration",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-980-local-turn-recovery",
+          "Merge pull request #1289 from bigduu/codex/lotus-980-local-turn-recovery",
+          "Load Settings-only Tailwind utilities with the existing Settings stylesheet (#1086)",
+          "Check the audited PostCSS floor for the new direct build import",
+          "Let the reply result tiles and the work card span the reading column",
+          "fix(composer): align running controls and group each progress shortcut (#1293)",
+          "Merge pull request #1292 from bigduu/codex/lotus-next-1290-reading-column-cards",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-composer-controls",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-1086-lazy-feature-css",
+          "Merge pull request #1291 from bigduu/codex/lotus-1086-lazy-feature-css",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-composer-controls",
+          "fix: make the first Project chat worktree choice explicit",
+          "Merge pull request #1294 from bigduu/codex/lotus-composer-controls",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-next-1130-worktree-choice",
+          "fix: refresh draft destinations after a saved root changes",
+          "Merge pull request #1295 from bigduu/codex/lotus-next-1130-worktree-choice",
+          "Keep new chat Project destinations explicit and refuse silent workspace retries (#1131)",
+          "Preserve the chosen folder across candidates and follow explicit Project actions with a draft",
+          "Check the saved theme after the sidebar has mounted (#1131)",
+          "Clarify legacy and nested Project directory conflicts (#1131)",
+          "Merge pull request #1297 from bigduu/codex/lotus-1131-explicit-project"
+        ]
+      },
+      "sequence": 31,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
