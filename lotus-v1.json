@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 24,
-  "recommendedVersion": "2026.12.19",
+  "revision": 25,
+  "recommendedVersion": "2026.12.20",
   "releases": [
     {
       "release": {
@@ -976,6 +976,25 @@
         "Merge pull request #1317 from bigduu/codex/lotus-1316-history-resize-anchor",
         "Merge remote-tracking branch 'origin/dev' into codex/lotus-1135-summary-recovery",
         "Merge pull request #1315 from bigduu/codex/lotus-1135-summary-recovery"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.20",
+        "sourceRevision": "1147d9879906c3078b1dd7d31be16d0595f2eb32",
+        "manifestSha256": "db4122a4fbc680c9dd662c5ebf9ca42587c1e71d6a2d17e1e0ba471dd725d4f4",
+        "resourcesSha256": "5ba8c7264aca923bdc9435924ed32488cc618cb6ef057d64d8b126119b1584bc",
+        "tarball": {
+          "sha256": "02ced43b083d3aff52bf85e71fa809a2608297e50fbafb4a79d4dbf116eeba25",
+          "sizeBytes": 4078620
+        }
+      },
+      "changes": [
+        "Distinguish Tickets, Sessions and verified Worker roles across both managers (#1035)",
+        "Use Host creation provenance for Worker labels and separate Supervisor activity (#1035)",
+        "Merge pull request #1318 from bigduu/codex/lotus-1035-ticket-session-labels",
+        "fix(workbench): avoid replaying the panel fade on browser state polls",
+        "Merge pull request #1322 from bigduu/codex/browser-frame-flicker"
       ]
     }
   ]
