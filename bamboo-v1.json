@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 27,
-  "recommendedVersion": "2026.12.17",
+  "revision": 28,
+  "recommendedVersion": "2026.12.18",
   "releases": [
     {
       "release": {
@@ -3851,6 +3851,116 @@
         "Merge pull request #4175 from bigduu/codex/harbor-acp-diagnostics",
         "Merge remote-tracking branch 'origin/dev' into design/4169-session-hot-path",
         "Merge pull request #4176 from bigduu/design/4169-session-hot-path"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.18",
+        "sourceRevision": "4fe914866e25c3b5b7cc6cbf28c89207f4ab5395",
+        "manifest": {
+          "sha256": "913538b9c3867f0e2e6a02492314e3adf26711d0ad78d63d66cd68d93edad172",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "058061e1b4e2f6b0a2cbaff3c18028eba8eab9e9f79f05ce9bf62775be23e889",
+              "sizeBytes": 304683424
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "d9571fd1752bae47a5087ed8b61cba252b930a581a540b0582dc9163bc8d0c4f",
+                "sizeBytes": 135226473
+              },
+              "receiptSha256": "1141dba96a798f3051f57801d1a80332adf046759246d790b02517f5e671acc3"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "6fb18860dcfe6ca1871b61ceff23ba9cb70ce60949f4f228dd77e266f805b575",
+              "sizeBytes": 191191040
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "0eb0567f0640921f830df5edd3992009507f1590f505cef027073707e585ec9e",
+                "sizeBytes": 154111730
+              },
+              "receiptSha256": "3e5a4e95aa762f9b246875a20041cf18e678722c6ee5bda76c26009aea3537a0"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "f9c7f92d949f23c79a33930f67b83497adf358d7a0bdc224904815226c8a563c",
+              "sizeBytes": 299479592
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "1e72131325810bf951863e5106c35c0cadfab2069ec2a4d11402b26e145509d9",
+                "sizeBytes": 163868221
+              },
+              "receiptSha256": "3e73f18e4c9104b99c4694fe7ab055db4d35b48b796a3b47bc281e2ac2c641a7"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "178a21ced689ea853f82168689c1669013a74664e549e177151bf99f8b643f35",
+              "sizeBytes": 217279488
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "a96d423bf4c4657ff8f7d4159abee63aedc8d550d80bace33ddc08a0df232007",
+                "sizeBytes": 158151001
+              },
+              "receiptSha256": "66117663f3035b6e58570fec462f684768edccc92c9eeed17a854c233a8f24dd"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "e345a8cd6d2d9aa9055ce36a26ecb9e8c2b80d8ea7e1cb76dc98ef40a83019e3",
+              "sizeBytes": 311720864
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "1194eedd8bb6e6f78aab0c67650b74960935f253421839bb7efd328dda1ef088",
+                "sizeBytes": 156683350
+              },
+              "receiptSha256": "74f2b07b769192ec2512107706185b2b14e76856a68a37a2c322e2d567f01ee8"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "fix: deduplicate historical tool-chain warnings (#3926)",
+        "Merge branch 'dev' into codex/bamboo-3926-history-warnings",
+        "Merge branch 'dev' into codex/bamboo-3926-history-warnings",
+        "Merge pull request #4178 from bigduu/codex/bamboo-3926-history-warnings",
+        "Experiment with evidence retention and cost-aware automatic retrieval windows (#4182)",
+        "Preserve native replay recovery and match automatic archive floors in replay",
+        "Archive completed exchanges within exact-history retrieval windows (#4184)",
+        "Preserve live requests and deliver freshly retrieved tool evidence under pressure (#4184)",
+        "Account for provider replay before retiring the sole result batch (#4184)",
+        "Merge pull request #4183 from bigduu/codex/adaptive-compaction",
+        "Merge dev and apply live exchange budgeting to opt-in evidence retention",
+        "Merge pull request #4185 from bigduu/codex/retrieval-pressure-recovery"
       ]
     }
   ]
