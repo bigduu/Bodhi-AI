@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 23,
-  "recommendedVersion": "2026.12.18",
+  "revision": 24,
+  "recommendedVersion": "2026.12.19",
   "releases": [
     {
       "release": {
@@ -928,6 +928,54 @@
         "Merge pull request #1303 from bigduu/codex/lotus-1301-summary-review-cancel",
         "fix(browser): offer explicit clean recovery after writer quarantine",
         "Merge pull request #1304 from bigduu/codex/browser-start-errors"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.19",
+        "sourceRevision": "e24368e59ca1ee32d58360b0706c00388d41c731",
+        "manifestSha256": "f9c76e22e70b14616170b6612c40d36e2aa54b826ae636f6d8451a5b5539da91",
+        "resourcesSha256": "b754f4e4c2fe5da00ee743253480c55ec2ef16f0b3548f9330974d454cdc03f7",
+        "tarball": {
+          "sha256": "b43a5c2868c94af0676ce154e0652b83088a9996fe5039deb46c3782db5ba97d",
+          "sizeBytes": 4077797
+        }
+      },
+      "changes": [
+        "Refresh settings from Bamboo events and save only edited fields with their original values",
+        "Refresh managed settings from file events and save only edited provider fields",
+        "Keep provider credentials out of editor drafts and guard against unmasked responses",
+        "Use write-only credential actions in Lotus settings and retire browser proxy replay",
+        "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+        "Verify write-only credentials against the paired Bamboo settings revision",
+        "Exercise live notification conflicts and stale writes with the corrected Bamboo host",
+        "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+        "Exercise section patches and write-only credentials in the browser settings fixtures",
+        "Preserve unset proxy bases and settle failed provider refreshes",
+        "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+        "Merge pull request #1302 from bigduu/codex/editable-settings",
+        "Stop streaming immediately from the composer and retry notice",
+        "Merge pull request #1306 from bigduu/codex/stop-streaming-promptly",
+        "feat: show provider connection retries for the selected run (#853)",
+        "Keep manually opened Environment beside chat when both fit (#1308)",
+        "Wait for the editable composer in the short-window layout test",
+        "Merge pull request #1309 from bigduu/codex/compact-environment-panel",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-853-provider-connection",
+        "fix: keep disabled Environment out of the docked chat layout (#1310)",
+        "Open Environment temporarily over narrow chat history (#1312)",
+        "Keep dismissed overlays closed when returning from Settings",
+        "Merge pull request #1311 from bigduu/codex/lotus-1310-docked-scroll",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-853-provider-connection",
+        "Merge dev and preserve immediate hiding while the workbench resizes chat",
+        "Merge pull request #1307 from bigduu/codex/lotus-853-provider-connection",
+        "Merge remote-tracking branch 'origin/dev' into codex/environment-message-visibility",
+        "Merge pull request #1313 from bigduu/codex/environment-message-visibility",
+        "Offer verified summary recovery on the accepted turn (#1135)",
+        "Dismiss one-turn recovery results by saved operation ID",
+        "Respect native scrollend when measuring virtual history after resize (#1316)",
+        "Merge pull request #1317 from bigduu/codex/lotus-1316-history-resize-anchor",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1135-summary-recovery",
+        "Merge pull request #1315 from bigduu/codex/lotus-1135-summary-recovery"
       ]
     }
   ]

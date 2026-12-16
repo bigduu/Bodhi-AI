@@ -5419,6 +5419,219 @@
       "sequence": 32,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.16",
+        "sourceRevision": "2c6a2aec8cd38b859e40b9e5ea3fc0cbde9af3be",
+        "manifest": {
+          "sha256": "f4a10e3b3b8853ec76af38d83261706bb679ef572d35f47539003b11b8d59cbf",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "d8215f4b90f4997f515da66c5f8c3b277eba0dd6aba8129eff444169485f0d33",
+              "sizeBytes": 303646864
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "dc995e171edb1bf4c3e360f2809e8293721afb440f14c034d7541f7c5d61dd69",
+                "sizeBytes": 135226481
+              },
+              "receiptSha256": "cb8b01c6a449e86ce61706ac77ac36b0bf2c3fb56739f00d75aa187d770d00c6"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "c0acb69a8be9493bf7f96768f3e7a3aaf9172fe1fc615e336b296c5083bc4cd8",
+              "sizeBytes": 190451712
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "0b3d7c0cc09117fa09a9d3a0ba83e640bd6f02a93fa387e197581ecf3debd33d",
+                "sizeBytes": 154111925
+              },
+              "receiptSha256": "27316d93c4da07e2de0330da56feb9d26c43bac37cd26b51dfb4765c4991a7fc"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "e31fa444671676e973fd651f441dc4a24ff6dfae25b6cded24e1be24ca7c28bc",
+              "sizeBytes": 298624712
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "0d9b38c6067326e9219a149aa01c4c0fa98998a007b4b862926b3be0d82e7fb1",
+                "sizeBytes": 163872386
+              },
+              "receiptSha256": "91e8e96de591e1b07f60e5dbe004483bfeb92666c6d61d0a7efbc8abc284092a"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "dd27316ab6b286f58159c97b6c10c99a2233fe661a77212da57ba4a3d9d087fb",
+              "sizeBytes": 216158720
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "b1a4a1ff8a199022d192c34b54fa6df5723b7899d8ae9b6e58d0769a2bc60510",
+                "sizeBytes": 158150956
+              },
+              "receiptSha256": "4e92d550fca73b0986ab2bc583789f3e63b067b834978a2a80364f5b2b076ea3"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "8ea8fd95e03f9a7b28c5fe7d5774f501c4475d061f78563702d7cbaa192d6eb2",
+              "sizeBytes": 310811400
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "4124141c99180470ccd5ab3791dc8a8ea502059efaa31923967b73688439ef4f",
+                "sizeBytes": 156682757
+              },
+              "receiptSha256": "0ba9c90c427ef52f333127a00b878c8b1abdb5b76f59eb8ce0cd7f3c1a33e590"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.19",
+        "sourceRevision": "e24368e59ca1ee32d58360b0706c00388d41c731",
+        "manifestSha256": "f9c76e22e70b14616170b6612c40d36e2aa54b826ae636f6d8451a5b5539da91",
+        "resourcesSha256": "b754f4e4c2fe5da00ee743253480c55ec2ef16f0b3548f9330974d454cdc03f7",
+        "tarball": {
+          "sha256": "b43a5c2868c94af0676ce154e0652b83088a9996fe5039deb46c3782db5ba97d",
+          "sizeBytes": 4077797
+        }
+      },
+      "changes": {
+        "bamboo": [
+          "Merge pull request #4130 from bigduu/codex/stop-streaming-promptly",
+          "Keep verified prose exact during background summary adoption",
+          "Merge branch 'dev' into codex/bamboo-3612-provider-retry",
+          "fix: let Stop interrupt a stalled provider retry clear (#3612)",
+          "Merge pull request #4134 from bigduu/codex/bamboo-3612-provider-retry",
+          "feat: manage MCP servers and install Skills from Root sessions",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4018-idle-summary-segments",
+          "fix: validate staged Skill metadata and exclude retained bundles from discovery",
+          "Merge pull request #4135 from bigduu/codex/bamboo-4018-idle-summary-segments",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-extension-management",
+          "Merge pull request #4136 from bigduu/codex/bamboo-extension-management",
+          "Retain the originating tool call in task evidence across compaction (#4017)",
+          "Require the same valid source ID for task prompts and summary review (#4017)",
+          "Merge pull request #4137 from bigduu/codex/bamboo-4017-summary-continuity",
+          "Measure compaction through committed long-chat replay (#4019)",
+          "Isolate offline runs and score matching drafts and checkpoints separately",
+          "Package signed Nova and Jiandu releases as script-free npm plugins",
+          "Keep publishing instructions in the release guide and expose a Jiandu receipt for review",
+          "Merge pull request #4140 from bigduu/codex/official-plugin-npm",
+          "Load Jiandu only through the signed host plugin and provision both official connectors from npm",
+          "Recheck modular trust and official npm authorization and resolve relative launch paths",
+          "Expose a typed Jiandu installation verification failure",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4019-compaction-benchmark",
+          "Isolate headless model inheritance from asynchronous title generation",
+          "Wait for Jiandu registration before the first Dream and gardener ticks",
+          "Preserve pending Ledger records when the memory plugin cannot accept writes",
+          "Apply the routing fixture memory policy before Auto-Dream can take a snapshot",
+          "Merge pull request #4141 from bigduu/codex/bamboo-4019-compaction-benchmark",
+          "Isolate legacy worker requests and pass the verified test plugin into the evidence sandbox",
+          "Apply foreground-only memory settings before starting synthetic server providers",
+          "Merge remote-tracking branch 'origin/dev' into codex/plugin-only-companions",
+          "test: verify tool class defaults and poll the admitted model stream (#4128)",
+          "Use the Gold fixture background policy for all exact-request routing checks",
+          "Merge pull request #4143 from bigduu/codex/bamboo-4128-test-clippy",
+          "Merge remote-tracking branch 'origin/dev' into codex/plugin-only-companions",
+          "Budget provider-visible fields on retained summary messages (#3879)",
+          "Reuse the retained field estimate across pre-summary shortcuts",
+          "Merge pull request #4142 from bigduu/codex/plugin-only-companions",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3879-retained-input",
+          "refactor: share the local installation loopback guard with native clients",
+          "feat: share a pinned local MiniLM encoder across Nova and Jiandu (#4147)",
+          "feat: route Nova decisions through configured Vision and exact MCP aliases (#4148)",
+          "docs: link the opt-in local encoder setup",
+          "docs: describe desktop Vision and alias compatibility",
+          "fix: isolate the MiniLM session and use the maintained tokenizer without paste",
+          "fix: preserve MCP images alongside the compatible direct tool response",
+          "Merge pull request #4149 from bigduu/codex/bamboo-4147-shared-minilm",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4148-nova-vision",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3879-retained-input",
+          "Merge pull request #4150 from bigduu/codex/bamboo-4148-nova-vision",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3879-retained-input",
+          "Merge pull request #4146 from bigduu/codex/bamboo-3879-retained-input",
+          "Resume automatic message summaries after map progress at the round deadline (#3872)",
+          "Pin scoped map results for the lifetime of a timeout continuation (#3872)",
+          "Merge pull request #4151 from bigduu/codex/bamboo-3872-automatic-summary-deadline",
+          "Bound repeated summary work and recover the accepted Supervisor turn (#3878)",
+          "Keep a one-turn decision through late preparation and concurrent appends",
+          "Align the test provider output type and summary metrics with CI lint",
+          "Preserve bounded refits when ordinary requests lack a summary route",
+          "Merge pull request #4152 from bigduu/codex/bamboo-3878-supervisor-summary-recovery",
+          "feat(plugins): upgrade verified Nova and Jiandu from independent npm releases (#4153)",
+          "docs(plugins): clarify recovery when the Nova service is unavailable",
+          "Merge pull request #4154 from bigduu/codex/bamboo-official-plugins-20261216",
+          "另有 28 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/85642e515ea62bbdeea3f118efdc673f1311c23a...2c6a2aec8cd38b859e40b9e5ea3fc0cbde9af3be"
+        ],
+        "lotus": [
+          "Refresh settings from Bamboo events and save only edited fields with their original values",
+          "Refresh managed settings from file events and save only edited provider fields",
+          "Keep provider credentials out of editor drafts and guard against unmasked responses",
+          "Use write-only credential actions in Lotus settings and retire browser proxy replay",
+          "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+          "Verify write-only credentials against the paired Bamboo settings revision",
+          "Exercise live notification conflicts and stale writes with the corrected Bamboo host",
+          "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+          "Exercise section patches and write-only credentials in the browser settings fixtures",
+          "Preserve unset proxy bases and settle failed provider refreshes",
+          "Merge remote-tracking branch 'origin/dev' into codex/editable-settings",
+          "Merge pull request #1302 from bigduu/codex/editable-settings",
+          "Stop streaming immediately from the composer and retry notice",
+          "Merge pull request #1306 from bigduu/codex/stop-streaming-promptly",
+          "feat: show provider connection retries for the selected run (#853)",
+          "Keep manually opened Environment beside chat when both fit (#1308)",
+          "Wait for the editable composer in the short-window layout test",
+          "Merge pull request #1309 from bigduu/codex/compact-environment-panel",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-853-provider-connection",
+          "fix: keep disabled Environment out of the docked chat layout (#1310)",
+          "Open Environment temporarily over narrow chat history (#1312)",
+          "Keep dismissed overlays closed when returning from Settings",
+          "Merge pull request #1311 from bigduu/codex/lotus-1310-docked-scroll",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-853-provider-connection",
+          "Merge dev and preserve immediate hiding while the workbench resizes chat",
+          "Merge pull request #1307 from bigduu/codex/lotus-853-provider-connection",
+          "Merge remote-tracking branch 'origin/dev' into codex/environment-message-visibility",
+          "Merge pull request #1313 from bigduu/codex/environment-message-visibility",
+          "Offer verified summary recovery on the accepted turn (#1135)",
+          "Dismiss one-turn recovery results by saved operation ID",
+          "Respect native scrollend when measuring virtual history after resize (#1316)",
+          "Merge pull request #1317 from bigduu/codex/lotus-1316-history-resize-anchor",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-1135-summary-recovery",
+          "Merge pull request #1315 from bigduu/codex/lotus-1135-summary-recovery"
+        ]
+      },
+      "sequence": 33,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
