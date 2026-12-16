@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 26,
-  "recommendedVersion": "2026.12.16",
+  "revision": 27,
+  "recommendedVersion": "2026.12.17",
   "releases": [
     {
       "release": {
@@ -3708,6 +3708,149 @@
         "docs(plugins): clarify recovery when the Nova service is unavailable",
         "Merge pull request #4154 from bigduu/codex/bamboo-official-plugins-20261216",
         "另有 28 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/85642e515ea62bbdeea3f118efdc673f1311c23a...2c6a2aec8cd38b859e40b9e5ea3fc0cbde9af3be"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.17",
+        "sourceRevision": "48fd6c2e724f15f816f3eb3b582dbb00dd88fe8f",
+        "manifest": {
+          "sha256": "6ca862f5d35afecdd6cb2ee289c81d0e07b1e5bad6f809b5ae4c3e9496b49f7d",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "c3bd0a588c9b780a7490697403951dc41300ccf818a99d96feba75273f1261c3",
+              "sizeBytes": 304552016
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "938cb21f71bb3ddcb9ee38a648406fa65dbb59d65a2885189f946444d342c5fa",
+                "sizeBytes": 135226413
+              },
+              "receiptSha256": "c81c8785b229b468e87527b2e2c515572b74eba419f72ce42e966b5a62a6b877"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "3fb9c4ac127f40bce69ed977f1922ccaa095d5064e7e87695f2f21d8be3a49f2",
+              "sizeBytes": 191120384
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "5e71ed5bbcd4fa74d1e7d8ea9d585221a4ae0c7faa955d02c18fde3c7415e663",
+                "sizeBytes": 154111807
+              },
+              "receiptSha256": "e88b59d8df8894248bc6b66435c833e67334e00f9310fa90aab2125a958977de"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "9bf2b146c525ad8847e46f86ba1c860949a18d6d2d81b2ca07e35e1e877c3f77",
+              "sizeBytes": 299537376
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "b46612c61e4d456b7ac4702e7abe766a934db490efca772b4b79402f6e612aa7",
+                "sizeBytes": 163868233
+              },
+              "receiptSha256": "d37c8483af0af147effb315f9d6c968692bab484be7b22c7fda2f6c6c09259d7"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "b04176044c3bc704890c2710626ee4813eb497ad5e44ef71527fbb67e432c856",
+              "sizeBytes": 217276416
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "53ed614f295f7cebe554d78bea905d771bdc76503a547afb576884deba607548",
+                "sizeBytes": 158151003
+              },
+              "receiptSha256": "a2c1c78bc61df032cde310c3f644f63fe7b4ab60849e378db67789d4bf607709"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "3be15c3424c944bb7c3f405a43230782150a2fb9e48cb8693175d0e23f065ab7",
+              "sizeBytes": 311619688
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "7798b89ae947ccfd65f875a1e240b40c2a2c3032166a2ad67487f9997e9d395d",
+                "sizeBytes": 156682764
+              },
+              "receiptSha256": "6545708c8a2e607d7f6c1b0f99cf0f7ae83d23b6682e690b1037913cb94d5e73"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "feat: preview workspace files in the originating session (#4144)",
+        "Merge pull request #4156 from bigduu/codex/bamboo-4144-workspace-preview",
+        "Rearm read-only SubAgent inspections after a cooldown round (#3892)",
+        "Keep provider omission sentinels and full result reads on the inspection path",
+        "Use fixed-size round groups in the runner wire test for strict Clippy",
+        "fix(plugins): install official Nova and Jiandu exclusively from signed npm packages",
+        "Pin the signed Jiandu 0.10.0 plugin and preserve 0.9.0 upgrades",
+        "Select verified npm mirrors for Nova and Jiandu using Bodhi's automatic probes",
+        "Recognize Aliyun as the npmmirror plugin source without duplicate probes",
+        "Merge pull request #4157 from bigduu/codex/jiandu-0100-plugin-pin",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3892-inspection-circuit-recovery",
+        "Merge dev and verify the newly admitted Jiandu 0.10.0 npm archive",
+        "Verify denied reads on the wire and redact forwarded inspection failures",
+        "Keep legacy npm source authorization independent of publisher changes",
+        "Merge pull request #4159 from bigduu/codex/npm-official-plugins",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3892-inspection-circuit-recovery",
+        "Measure outcome agreement and failure detection across Harbor jobs (#4160)",
+        "Keep offline evaluation instructions in the existing Harbor guide",
+        "Expose scoped owner decisions for standalone Ticket submissions (#4162)",
+        "Merge pull request #4161 from bigduu/codex/harbor-outcome-evaluation",
+        "Merge remote-tracking branch 'origin/dev' into codex/supervisor-ticket-owner-actions",
+        "Require execution evidence before autonomous Goal completion (#4165)",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3892-inspection-circuit-recovery",
+        "Merge pull request #4163 from bigduu/codex/supervisor-ticket-owner-actions",
+        "Merge remote-tracking branch 'origin/dev' into codex/goal-completion-evidence",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3892-inspection-circuit-recovery",
+        "Merge pull request #4166 from bigduu/codex/goal-completion-evidence",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-3892-inspection-circuit-recovery",
+        "feat: route opt-in Supervisor reviews by submission evidence (#4167)",
+        "Merge pull request #4158 from bigduu/codex/bamboo-3892-inspection-circuit-recovery",
+        "Merge remote-tracking branch 'origin/dev' into codex/supervisor-independent-review",
+        "Merge pull request #4168 from bigduu/codex/supervisor-independent-review",
+        "bench(engine): measure fenced Child Token forwarding and Main reads (#4169)",
+        "bench(engine): isolate Token timing from deferred full-text indexing",
+        "perf(storage): reuse typed Main projections for local Child tokens on macOS (#4169)",
+        "feat: replay paired evidence and decision outcomes across compaction (#4170)",
+        "perf(storage): release superseded Main generations on the next lookup (#4169)",
+        "Preserve bounded ACP and headless diagnostics and reject unterminated chat streams",
+        "Bind receipts to the admitted turn and verify feature test ownership",
+        "Merge pull request #4174 from bigduu/codex/compaction-outcome-eval",
+        "Merge commit '799e65a4510dc005c1dc66db61a8a644a55c7138' into codex/harbor-acp-diagnostics",
+        "Merge remote-tracking branch 'origin/dev' into design/4169-session-hot-path",
+        "Merge pull request #4175 from bigduu/codex/harbor-acp-diagnostics",
+        "Merge remote-tracking branch 'origin/dev' into design/4169-session-hot-path",
+        "Merge pull request #4176 from bigduu/design/4169-session-hot-path"
       ]
     }
   ]
