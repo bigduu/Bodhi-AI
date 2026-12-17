@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 27,
-  "recommendedVersion": "2026.12.22",
+  "revision": 28,
+  "recommendedVersion": "2026.12.23",
   "releases": [
     {
       "release": {
@@ -1082,6 +1082,37 @@
         "feat(browser): display and manage native Bodhi tabs in the workbench (#1348)",
         "test(browser): enforce the two namespaced Bodhi plugin commands",
         "Merge pull request #1349 from bigduu/codex/cef-desktop-1217"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.23",
+        "sourceRevision": "38ae678f1e7c9e4124c233375d8b5e0581f954b2",
+        "manifestSha256": "f52431a9f33974b9a230d0a6b3c37a09ec052f4c0c8ca6d595b0f0b6c315c608",
+        "resourcesSha256": "b0464bd6366e32fe857848ee35492cb5d55e3c16c91afc2901c1c53c68884da2",
+        "tarball": {
+          "sha256": "851517da8383604f6ddd84ee1ba58261a257eba01fcb773553774fe9d158932b",
+          "sizeBytes": 4603168
+        }
+      },
+      "changes": [
+        "feat(chat): preview workspace changes and restore a saved message checkpoint (#1096)",
+        "fix(chat): bind restore receipts, block redirects and reconcile shortened history",
+        "Resume Settings task shortcuts after explicit configuration retry",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1096-checkpoint-menu",
+        "fix: reuse dialog styles and isolate checkpoint paths within the startup CSS budget",
+        "Merge pull request #1344 from bigduu/codex/lotus-1096-checkpoint-menu",
+        "Default context management to the exact-history retrieval window",
+        "Resolve official plugin updates dynamically and allow background operations",
+        "Compare installed prereleases and build metadata against stable plugin updates",
+        "Merge remote-tracking branch 'origin/dev' into HEAD",
+        "Exercise release discovery when Jiandu trust is revoked and restored",
+        "Merge pull request #1347 from bigduu/dot/1346-settings-retry-focus",
+        "Merge remote-tracking branch 'origin/dev' into codex/plugin-reinstall-recovery",
+        "Merge remote-tracking branch 'origin/dev' into codex/default-retrieval-window",
+        "Merge pull request #1351 from bigduu/codex/default-retrieval-window",
+        "Merge remote-tracking branch 'origin/dev' into codex/plugin-reinstall-recovery",
+        "Merge pull request #1350 from bigduu/codex/plugin-reinstall-recovery"
       ]
     }
   ]
