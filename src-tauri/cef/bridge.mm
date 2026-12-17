@@ -3,6 +3,8 @@
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
 #include <sys/wait.h>
+#include <notify.h>
+#include "drain.h"
 #include <algorithm>
 #include <atomic>
 #include <map>
@@ -51,10 +53,24 @@ static bool integrateApplication() {
   taoSend = method_setImplementation(m, reinterpret_cast<IMP>(sendEvent));
   return true;
 }
+static const std::string& drainTopic() {
+  static const auto topic = std::string("com.bodhi.cef.shutdown.") +
+                            NSUUID.UUID.UUIDString.UTF8String;
+  return topic;
+}
+
 class Pump final : public CefApp, public CefBrowserProcessHandler {
  public:
   CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override {
     return this;
+  }
+  void OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command) override {
+    if (command->GetSwitchValue("utility-sub-type") == "network.mojom.NetworkService") {
+      command->AppendSwitchWithValue("bodhi-drain", drainTopic());
+#ifdef BODHI_CEF_TEST
+      command->AppendSwitch("bodhi-drain-test");
+#endif
+    }
   }
   void OnScheduleMessagePumpWork(int64_t delay) override {
     // Delayed ticks supersede one another. They must never cancel a queued
@@ -335,7 +351,10 @@ extern "C" bool bodhi_start(void* parent,
       // This desktop has no Chrome in-place updater. The split installer
       // requires an exclusive bundle lock before activating a staged update.
       // Avoid cloning and hard-linking the entire app again at every launch.
-      "--disable-features=MacAppCodeSignClone"};
+      // Use Chromium's message center. The macOS notification bridge makes
+      // a blocking deliveredNotifications query on a shutdown worker.
+      // Bodhi's own Tauri notifications are independent of this CEF setting.
+      "--disable-features=MacAppCodeSignClone,NativeNotifications"};
   if (*extensions) {
     switches.push_back(std::string("--load-extension=") + extensions);
     switches.push_back(std::string("--disable-extensions-except=") +
@@ -474,6 +493,8 @@ extern "C" bool bodhi_stop() {
                                 NSActivityLatencyCritical)
                         reason:@"Finishing browser profile writes"];
   [watchdog invalidate];
+  bodhi::ShutdownPriority priority;
+  notify_post(drainTopic().c_str());
   auto pending = tabs;
   for (auto& [_, p] : pending)
     p->Close();
@@ -528,6 +549,9 @@ extern "C" bool bodhi_stop() {
 #endif
     }
     CefDoMessageLoopWork();
+    // The network process is isolated and owns its own worker threads.
+    // Notify after flushing, in case the service restarted during the drain.
+    notify_post(drainTopic().c_str());
     CefShutdown();
     shutdownComplete = true;
 #ifdef BODHI_CEF_TEST

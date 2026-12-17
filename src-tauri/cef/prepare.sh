@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 if [[ ! -f cef/include/cef_app.h ]]; then bash fetch.sh; fi
 cmake -S cef -B obj -G 'Unix Makefiles' -DPROJECT_ARCH=arm64 -DCMAKE_BUILD_TYPE=Release
 cmake --build obj -j 4
-flags=(-Icef -std=c++20 -fno-rtti -fno-exceptions -DCEF_USE_SANDBOX -DNDEBUG -mmacosx-version-min=13.5)
+flags=(-Icef -fblocks -std=c++20 -fno-rtti -fno-exceptions -DCEF_USE_SANDBOX -DNDEBUG -mmacosx-version-min=13.5)
 clang++ helper.cc "${flags[@]}" -framework Cocoa obj/libcef_dll_wrapper/libcef_dll_wrapper.a -o obj/helper
 mkdir -p Frameworks
 if [[ ! -d "Frameworks/Chromium Embedded Framework.framework" ]];then

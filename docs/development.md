@@ -325,7 +325,12 @@ mkdir -p "$stage/only.app/Contents/MacOS" "$stage/split"
 )
 python3 -B "$p/assembly.py" "$stage/only.app" "$d" "$stage/split"
 bash "$p/desktop.sh" "$d" "$stage/split" scopes
+bash "$p/desktop.sh" "$d" "$stage/split" stress  # opt-in CPU saturation
 bash "$p/desktop.sh" "$d" "$stage/split"
 ```
 
-The two publisher simulations vary CFBundleVersion. In each, sign the complete app with an ad hoc identity, split away the cached files, then assemble a fresh app from the shell plus APFS clones. The consumer checks the complete file inventory and the original signature. The helper sandbox blocked loading the framework from an external directory during the separate direct-load trial. Run the desktop tests sequentially with ports 39811 and 39812 free. Check both the assertions and the parent exit codes. We observed occasional shutdown watchdog exits and input timeouts under concurrent load. The fixture uses synthetic credentials, a mock keychain and a visibility override for the Lotus driver when the screen is locked. No production distribution changes are made here.
+The two publisher simulations vary CFBundleVersion. In each, sign the complete app with an ad hoc identity, split away the cached files, then assemble a fresh app from the shell plus APFS clones. The consumer checks the complete file inventory and the original signature. The helper sandbox blocked loading the framework from an external directory during the separate direct-load trial. Run the desktop tests sequentially with ports 39811 and 39812 free. Check both the assertions and the parent exit codes. The fixture uses synthetic credentials, a mock keychain and a visibility override for the Lotus driver when the screen is locked. No production distribution changes are made here.
+
+Build the CEF archive with the matching helper from `prepare.sh`. A cached archive from before the shutdown fix lacks the network helper listener. Publish a new CEF component digest when the helper changes. The stress fixture starts up to 30 CPU workers at the six-page success marker and requires clean exit within eight seconds, network helper acknowledgement, no surviving observed helpers and a valid Cookie database with the synthetic HttpOnly cookie. The pressure generator stops on EOF or after 14 seconds.
+
+During shutdown the browser and network service temporarily raise the scheduling priority of their own background Chromium pool workers. Chromium still owns shutdown and its watchdog. Embedded sites use Chromium notification handling instead of the blocking native macOS notification bridge, so site banners may no longer appear in Notification Center. Bodhi's own Tauri notifications are independent.

@@ -18,10 +18,15 @@ export PROBE_HOST_DIR="$scratch"
 export CEF_TEST_EXTENSION="$here/../test/extension"
 ln -s "$(slot playwright)/node_modules" "$scratch/node_modules"
 cp "$root/bamboo/browser-runtime/"{host,test-host-fixture,only-smoke}.cjs "$scratch/"
+if [[ "${3:-}" == stress ]]; then
+  clang++ -O2 -std=c++20 "$here/../test/shutdown_load.cc" -o "$scratch/shutdown-load"
+fi
 for v in 1 2; do
   app="$apps/Bodhi-$v.app"
   codesign --verify --strict --deep "$app"
-  if [[ "${3:-}" == scopes ]]; then
+  if [[ "${3:-}" == stress ]]; then
+    python3 -B "$here/../test/shutdown_stress.py" "$app/Contents/MacOS/bodhi" "$scratch/only-smoke.cjs" "$scratch/shutdown-load"
+  elif [[ "${3:-}" == scopes ]]; then
     "$app/Contents/MacOS/bodhi" "$scratch/only-smoke.cjs"
   else
     export CEF_TEST_DRIVER="$here/../test/lotus.js"
