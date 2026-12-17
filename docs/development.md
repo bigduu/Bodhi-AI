@@ -255,12 +255,12 @@ export BODHI_CEF_MANIFEST_SHA256="$MANIFEST_DIGEST"
 export BODHI_CEF_TEAM_ID="$TEAM_ID"
 export TAURI_CONFIG="$(cat src-tauri/tauri.thin.conf.json)"
 unset BODHI_NATIVE_CEF BODHI_CEF_FIXTURE
-cargo build --release --locked --features thin-shell,cef-installer --bin bodhi-runtime
+cargo build --release --locked --features thin-shell,cef-installer --example bodhi-runtime
 ```
 
 ### Install and roll back
 
-Use a dedicated per-user directory with mode 0700 on APFS. The parent directory must already exist. Start the installer before launching Bodhi and close the running desktop before upgrades. The installer never re-signs or overwrites a running managed app. It validates the manifest, downloads only missing components, and holds a local lock. It accepts a different HTTPS mirror with the same pins. Optional legacy input points to an extracted browser-runtime directory. Only matching Node and Playwright files with matching permissions are imported. An older profile or browser image is never imported.
+Use the separate executable from `target/release/examples/bodhi-runtime`. Use a dedicated per-user directory with mode 0700 on APFS. The parent directory must already exist. Start the installer before launching Bodhi and close the running desktop before upgrades. The installer never re-signs or overwrites a running managed app. It validates the manifest, downloads only missing components, and holds a local lock. It accepts a different HTTPS mirror with the same pins. Optional legacy input points to an extracted browser-runtime directory. Only matching Node and Playwright files with matching permissions are imported. An older profile or browser image is never imported.
 
 ```sh
 bodhi-runtime "$PRIVATE_DIR" "$MANIFEST" "$HTTPS_ORIGIN" "$LEGACY_RUNTIME"

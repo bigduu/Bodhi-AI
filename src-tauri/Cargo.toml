@@ -16,7 +16,9 @@ edition = "2021"
 name = "bodhi_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
-[[bin]]
+# Tauri enumerates even feature-gated binary targets during bundling.
+# Keep the independent installer available only on explicit request.
+[[example]]
 name = "bodhi-runtime"
 path = "installer/main.rs"
 required-features = ["cef-installer"]

@@ -260,3 +260,12 @@ test("thin DMG stays separate from signed CEF installer input", () => {
   assert.ok(cefConfig(args, "darwin", "arm64", { BODHI_CEF_SPLIT: "1" }));
   assert.equal(cefConfig(args, "linux", "arm64", { BODHI_CEF_SPLIT: "1" }), undefined);
 });
+
+test("Tauri bundles only the desktop binary and leaves the CEF installer opt-in", () => {
+  const root = path.join(__dirname, "../src-tauri");
+  const manifest = fs.readFileSync(path.join(root, "Cargo.toml"), "utf8");
+  assert.ok(fs.existsSync(path.join(root, "src/main.rs")));
+  assert.doesNotMatch(manifest, /^\s*\[\[bin\]\]/m);
+  assert.equal(fs.existsSync(path.join(root, "src/bin")), false);
+  assert.match(manifest, /\[\[example\]\]\s+name = "bodhi-runtime"\s+path = "installer\/main.rs"\s+required-features = \["cef-installer"\]/);
+});
