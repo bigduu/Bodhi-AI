@@ -668,18 +668,35 @@ pub(crate) fn command<R: Runtime>(
 
     let browser_paths = match browser_runtime {
         Some(paths) => Some(paths),
-        None if cfg!(feature = "thin-shell") => None,
+        None if cfg!(all(feature = "thin-shell", not(bodhi_cef))) => None,
         None => {
             let resources = app.path().resource_dir().map_err(|e| e.to_string())?;
             Some(crate::browser_runtime::resolve(&resources)?)
         }
     };
+    command
+        .env_remove("BODHI_CEF_SOCKET")
+        .env_remove("BODHI_CEF_TOKEN");
     if let Some([node, host, browser]) = browser_paths {
         log::info!("Managed browser runtime: {}", host.display());
+        #[cfg(bodhi_cef)]
+        {
+            if !browser.as_os_str().is_empty()
+                || !crate::browser_cef::provision(&mut command, &host)
+            {
+                return Err(
+                    "Managed Bamboo and the single-engine CEF runtime are incompatible".into(),
+                );
+            }
+            command
+                .env_remove("BAMBOO_BROWSER_EXECUTABLE")
+                .env_remove("PLAYWRIGHT_BROWSERS_PATH");
+        }
+        #[cfg(not(bodhi_cef))]
+        command.env("BAMBOO_BROWSER_EXECUTABLE", browser);
         command
             .env("BAMBOO_BROWSER_NODE", node)
-            .env("BAMBOO_BROWSER_HOST_SCRIPT", host)
-            .env("BAMBOO_BROWSER_EXECUTABLE", browser);
+            .env("BAMBOO_BROWSER_HOST_SCRIPT", host);
     } else {
         command
             .env_remove("BAMBOO_BROWSER_NODE")

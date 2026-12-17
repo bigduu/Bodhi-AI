@@ -1,8 +1,11 @@
+#[path = "cef/build.rs"]
+mod cef_build;
 use std::path::PathBuf;
 
 mod build_support;
 
 fn main() {
+    cef_build::configure();
     let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     println!(
         "cargo:rustc-env=BODHI_BUILD_TARGET={}",
@@ -14,7 +17,16 @@ fn main() {
         for name in ["frontend-receipt.json", "browser-receipt.json"] {
             std::fs::write(out_dir.join(name), b"null").expect("write unused bundled receipt");
         }
-        tauri_build::build();
+        if std::env::var("BODHI_NATIVE_CEF").as_deref() == Ok("1")
+            && std::env::var_os("BODHI_CEF_FIXTURE").is_none()
+            && std::env::var("TARGET").as_deref() == Ok("aarch64-apple-darwin")
+        {
+            println!("cargo:rerun-if-changed=browser-runtime/receipt.json");
+            let receipt = std::fs::read("browser-runtime/receipt.json")
+                .expect("Stage CEF Host before building thin shell");
+            std::fs::write(out_dir.join("browser-receipt.json"), receipt).unwrap();
+        }
+        build_tauri();
         return;
     }
     ensure_sidecar_placeholder();
@@ -23,7 +35,7 @@ fn main() {
         .expect("replace only the generated browser resource directory before Tauri copies it");
     build_support::reset_frontend_destination(&out_dir)
         .expect("replace only the generated frontend resource directory before Tauri copies it");
-    tauri_build::build();
+    build_tauri();
     // tauri-build derives its resource destination from OUT_DIR, which belongs
     // to Cargo's intermediate build-dir rather than its final target-dir.
     for name in ["CARGO_TARGET_DIR", "CARGO_BUILD_TARGET_DIR"] {
@@ -157,4 +169,11 @@ fn ensure_sidecar_placeholder() {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755));
     }
+}
+
+fn build_tauri() {
+    let browser =
+        tauri_build::InlinedPlugin::new().commands(&["browser_surface", "browser_manage"]);
+    tauri_build::try_build(tauri_build::Attributes::new().plugin("bodhi-browser", browser))
+        .expect("build desktop permissions");
 }

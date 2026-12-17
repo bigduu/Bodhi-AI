@@ -180,6 +180,10 @@ function verifyArchitecture(file, target) {
   if (!matches) throw new Error(`${file} does not contain the ${target} CPU architecture.`);
 }
 
+function nativeEngine(target) {
+  return process.env.BODHI_NATIVE_CEF === "1" && target === "aarch64-apple-darwin";
+}
+
 function verifyRuntime(runtime, target, source = null, lock = LOCK) {
   const details = targetDetails(target, lock);
   const runtimeStat = fs.lstatSync(runtime);
@@ -190,17 +194,23 @@ function verifyRuntime(runtime, target, source = null, lock = LOCK) {
   regularFile(node, true);
   regularFile(path.join(runtime, "node", "LICENSE"));
   regularFile(host);
-  regularFile(browser, true);
+  const receipt = JSON.parse(fs.readFileSync(path.join(runtime, "receipt.json"), "utf8"));
+  const cef = receipt.engine === "cef";
+  if (cef) {
+    if (target !== "aarch64-apple-darwin" || fs.existsSync(path.join(runtime, "chromium")) ||
+        !fs.readFileSync(host, "utf8").split("\n", 6).includes("// BAMBOO_BROWSER_CEF_V1")) {
+      throw new Error("Invalid CEF-only runtime.");
+    }
+  } else regularFile(browser, true);
   regularFile(path.join(runtime, "node_modules", "playwright-core", "package.json"));
   verifyArchitecture(node, target);
-  verifyArchitecture(browser, details.browserTarget ?? target);
+  if (!cef) verifyArchitecture(browser, details.browserTarget ?? target);
   const pkg = JSON.parse(fs.readFileSync(path.join(runtime, "node_modules", "playwright-core", "package.json"), "utf8"));
   const browsers = JSON.parse(fs.readFileSync(path.join(runtime, "node_modules", "playwright-core", "browsers.json"), "utf8"));
   const shell = browsers.browsers.find((item) => item.name === "chromium-headless-shell");
   if (pkg.version !== lock.playwrightCoreVersion || shell?.revision !== lock.chromiumRevision || shell?.browserVersion !== lock.chromiumVersion) {
     throw new Error("Staged Playwright or Chromium does not match browser-runtime.lock.json.");
   }
-  const receipt = JSON.parse(fs.readFileSync(path.join(runtime, "receipt.json"), "utf8"));
   if (receipt.schemaVersion !== 1 || receipt.target !== target || receipt.nodeVersion !== lock.nodeVersion ||
       receipt.playwrightCoreVersion !== lock.playwrightCoreVersion || receipt.chromiumVersion !== lock.chromiumVersion ||
       receipt.chromiumRevision !== lock.chromiumRevision || receipt.filesSha256 !== treeHash(runtime)) {
@@ -219,7 +229,7 @@ function verifyRuntime(runtime, target, source = null, lock = LOCK) {
       execFileSync("codesign", ["--verify", "--strict", executable], { stdio: "pipe" });
     }
   }
-  return { ...receipt, node, host, browser };
+  return { ...receipt, node, host, browser: cef ? undefined : browser };
 }
 
 function download(file, url, sha256) {
@@ -253,6 +263,9 @@ function signNested(runtime) {
     }
     args.push(file);
     execFileSync("codesign", args, { stdio: "inherit" });
+    if (process.env.BODHI_NATIVE_CEF === "1" && process.env.BODHI_CEF_PREVIOUS_APP && path.basename(file) === "node") {
+      require("./cef-signed-input.cjs").reuseSignature(file, "Resources/browser-runtime/node/node");
+    }
   }
 }
 
@@ -287,6 +300,7 @@ function extractBrowser(archive, destination, browser, details) {
 
 function stageRuntime(target, bambooSource) {
   const details = targetDetails(target);
+  const cef = nativeEngine(target);
   const source = path.join(bambooSource, "browser-runtime");
   for (const name of ["host.cjs", "package.json", "package-lock.json"]) regularFile(path.join(source, name));
   const packageLock = JSON.parse(fs.readFileSync(path.join(source, "package-lock.json"), "utf8"));
@@ -298,6 +312,7 @@ function stageRuntime(target, bambooSource) {
   if (fs.existsSync(STAGED)) {
     try {
       const result = verifyRuntime(STAGED, target, source);
+      if ((result.engine === "cef") !== cef) throw new Error("Browser engine changed.");
       if (result.signingIdentity !== identity) {
         throw new Error("the signing identity differs from this build");
       }
@@ -325,7 +340,7 @@ function stageRuntime(target, bambooSource) {
   const nodeArchive = path.join(CACHE, nodeArchiveName);
   const browserArchiveFile = path.join(CACHE, browserDownload.cacheName);
   download(nodeArchive, `https://nodejs.org/dist/v${LOCK.nodeVersion}/${nodeArchiveName}`, details.nodeSha256);
-  download(browserArchiveFile, browserDownload.url, details.browserSha256);
+  if (!cef) download(browserArchiveFile, browserDownload.url, details.browserSha256);
 
   fs.mkdirSync(path.dirname(STAGED), { recursive: true });
   const scratch = fs.mkdtempSync(path.join(path.dirname(STAGED), ".browser-runtime-stage-"));
@@ -344,7 +359,7 @@ function stageRuntime(target, bambooSource) {
     regularFile(nodeLicense);
     fs.copyFileSync(nodeLicense, path.join(runtime, "node", "LICENSE"));
     fs.chmodSync(node, 0o755);
-    extractBrowser(browserArchiveFile, path.join(runtime, "chromium"), browser, details);
+    if (!cef) extractBrowser(browserArchiveFile, path.join(runtime, "chromium"), browser, details);
     for (const name of ["host.cjs", "package.json", "package-lock.json"]) {
       fs.copyFileSync(path.join(source, name), path.join(runtime, name));
     }
@@ -358,7 +373,7 @@ function stageRuntime(target, bambooSource) {
     fs.chmodSync(path.join(playwright, "cli.js"), 0o644);
     fs.chmodSync(path.join(playwright, "lib", "webp_codec.wasm"), 0o644);
     verifyArchitecture(node, target);
-    verifyArchitecture(browser, details.browserTarget ?? target);
+    if (!cef) verifyArchitecture(browser, details.browserTarget ?? target);
     const hostPlatform = process.platform === "darwin" ? "darwin" : process.platform === "win32" ? "win" : "linux";
     if (details.nodePlatform === `${hostPlatform}-${process.arch}`) {
       const actual = execFileSync(node, ["--version"], { encoding: "utf8" }).trim();
@@ -368,6 +383,7 @@ function stageRuntime(target, bambooSource) {
     const receipt = {
       schemaVersion: 1,
       target,
+      ...(cef ? { engine: "cef" } : {}),
       nodeVersion: LOCK.nodeVersion,
       playwrightCoreVersion: LOCK.playwrightCoreVersion,
       chromiumVersion: LOCK.chromiumVersion,

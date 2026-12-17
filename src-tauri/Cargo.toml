@@ -1,5 +1,6 @@
 [package]
 name = "bodhi"
+default-run = "bodhi"
 version = "0.0.0"
 description = "A Tauri App"
 authors = ["bigduu"]
@@ -14,6 +15,13 @@ edition = "2021"
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "bodhi_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+# Tauri enumerates even feature-gated binary targets during bundling.
+# Keep the independent installer available only on explicit request.
+[[example]]
+name = "bodhi-runtime"
+path = "installer/main.rs"
+required-features = ["cef-installer"]
 
 [build-dependencies]
 serde_json = { workspace = true }
@@ -107,6 +115,7 @@ default = []
 # Retain compatibility with local scripts that pass --features dev.
 dev = ["tauri/devtools"]
 thin-shell = []
+cef-installer = []
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }

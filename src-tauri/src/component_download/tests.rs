@@ -6,6 +6,34 @@ use tokio::task::JoinHandle;
 
 const BODY: &[u8] = b"abcdefghij";
 
+#[cfg(unix)]
+#[tokio::test]
+async fn pinned_runtime_refuses_linked_partial_without_touching_target() {
+    let dir = tempfile::tempdir().unwrap();
+    let sha = identity().sha256;
+    let target = dir.path().join("existing");
+    let partial = dir.path().join(format!("{sha}.part"));
+    fs::write(&target, BODY).unwrap();
+    for symlink in [false, true] {
+        if symlink {
+            std::os::unix::fs::symlink(&target, &partial).unwrap();
+        } else {
+            fs::hard_link(&target, &partial).unwrap();
+        }
+        let failed = download_pinned(
+            "https://example.com/runtime.zip",
+            dir.path(),
+            &sha,
+            10,
+            |_, _| panic!("linked prefix"),
+        )
+        .await;
+        assert!(failed.is_err());
+        assert_eq!(fs::read(&target).unwrap(), BODY);
+        fs::remove_file(&partial).unwrap();
+    }
+}
+
 fn identity() -> Asset {
     Asset {
         size_bytes: BODY.len() as u64,
@@ -620,4 +648,66 @@ async fn the_configured_forward_proxy_authenticates_catalog_and_mirror_requests(
             })
         }));
     }
+}
+
+#[tokio::test]
+async fn pinned_runtime_retries_dropped_response_and_rejects_corrupt_bytes() {
+    let dir = tempfile::tempdir().unwrap();
+    let expected = identity();
+    let (url, requests) = serve(&[
+        "HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabc",
+        "HTTP/1.1 206 Partial Content\r\nContent-Length: 7\r\nContent-Range: bytes 3-9/10\r\n\r\ndefghij",
+    ]).await;
+    let verified = download_pinned(url.as_str(), dir.path(), &expected.sha256, 10, |_, _| {})
+        .await
+        .unwrap();
+    assert!(requests.await.unwrap()[1]
+        .to_ascii_lowercase()
+        .contains("\r\nrange: bytes=3-"));
+    assert_eq!(fs::read(verified.path()).unwrap(), BODY);
+
+    let (url, requests) = serve(&["HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabcdefghiX"]).await;
+    let error = download_pinned(url.as_str(), dir.path(), &expected.sha256, 10, |_, _| {})
+        .await
+        .unwrap_err();
+    assert!(error.contains("SHA-256"), "{error}");
+    requests.await.unwrap();
+    assert_eq!(fs::read(verified.path()).unwrap(), BODY);
+    let partial = dir.path().join(format!("{}.part", expected.sha256));
+    assert_eq!(partial.metadata().unwrap().len(), 0);
+}
+
+#[tokio::test]
+async fn range_ignored_then_dropped_does_not_lose_the_longer_prefix() {
+    let (url, requests) = serve(&["HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nabc"]).await;
+    let mut file = tempfile::tempfile().unwrap();
+    file.write_all(&BODY[..6]).unwrap();
+    let failure = request(&local_client(), &url, &mut file, 10, &mut |_| {}).await;
+    assert!(matches!(failure, Err(TransferError::Interrupted(_))));
+    assert!(requests.await.unwrap()[0]
+        .to_ascii_lowercase()
+        .contains("\r\nrange: bytes=6-"));
+    file.rewind().unwrap();
+    let mut retained = vec![];
+    file.read_to_end(&mut retained).unwrap();
+    assert_eq!(retained, &BODY[..6]);
+}
+
+#[tokio::test]
+async fn pinned_runtime_rejects_unsafe_origins_and_untrusted_paths_before_transfer() {
+    let dir = tempfile::tempdir().unwrap();
+    let sha = identity().sha256;
+    for (url, digest) in [
+        ("http://example.com/runtime.zip", sha.as_str()),
+        ("https://u:p@example.com/archive", sha.as_str()),
+        ("file:///etc/passwd", sha.as_str()),
+        ("https://example.com/runtime.zip", "../escape"),
+    ] {
+        assert!(download_pinned(url, dir.path(), digest, 10, |_, _| panic!(
+            "unexpected download"
+        ))
+        .await
+        .is_err());
+    }
+    assert_eq!(dir.path().read_dir().unwrap().count(), 0);
 }

@@ -16,6 +16,7 @@ function fixture(t) {
   fs.mkdirSync(path.join(root, "scripts"));
   fs.copyFileSync(path.join(__dirname, "../package.json"), path.join(root, "package.json"));
   fs.copyFileSync(path.join(__dirname, "tauri.cjs"), path.join(root, "scripts/tauri.cjs"));
+  fs.writeFileSync(path.join(root,"scripts/cef-bundle.cjs"), "exports.prepareBundle = () => {};");
   fs.copyFileSync(path.join(__dirname, "tauri-build.cjs"), path.join(root, "scripts/tauri-build.cjs"));
   fs.copyFileSync(path.join(__dirname, "rpm-longarchivesize.cjs"), path.join(root, "scripts/rpm-longarchivesize.cjs"));
   const observed = path.join(root, "observed.json");
@@ -232,4 +233,39 @@ test("tauri:build requires the requested Linux release RPM in the workspace outp
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Missing required Linux release RPM/);
   assert.deepEqual(fs.readFileSync(misplaced), original);
+});
+
+test("native CEF is packaged only on matching Apple Silicon bundle builds", () => {
+  const { cefConfig } = require("./cef-bundle.cjs");
+  for (const args of [["--target", "x86_64-apple-darwin"], ["-t=universal-apple-darwin"], ["--no-bundle"], ["--help"]]) {
+    assert.equal(cefConfig(args, "darwin", "arm64"), undefined);
+  }
+  assert.equal(cefConfig([], "darwin", "x64"), undefined);
+  assert.equal(cefConfig([], "linux", "arm64"), undefined);
+  for (const env of [{}, { BAMBOO_SIDECAR_SOURCE: "release" }, { BAMBOO_SIDECAR_SOURCE: "none" }]) {
+    assert.equal(cefConfig([], "darwin", "arm64", env), undefined);
+  }
+  const local = { BAMBOO_SIDECAR_SOURCE: "local" };
+  assert.equal(cefConfig(["--target", "x86_64-apple-darwin"], "darwin", "arm64", local), undefined);
+  const files = cefConfig(["--target=aarch64-apple-darwin"], "darwin", "arm64", local).bundle.macOS.files;
+  assert.equal(Object.keys(files).filter(name => name.endsWith(".app")).length, 5);
+  assert.ok(files["Frameworks/Chromium Embedded Framework.framework"]);
+  assert.ok(files["Resources/CEF/LICENSE.txt"]);
+});
+
+test("thin DMG stays separate from signed CEF installer input", () => {
+  const { cefConfig } = require("./cef-bundle.cjs");
+  const args = ["--features", "thin-shell", "--config", "src-tauri/tauri.thin.conf.json"];
+  assert.equal(cefConfig(args, "darwin", "arm64", {}), undefined);
+  assert.ok(cefConfig(args, "darwin", "arm64", { BODHI_CEF_SPLIT: "1" }));
+  assert.equal(cefConfig(args, "linux", "arm64", { BODHI_CEF_SPLIT: "1" }), undefined);
+});
+
+test("Tauri bundles only the desktop binary and leaves the CEF installer opt-in", () => {
+  const root = path.join(__dirname, "../src-tauri");
+  const manifest = fs.readFileSync(path.join(root, "Cargo.toml"), "utf8");
+  assert.ok(fs.existsSync(path.join(root, "src/main.rs")));
+  assert.doesNotMatch(manifest, /^\s*\[\[bin\]\]/m);
+  assert.equal(fs.existsSync(path.join(root, "src/bin")), false);
+  assert.match(manifest, /\[\[example\]\]\s+name = "bodhi-runtime"\s+path = "installer\/main.rs"\s+required-features = \["cef-installer"\]/);
 });

@@ -103,6 +103,27 @@ async function main() {
   const target = process.argv[2];
   const directory = path.resolve(process.argv[3] || path.join(ROOT, "src-tauri/browser-runtime"));
   const runtime = verifyRuntime(directory, target);
+  if (runtime.engine === "cef") {
+    const cef = path.join(ROOT, "src-tauri/cef");
+    // A native Host must be given a real private socket by the fixture.
+    // Running it without the desktop could start an unrelated browser.
+    for (const mode of ["shared", "clean"]) {
+      const fixture = process.env.BODHI_CEF_TEST_APP;
+      const app = fixture && path.join(fixture, "Contents/MacOS/bodhi");
+      const env = {
+        ...process.env,
+        PATH: path.dirname(runtime.node) + path.delimiter + process.env.PATH,
+        PROBE_HOST_DIR: directory,
+        PROBE_BROWSER_MODE: mode,
+        CEF_TEST_EXTENSION: path.join(cef, "test/extension"),
+        CEF_TEST_DRIVER: path.join(cef, "test/lotus.js"),
+        BODHI_BACKEND_PORT: process.env.BODHI_BACKEND_PORT || "38765",
+      };
+      if (app) execFileSync(app, [path.join(cef, "test/desktop.cjs")], { env, stdio: "inherit" });
+      else execFileSync("bash", [path.join(cef, "smoke.sh")], { env, stdio: "inherit" });
+    }
+    return;
+  }
   const before = browserPids(runtime.browser);
   if (before.length) throw new Error(`A browser from this exact bundle is already running: ${before.join(", ")}`);
   const server = http.createServer((_request, response) => {
