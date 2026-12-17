@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 25,
-  "recommendedVersion": "2026.12.20",
+  "revision": 26,
+  "recommendedVersion": "2026.12.21",
   "releases": [
     {
       "release": {
@@ -995,6 +995,76 @@
         "Merge pull request #1318 from bigduu/codex/lotus-1035-ticket-session-labels",
         "fix(workbench): avoid replaying the panel fade on browser state polls",
         "Merge pull request #1322 from bigduu/codex/browser-frame-flicker"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.21",
+        "sourceRevision": "728210640354bbfe3a3218d048917e522fcedeba",
+        "manifestSha256": "84898cd9e876d48492fd9205481fb7457e1a7b9501a3a6f6f26ede70a335b281",
+        "resourcesSha256": "37be5fbb7ad7d241d11c5fe3e506f2caf5cf8ab60a3bd8b3f49c4b9581a982f2",
+        "tarball": {
+          "sha256": "7dd4f6c391cb5d9cca5655b4510af299f9f7885d8e7a9499e3517966736e61bc",
+          "sizeBytes": 4590870
+        }
+      },
+      "changes": [
+        "feat: preview workspace file links in the chat workbench (#1128)",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1128-workspace-preview",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1128-workspace-preview",
+        "fix(plugins): distinguish missing Nova app from retained app",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1128-workspace-preview",
+        "fix: dismiss file preview when navigating to subagents (#1128)",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1128-workspace-preview",
+        "Merge pull request #1314 from bigduu/codex/lotus-1128-workspace-preview",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1320-nova-missing-app",
+        "fix(plugins): use reviewed npm versions for official installs and updates",
+        "Let users choose and verify npm sources for Nova and Jiandu in plugin settings",
+        "Show Alibaba Cloud as the npmmirror registry in all plugin settings locales",
+        "test: verify Nova missing app recovery controls (#1320)",
+        "Remove extra spaces from Chinese mirror descriptions",
+        "Unify activity, task flow, workspace, usage and welcome motion",
+        "Merge pull request #1321 from bigduu/dot/1320-nova-missing-app-message",
+        "Merge dev, preserve Nova.app recovery guidance and follow the Jiandu 0.10.0 pin",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-motion-phase-one",
+        "fix: keep Nova setup actions within narrow plugin cards (#1325)",
+        "Merge pull request #1324 from bigduu/codex/npm-only-official-plugins",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1325-nova-action-layout",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-motion-phase-one",
+        "Merge pull request #1327 from bigduu/codex/lotus-motion-phase-one",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1325-nova-action-layout",
+        "feat(ui): show confirmed agent and task progress (#1329)",
+        "Merge pull request #1328 from bigduu/codex/lotus-1325-nova-action-layout",
+        "Merge remote-tracking branch 'origin/dev' into codex/1329-agent-progress",
+        "Let owners review and decide submitted Tickets from Supervisor (#1331)",
+        "Preserve feedback through refresh only for the same submission and owner",
+        "Keep in-flight submission decisions stable on unchanged scope polls",
+        "feat: connect settings by task and separate server access from reset (#1066)",
+        "Merge pull request #1330 from bigduu/codex/1329-agent-progress",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1066-settings-tasks",
+        "Merge remote-tracking branch 'origin/dev' into codex/supervisor-ticket-decisions",
+        "Merge pull request #1332 from bigduu/codex/supervisor-ticket-decisions",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1066-settings-tasks",
+        "feat(ui): coordinate composer suggestions, attachments and jump feedback (#1335)",
+        "Preserve keyboard focus inside the opening mobile sidebar (#1334)",
+        "Merge pull request #1336 from bigduu/codex/1335-composer-motion",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1066-settings-tasks",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1334-mobile-drawer-focus",
+        "Cover immediate drawer reopen and measure keyboard selection after entrance",
+        "Narrow the Settings return control to a native button before clicking",
+        "feat(ui): coordinate file review, command and workbench feedback (#1337)",
+        "Merge pull request #1333 from bigduu/codex/lotus-1066-settings-tasks",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1334-mobile-drawer-focus",
+        "Merge remote-tracking branch 'origin/dev' into codex/1337-workbench-motion",
+        "Merge pull request #1339 from bigduu/codex/lotus-1334-mobile-drawer-focus",
+        "Merge remote-tracking branch 'origin/dev' into codex/1337-workbench-motion",
+        "Merge pull request #1338 from bigduu/codex/1337-workbench-motion",
+        "feat(ui): coordinate session and project sidebar motion (#1340)",
+        "Merge pull request #1341 from bigduu/codex/1340-sidebar-motion",
+        "Add adaptive retrieval settings and manual MiniLM downloads",
+        "Expose model downloads and recovery in bilingual settings search",
+        "Protect retrieval drafts and verify prerequisites on semantic opt-in",
+        "Merge pull request #1343 from bigduu/codex/semantic-recovery-settings"
       ]
     }
   ]
