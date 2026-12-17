@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 28,
-  "recommendedVersion": "2026.12.23",
+  "revision": 29,
+  "recommendedVersion": "2026.12.24",
   "releases": [
     {
       "release": {
@@ -1113,6 +1113,33 @@
         "Merge pull request #1351 from bigduu/codex/default-retrieval-window",
         "Merge remote-tracking branch 'origin/dev' into codex/plugin-reinstall-recovery",
         "Merge pull request #1350 from bigduu/codex/plugin-reinstall-recovery"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.24",
+        "sourceRevision": "f6b52f9d23666bcccb8b8384ea1fd782cf846f66",
+        "manifestSha256": "40d8944e78d4160215a8feac3e45dab2bd47a1825417eae0a665321802547fab",
+        "resourcesSha256": "8f9aa121ba9081e2bb7eefdf0e73732c31e349158a252dab7d9e3fb6592482f1",
+        "tarball": {
+          "sha256": "be3c38b2f37c6c14eb8843f1b59634a6482a9f34707a50c59ac96681885de3e7",
+          "sizeBytes": 4603781
+        }
+      },
+      "changes": [
+        "Fit streamed browser tabs to the pane and monitor density (#1161)",
+        "Fence queued pointer input to its displayed browser frame",
+        "Use the browser state identity type for queued actions",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1161-browser-hidpi",
+        "Check proportional viewport and negotiated density in real-host acceptance",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1161-browser-hidpi",
+        "Offer goal and state first in context management settings",
+        "Merge pull request #1353 from bigduu/codex/lotus-1161-browser-hidpi",
+        "Merge current dev into the state-first selection PR",
+        "Accept the initial publisher revision in Jiandu setup reports",
+        "Merge pull request #1355 from bigduu/codex/state-first-selection",
+        "Merge remote-tracking branch 'origin/dev' into codex/jiandu-initial-revision",
+        "Merge pull request #1356 from bigduu/codex/jiandu-initial-revision"
       ]
     }
   ]
