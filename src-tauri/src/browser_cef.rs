@@ -37,7 +37,7 @@ extern "C" {
     fn bodhi_close(id: *const c_char);
     fn bodhi_position(id: *const c_char, rect: *const f64) -> bool;
     fn bodhi_url(id: *const c_char) -> *const c_char;
-    fn bodhi_stop();
+    fn bodhi_stop() -> bool;
 }
 struct Endpoint {
     storage: storage::Storage,
@@ -46,6 +46,7 @@ struct Endpoint {
     token: String,
 }
 static ENDPOINT: OnceLock<Endpoint> = OnceLock::new();
+static STARTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static INITIALIZED: OnceLock<bool> = OnceLock::new();
 
 pub(crate) fn root() -> Option<PathBuf> {
@@ -53,6 +54,13 @@ pub(crate) fn root() -> Option<PathBuf> {
 }
 pub(crate) fn install<R: Runtime>(app: &App<R>, state: &Path) -> std::io::Result<()> {
     let root = state.join("BodhiCEF");
+    if state.file_name().is_some_and(|s| s == ".bodhi-kernel") {
+        if let Some(data) = state.parent() {
+            if let Err(e) = storage::recover(data) {
+                log::warn!("Keeping CEF writer protection: {e}");
+            }
+        }
+    }
     #[cfg(not(bodhi_cef_fixture))]
     if state.file_name().is_some_and(|s| s == ".bodhi-kernel") {
         use tauri_plugin_fs::FsExt;
@@ -159,7 +167,8 @@ fn initialize<R: Runtime>(app: &tauri::AppHandle<R>) -> bool {
             return false;
         };
         // AppKit main queue, container is borrowed. CEF keeps only a weak reference.
-        unsafe {
+        STARTING.store(true, Ordering::Release);
+        let started = unsafe {
             bodhi_start(
                 view,
                 path.as_ptr(),
@@ -167,7 +176,9 @@ fn initialize<R: Runtime>(app: &tauri::AppHandle<R>) -> bool {
                 transport::receive,
                 transport::popup,
             )
-        }
+        };
+        STARTING.store(false, Ordering::Release);
+        started
     })
 }
 pub(crate) fn stop() {
@@ -175,11 +186,19 @@ pub(crate) fn stop() {
     if EXIT.swap(true, Ordering::AcqRel) {
         return;
     }
-    if INITIALIZED.get() == Some(&true) {
-        unsafe { bodhi_stop() }
-    }
+    // The Node launch fence covers only its own process group. This desktop
+    // owns the CEF writer across Host restarts and confirms its exit separately.
+    let stopped = match INITIALIZED.get() {
+        Some(true) => unsafe { bodhi_stop() },
+        Some(false) => true,
+        // AppKit can re-enter the exit handler while CefInitialize is running.
+        None => !STARTING.load(Ordering::Acquire),
+    };
     if let Some(endpoint) = ENDPOINT.get() {
-        endpoint.storage.close();
+        endpoint.storage.finish_shutdown(stopped);
+        if !stopped {
+            log::warn!("CEF shutdown unconfirmed, retaining profile locks until process exit");
+        }
         let _ = fs::remove_file(endpoint.directory.path().join("host"));
         let _ = fs::remove_dir(endpoint.directory.path());
     }

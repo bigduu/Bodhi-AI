@@ -462,9 +462,9 @@ extern "C" const char* bodhi_url(const char* id) {
   url = it->second->browser->GetMainFrame()->GetURL().ToString();
   return url.c_str();
 }
-extern "C" void bodhi_stop() {
+extern "C" bool bodhi_stop() {
   if (!running || stopping)
-    return;
+    return false;
   stopping = true;
   // The application may already be occluded. Keep the short synchronous
   // teardown eligible to run while the last Chromium workers are draining.
@@ -487,6 +487,7 @@ extern "C" void bodhi_stop() {
   fprintf(stderr, "CEF pending at shutdown: %zu\n", tabs.size());
 #endif
   contexts.clear();
+  bool shutdownComplete = false;
   if (tabs.empty()) {
     // OnBeforeClose is earlier than renderer teardown. Drain the network
     // service and flush persistent cookies while CEF still pumps UI/IO IPC.
@@ -528,12 +529,14 @@ extern "C" void bodhi_stop() {
     }
     CefDoMessageLoopWork();
     CefShutdown();
+    shutdownComplete = true;
 #ifdef BODHI_CEF_TEST
     fprintf(stderr, "CEF shutdown completed\n");
 #endif
   }
   running = false;
   endActivity();
+  return shutdownComplete;
 }
 
 #ifdef BODHI_CEF_TEST

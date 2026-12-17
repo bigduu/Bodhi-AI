@@ -225,6 +225,7 @@ The first command tests selector actions against the Bamboo Host. The second req
 
 ### Scope
 
+* The desktop pins the CEF writer independently across Host reconnects. After a crash or unconfirmed shutdown, opening the same profile or resetting it may require restarting macOS and opening Bodhi again. Startup can validate an earlier boot even on a full image. Never remove the writer marker by hand.
 * The CEF profile is stored on the authenticated 384 MiB APFS account volume. Profile admission verifies the account identity, capacity and reset lock. Existing preview data is left untouched. Clean sessions use separate in-memory contexts. The extension registry stays under .bodhi-kernel/BodhiCEF. Remote viewers can request a bounded frame lease.
 * The account menu accepts a JSON array of at most 180 unexpired host-only cookies for the current HTTPS host, up to 512 KiB. Loopback HTTP is permitted for local tests. Entries require name, value and either the exact domain or an origin-matching URL. Domain-wide cookies and mixed-site files are rejected. Example for a local test page follows.
 * The tools menu manages up to 16 reviewed unpacked MV3 extensions, with explicit HTTP(S) sites, JS/CSS content scripts, a service worker, storage and alarms. Restart Bodhi to apply changes. There is no Web Store, extension popup UI or automatic update path.

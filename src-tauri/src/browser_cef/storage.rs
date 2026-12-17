@@ -18,12 +18,125 @@ const QUOTA: u64 = 402_653_184; // Bamboo mac_apfs_fixed_v1
 const RESET_GATE: &str = "browser-profiles/.bamboo-profile-reset.lock";
 
 #[derive(Default)]
-pub(super) struct Storage(Mutex<Option<Pin>>);
+pub(super) struct Storage(Mutex<State>);
+
+#[derive(Default)]
+struct State {
+    active: Option<Pin>,
+    stopped: bool,
+}
 
 struct Pin {
     cache: PathBuf,
     directory: File,
     _reset_gate: Option<File>,
+    writer: Option<WriterFence>,
+}
+
+// Process-local locks alone cannot attest to a surviving helper after a crash.
+// Keep the marker outside the quota. Bamboo refuses reset while it exists.
+const WRITER: &str = ".bodhi-cef-writer-v1";
+
+struct WriterFence {
+    parent: File,
+    path: PathBuf,
+    file: File,
+}
+
+fn boot_id() -> io::Result<uuid::Uuid> {
+    let mut bytes = [0u8; 37];
+    let mut length = bytes.len();
+    if unsafe {
+        libc::sysctlbyname(
+            c"kern.bootsessionuuid".as_ptr(),
+            bytes.as_mut_ptr().cast(),
+            &mut length,
+            std::ptr::null_mut(),
+            0,
+        )
+    } != 0
+        || length != bytes.len()
+        || bytes[36] != 0
+    {
+        return Err(invalid());
+    }
+    uuid::Uuid::try_parse_ascii(&bytes[..36]).map_err(|_| invalid())
+}
+
+impl WriterFence {
+    // Called under the shared reset gate. The directory flock serializes
+    // desktops even across atomic replacement of a previous boot's record.
+    fn arm(data: &Path, boot: uuid::Uuid) -> io::Result<Self> {
+        use std::io::Write;
+        let root = data.join("browser-profiles");
+        let parent = directory(&root)?;
+        parent.try_lock().map_err(io::Error::from)?;
+        let path = root.join(WRITER);
+        Self::previous_boot(&path, boot)?;
+        let mut temp = tempfile::NamedTempFile::new_in(data.join(".bodhi-kernel"))?;
+        temp.write_all(boot.as_bytes())?;
+        temp.write_all(&Sha256::digest(boot.as_bytes()))?;
+        temp.as_file().sync_all()?;
+        let file = temp.persist(&path).map_err(|e| e.error)?;
+        parent.sync_all()?;
+        Ok(Self { parent, path, file })
+    }
+
+    fn previous_boot(path: &Path, boot: uuid::Uuid) -> io::Result<bool> {
+        use std::io::Read;
+        match OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)
+        {
+            Ok(mut previous) => {
+                let stat = previous.metadata()?;
+                if !stat.is_file()
+                    || stat.len() != 48
+                    || stat.nlink() != 1
+                    || stat.uid() != unsafe { libc::geteuid() }
+                    || stat.mode() & 0o777 != 0o600
+                {
+                    return Err(invalid());
+                }
+                let mut record = [0u8; 48];
+                previous.read_exact(&mut record)?;
+                if record[..16] == boot.as_bytes()[..]
+                    || record[16..] != Sha256::digest(&record[..16])[..]
+                {
+                    return Err(io::Error::other("CEF writer exit unconfirmed"));
+                }
+                bind(path, &previous)?;
+                Ok(true)
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    fn clear(&self) -> io::Result<()> {
+        bind(&self.path, &self.file)?;
+        fs::remove_file(&self.path)?;
+        self.parent.sync_all()
+    }
+}
+
+// Reclaim only a verified previous-boot record before the quota volume is
+// attached. Otherwise a full image could prevent both a new tab and reset.
+pub(super) fn recover(data: &Path) -> io::Result<()> {
+    let root = data.join("browser-profiles");
+    let path = root.join(WRITER);
+    if !path.try_exists()? {
+        return Ok(());
+    }
+    let _gate = reset_gate(data)?;
+    let parent = directory(&root)?;
+    parent.try_lock().map_err(io::Error::from)?;
+    if WriterFence::previous_boot(&path, boot_id()?)? {
+        fs::remove_file(path)?;
+        parent.sync_all()?;
+    }
+    Ok(())
 }
 
 fn invalid() -> io::Error {
@@ -127,6 +240,7 @@ impl Pin {
             cache,
             directory,
             _reset_gate: Some(gate),
+            writer: None,
         })
     }
 
@@ -142,7 +256,11 @@ impl Pin {
 impl Storage {
     pub(super) fn admit(&self, root: &Path, identity: &Value) -> io::Result<()> {
         let state = root.parent().ok_or_else(invalid)?;
-        let mut active = self.0.lock().map_err(|_| invalid())?;
+        let mut state_guard = self.0.lock().map_err(|_| invalid())?;
+        if state_guard.stopped {
+            return Err(invalid());
+        }
+        let active = &mut state_guard.active;
         // The bare six-view harness has no Bamboo server, disk image or
         // credentials. Only that test build gets its own disposable directory.
         #[cfg(bodhi_cef_fixture)]
@@ -154,6 +272,7 @@ impl Storage {
                     directory: directory(&cache)?,
                     cache,
                     _reset_gate: None,
+                    writer: None,
                 });
             }
             return Ok(());
@@ -161,26 +280,45 @@ impl Storage {
         if state.file_name().is_none_or(|s| s != ".bodhi-kernel") || identity.is_null() {
             return Err(invalid());
         }
-        let next = Pin::open(state.parent().ok_or_else(invalid)?, identity)?;
+        let data = state.parent().ok_or_else(invalid)?;
+        let mut next = Pin::open(data, identity)?;
         if let Some(prior) = &*active {
             prior.validate()?;
             bind(&next.cache, &prior.directory)?;
         } else {
+            // A Host can disconnect and reconnect without terminating CEF.
+            // Exclude another desktop writer independently of its Node lease.
+            next.writer = Some(WriterFence::arm(data, boot_id()?)?);
             *active = Some(next);
         }
         Ok(())
     }
 
     pub(super) fn cache(&self) -> io::Result<PathBuf> {
-        let active = self.0.lock().map_err(|_| invalid())?;
-        let pin = active.as_ref().ok_or_else(invalid)?;
+        let state = self.0.lock().map_err(|_| invalid())?;
+        if state.stopped {
+            return Err(invalid());
+        }
+        let pin = state.active.as_ref().ok_or_else(invalid)?;
         pin.validate()?;
         Ok(pin.cache.clone())
     }
 
-    pub(super) fn close(&self) {
-        if let Ok(mut active) = self.0.lock() {
-            *active = None;
+    pub(super) fn finish_shutdown(&self, confirmed: bool) {
+        if let Ok(mut state) = self.0.lock() {
+            if state.stopped {
+                return;
+            }
+            state.stopped = true;
+            if confirmed {
+                if let Some(writer) = state.active.as_ref().and_then(|pin| pin.writer.as_ref()) {
+                    if let Err(e) = writer.clear() {
+                        log::warn!("Retaining CEF writer fence: {e}");
+                        return;
+                    }
+                }
+                state.active = None;
+            }
         }
     }
 }
@@ -219,6 +357,34 @@ mod tests {
     fn identity(path: &Path) -> Value {
         let stat = path.metadata().unwrap();
         serde_json::json!({"dev":stat.dev().to_string(),"ino":stat.ino().to_string()})
+    }
+
+    #[test]
+    fn native_writer_requires_confirmed_shutdown_or_a_different_boot() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().canonicalize().unwrap();
+        let _ = setup(&data);
+        let boot = boot_id().unwrap();
+        let next = uuid::Uuid::new_v4();
+        let writer = WriterFence::arm(&data, boot).unwrap();
+        assert!(WriterFence::arm(&data, next).is_err());
+        drop(writer);
+        assert!(WriterFence::arm(&data, boot).is_err());
+        assert!(recover(&data).is_err());
+        let writer = WriterFence::arm(&data, next).unwrap();
+        drop(writer);
+        // No APFS mount or free quota is needed for startup recovery.
+        recover(&data).unwrap();
+        assert!(!data.join("browser-profiles").join(WRITER).exists());
+        let writer = WriterFence::arm(&data, boot).unwrap();
+        writer.clear().unwrap();
+        drop(writer);
+        let writer = WriterFence::arm(&data, next).unwrap();
+        fs::remove_file(&writer.path).unwrap();
+        fs::write(&writer.path, b"invalid").unwrap();
+        assert!(writer.clear().is_err());
+        drop(writer);
+        assert!(WriterFence::arm(&data, boot).is_err());
     }
 
     #[test]
@@ -331,7 +497,22 @@ mod tests {
         assert!(!root.join("profile").exists());
         fs::remove_file(&file).unwrap();
         assert_eq!(storage.cache().unwrap(), cache);
-        storage.close();
+        let other = Storage::default();
+        assert!(other.admit(&root, &proof).is_err());
+        storage.finish_shutdown(false);
+        assert!(storage.cache().is_err());
+        assert!(storage.admit(&root, &proof).is_err());
+        assert!(gate.try_lock().is_err());
+        assert!(other.admit(&root, &proof).is_err());
+        drop(storage); // equivalent to exit of the unconfirmed desktop
+        assert!(other.admit(&root, &proof).is_err());
+        let marker = data.join("browser-profiles").join(WRITER);
+        assert!(marker.exists());
+        fs::remove_file(&marker).unwrap(); // test-only cleanup after simulated crash
+        other.admit(&root, &proof).unwrap();
+        other.finish_shutdown(true);
+        assert!(!marker.exists());
+        assert!(other.admit(&root, &proof).is_err());
         gate.try_lock().unwrap();
     }
 }
