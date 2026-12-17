@@ -78,5 +78,6 @@ if (require.main === module) {
   };
   // Use the same locally locked CLI as npm's tauri executable. Loading it in
   // this process preserves its arguments, stdio, signals and exit status.
+  require("./cef-bundle.cjs").prepareBundle(args);
   require("@tauri-apps/cli/tauri.js");
 }

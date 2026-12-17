@@ -193,3 +193,139 @@ On macOS, [Tauri uses a private inspector API](https://v2.tauri.app/develop/debu
 Frontend `type-check` / `test:run` / `test:e2e` belong to **Lotus Next**. Bodhi runs its focused `test:build` fixtures and the Rust shell tests.
 
 ---
+
+## Native CEF browser on Apple Silicon
+
+The desktop window keeps Lotus in WKWebView. An AppKit sibling hosts the selected CEF child directly. The shared browser Host creates a view for each tab over a private authenticated Unix socket and connects Playwright to that view. There is no listening CDP port. The two Lotus commands let the main loopback window position a page and request a user-mediated profile operation. File selection and confirmation happen in Bodhi. A lost presentation lease hides the view.
+
+### Build and verify
+
+Use matching local Bamboo and Lotus Next checkouts next to Bodhi. Use a local filesystem outside iCloud Drive for the target directory. Synced Finder metadata can prevent code signing. The Apple Silicon build requires Xcode tools, CMake, curl, tar, shasum, Rust and Node. The wrapper prepares the pinned CEF 156 SDK, builds its helper apps and signs the nested code. Its license and credits ship under Contents/Resources/CEF. The SDK, wrappers and prepared Frameworks directory are generated locally.
+
+From the Bodhi checkout, after installing Lotus dependencies, run the following for a local build.
+
+```sh
+npm ci
+export APPLE_SIGNING_IDENTITY=-
+export BAMBOO_SIDECAR_SOURCE=local
+export LOTUS_SOURCE=local
+npm run tauri:build -- --debug --bundles app
+```
+
+Set BODHI_SIDECAR_FRONTEND=1 to run the debug app with its verified frontend. Use a separate BAMBOO_DATA_DIR and BODHI_BACKEND_PORT for an isolated preview. Normal account storage needs an unlocked login keychain. Only ad hoc signing uses cef/adhoc.plist. Developer ID builds must sign the framework, helpers and enclosing application with the same identity.
+
+The following checks use debug-only temporary profiles and synthetic test data.
+
+```sh
+bash src-tauri/cef/smoke.sh "$PWD/../bamboo/browser-runtime/cef-smoke.cjs"
+bash src-tauri/cef/smoke.sh
+```
+
+The first command tests selector actions against the Bamboo Host. The second requires the staged local executable, runtime and Lotus dist from the debug build. It drives the Lotus workbench in a Tauri test window, sends AppKit events, checks the current tab through Bamboo HTTP, imports a test HttpOnly cookie, checks MV3 messaging and closes a second tab. The test reports if the display is locked and visibility was simulated. A debug fixture uses a mock keychain and a local server, and bypasses the interactive file picker. Verify the native picker, keychain consent, display scaling and focus on an unlocked Mac before distribution.
+
+### Scope
+
+* The desktop pins the CEF writer independently across Host reconnects. After a crash or unconfirmed shutdown, opening the same profile or resetting it may require restarting macOS and opening Bodhi again. Startup can validate an earlier boot even on a full image. Never remove the writer marker by hand.
+* The CEF profile is stored on the authenticated 384 MiB APFS account volume. Profile admission verifies the account identity, capacity and reset lock. Existing preview data is left untouched. Clean sessions use separate in-memory contexts. The extension registry stays under .bodhi-kernel/BodhiCEF. Remote viewers can request a bounded frame lease.
+* The account menu accepts a JSON array of at most 180 unexpired host-only cookies for the current HTTPS host, up to 512 KiB. Loopback HTTP is permitted for local tests. Entries require name, value and either the exact domain or an origin-matching URL. Domain-wide cookies and mixed-site files are rejected. Example for a local test page follows.
+* The tools menu manages up to 16 reviewed unpacked MV3 extensions, with explicit HTTP(S) sites, JS/CSS content scripts, a service worker, storage and alarms. Restart Bodhi to apply changes. There is no Web Store, extension popup UI or automatic update path.
+* The signed desktop supplies the native Host, Node and Playwright. A compatible Bamboo executable must advertise protocol 1. A failed attachment cannot fall back to Headless Chromium.
+* A user-initiated HTTP(S) popup opens as a managed tab in the same session. Reissued navigations do not preserve POST data or a script opener. Unsolicited windows and unsupported schemes stay blocked.
+* Visible AppKit clicks can save HTTP(S) downloads via a native confirmation sheet. Agent downloads follow Bamboo's separate verified selector and size limits. The debug desktop test saves only the named loopback fixture to the scratch directory.
+* See [split distribution](#split-cef-runtime-on-apple-silicon) for the installer and the interrupted-transfer test.
+
+```json
+[{"domain":"127.0.0.1","name":"sample","value":"synthetic","httpOnly":true,"path":"/"}]
+```
+
+## Split CEF runtime on Apple Silicon
+
+The macOS arm64 desktop runs Lotus in the system web view and uses one CEF implementation for all managed browser tabs. Bamboo owns the session and the tab. The user's AppKit view and Agent commands address the same page. Node and Playwright remain necessary for the control channel. A CEF build requires a matching Bamboo executable and Host. Other targets keep their existing packages.
+
+### Build and distribute
+
+1. Build the complete desktop as described in [the native browser guide](#native-cef-browser-on-apple-silicon). A full CEF bundle requires `BAMBOO_SIDECAR_SOURCE=local` until a compatible Bamboo release is pinned. For a thin shell, set `BODHI_CEF_SPLIT=1`, request only the app bundle and stage the matching local Bamboo Host or pin the compatible release before invoking the Tauri wrapper. It stages Node and Playwright for the signed assembly and omits chrome-headless-shell. The ordinary thin DMG workflow remains separate. Its payload verifier continues to reject embedded components. The Playwright lock still describes the browsers supported by the library.
+2. When signing an update, optionally set BODHI_CEF_PREVIOUS_APP to a trusted previous app. The signing hook will reuse a prior arm64 signature only if the freshly built executable and the old one both verify and have identical full SHA-256 CodeDirectory hashes and team identifiers. Otherwise a timestamp change can cause a new component hash.
+3. Sign the complete app inside out, notarize and staple with the release identity. Keep the signed original. Run the publisher below on the same complete app without modifying it. The publisher handles ordinary files only, checks the signature and rejects links and Headless Chromium. The four archives contain CEF plus helpers and notices, Node, Playwright and its package locks, and the changing shell with the Host and receipts.
+4. Build a bootstrap executable with the manifest digest printed by the publisher and the Apple team ID pinned at compile time. Sign and notarize the installer independently. Ship the small installer and matching manifest over the trusted desktop distribution channel. Publish immutable archives at the chosen HTTPS origin or on a company mirror. These steps are independent of the current release jobs.
+
+```sh
+python3 scripts/pack-cef-runtime.py "$SIGNED_APP" "$FEED"
+export BODHI_CEF_MANIFEST_SHA256="$MANIFEST_DIGEST"
+export BODHI_CEF_TEAM_ID="$TEAM_ID"
+export TAURI_CONFIG="$(cat src-tauri/tauri.thin.conf.json)"
+unset BODHI_NATIVE_CEF BODHI_CEF_FIXTURE
+cargo build --release --locked --features thin-shell,cef-installer --bin bodhi-runtime
+```
+
+### Install and roll back
+
+Use a dedicated per-user directory with mode 0700 on APFS. The parent directory must already exist. Start the installer before launching Bodhi and close the running desktop before upgrades. The installer never re-signs or overwrites a running managed app. It validates the manifest, downloads only missing components, and holds a local lock. It accepts a different HTTPS mirror with the same pins. Optional legacy input points to an extracted browser-runtime directory. Only matching Node and Playwright files with matching permissions are imported. An older profile or browser image is never imported.
+
+```sh
+bodhi-runtime "$PRIVATE_DIR" "$MANIFEST" "$HTTPS_ORIGIN" "$LEGACY_RUNTIME"
+bodhi-runtime "$PRIVATE_DIR" "$MANIFEST" --rollback
+```
+
+Rerun the same install after interruption. A partial archive is named by expected digest. Only a contiguous prefix is reusable. The response range, size and final hash are checked. A server ignoring Range requires a new full transfer. Repeated application launches do not run the installer. Cached components are verified before APFS cloning into a fresh sibling app. The installer verifies the merged inventory, full signature, expected identity and release Gatekeeper assessment before an atomic swap. A previous verified bundle is kept for an explicit rollback. An application rollback does not revert profile contents. Allow space for partial files, staging and previous versions. The installer does not delete old cache slots automatically.
+
+### Local verification
+
+Use two ad hoc signed fixture apps with distinct CFBundleVersion values and the staged CEF-only browser-runtime under Contents/Resources. Re-sign the complete fixtures on the publisher side after staging. Run the packer on both with the same feed. Build the installer as above without --release. Only debug builds accept a numeric loopback HTTP test origin and a supplied test digest.
+
+```sh
+python3 -B src-tauri/cef/experiment/interrupt.py "$INSTALLER" "$FEED" "$PIN_A" "$PIN_B" "$LEGACY_RUNTIME"
+BODHI_CEF_TEST_APP="$FIXTURE_APP" PROBE_BAMBOO="$BAMBOO" node scripts/browser-bundle-smoke.cjs aarch64-apple-darwin
+```
+
+The interruption test kills its own installer mid-download, verifies the next Range start, upgrades, takes the server offline, reopens the cache, rolls back and rejects an incorrect pin. The desktop test uses synthetic data and a mock keychain. Its native save path is confined to the test directory. The test does not validate the system save panel, real account credentials or Developer ID notarization.
+
+## Historical CEF component transfer probe
+
+This optional experiment uses a separate `single/` checkout and the pre-CEF baseline. For the current installer, use the [local verification steps](#local-verification).
+
+Run on macOS arm64 with Python 3.9 or later from the workspace containing the previous debug ZIP and both source trees. Supply a freshly generated temporary directory. The publisher reads only the three selected components. The CEF archive contains the framework, helper bundles and credits. Node and Playwright are separate, and the Host script is supplied by the Bamboo checkout. The experiment omits chrome-headless-shell entirely.
+
+```sh
+d=$(mktemp -d /private/tmp/cef-cache.XXXXXXXX)
+p=single/bodhi/src-tauri/cef/experiment
+python3 -B "$p/cache_publish.py" Bodhi-CEF-arm64-debug.zip "$d/feed"
+python3 -B "$p/cache_probe.py" "$d"
+python3 -B "$p/cache_replay.py" "$d" bamboo/browser-runtime/host.cjs single/bamboo/browser-runtime/host.cjs bodhi/src-tauri/browser-runtime
+```
+
+The three runtime components are extracted into distinct SHA-256 slots under the temporary cache. The integrity inventory includes each file's bytes and mode. The replayer mutates only a disposable second copy. It checks package selection across different Host hashes by invoking the downloaded Node executable on each script with `--check`, verifies Playwright imports, checks reuse when the server is offline, verifies import of compatible legacy components, repairs a changed file and rejects a same-length archive with a wrong hash.
+
+| Component | ZIP payload, bytes | Installed files, bytes |
+| --- | ---: | ---: |
+| CEF, helpers, notices | 147782965 | 350172824 |
+| Node | 38621985 | 121575641 |
+| Playwright | 3110466 | 13396318 |
+| Total | 189515416 | 485144783 |
+
+In this run the verified legacy Node and Playwright import reduced the one-time download to CEF alone. The warm runtime required zero archive requests after changing the Host. Damaging one byte of Playwright caused only its own archive to transfer again. These measurements exclude the small trusted metadata, Host source, transient extraction space and user profile.
+
+The server listens only on loopback and the trusted manifest is local. Integration with released catalogs, production identity verification, update rollback, concurrent writers, partial network transfer resume and automatic retirement of old runtime slots are outside this probe. Do not use this experimental downloader on untrusted inputs. No release or installed profile is modified.
+
+### Rebuild and run a local split bundle
+
+The desktop fixture requires the matching CEF SDK and wrapper objects from prepare.sh, a built sibling lotus-next/dist and the matching sibling bamboo/target/debug/bamboo. Use the same temporary cache and workspace as above. Use a fresh staging directory on the same APFS volume. Do not point these scripts at an installed application.
+
+```sh
+set -eu
+stage=$(mktemp -d /private/tmp/cef-stage.XXXXXXXX)
+mkdir -p "$stage/only.app/Contents/MacOS" "$stage/split"
+(
+  cd single/bodhi
+  export CARGO_TARGET_DIR="$stage/target" BODHI_NATIVE_CEF=1 BODHI_CEF_FIXTURE=1 CARGO_PROFILE_DEV_DEBUG=0
+  export TAURI_CONFIG="$(cat src-tauri/tauri.thin.conf.json)"
+  cargo build --features thin-shell --example cef_desktop --locked
+  cp "$CARGO_TARGET_DIR/debug/examples/cef_desktop" "$stage/only.app/Contents/MacOS/bodhi"
+  sed -n '/^<?xml/p' src-tauri/cef/smoke.sh > "$stage/only.app/Contents/Info.plist"
+)
+python3 -B "$p/assembly.py" "$stage/only.app" "$d" "$stage/split"
+bash "$p/desktop.sh" "$d" "$stage/split" scopes
+bash "$p/desktop.sh" "$d" "$stage/split"
+```
+
+The two publisher simulations vary CFBundleVersion. In each, sign the complete app with an ad hoc identity, split away the cached files, then assemble a fresh app from the shell plus APFS clones. The consumer checks the complete file inventory and the original signature. The helper sandbox blocked loading the framework from an external directory during the separate direct-load trial. Run the desktop tests sequentially with ports 39811 and 39812 free. Check both the assertions and the parent exit codes. We observed occasional shutdown watchdog exits and input timeouts under concurrent load. The fixture uses synthetic credentials, a mock keychain and a visibility override for the Lotus driver when the screen is locked. No production distribution changes are made here.

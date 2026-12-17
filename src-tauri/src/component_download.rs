@@ -1,8 +1,10 @@
 //! Acquire immutable component artifacts using a profile-local partial file.
 mod automatic;
 mod parallel;
+mod pinned;
 mod settings;
 
+pub use pinned::download_pinned;
 pub(crate) use settings::{npm_cdn_redirect, DownloadSettings, DownloadSource};
 
 use crate::bamboo_profile::{create_directory, is_link, open_state_file, Profile};
@@ -69,21 +71,37 @@ struct Partial {
 
 impl Partial {
     fn open(profile: &Profile, official: &Url, expected: &Asset) -> Result<Self, String> {
+        Self::open_in(
+            &profile.state_dir.join("downloads"),
+            "transfer.lock",
+            official.path().ends_with(".exe"),
+            expected,
+        )
+    }
+
+    fn open_in(
+        directory: &Path,
+        lock_name: &str,
+        executable: bool,
+        expected: &Asset,
+    ) -> Result<Self, String> {
         if expected.size_bytes == 0 || !valid_sha256(&expected.sha256) {
             return Err("Invalid component download identity".into());
         }
-        let directory = profile.state_dir.join("downloads");
-        create_directory(&directory).map_err(|error| error.to_string())?;
-        let lock = open_state_file(&directory.join("transfer.lock"), true).map_err(|error| {
+        create_directory(directory).map_err(|error| error.to_string())?;
+        let lock = open_state_file(&directory.join(lock_name), true).map_err(|error| {
             format!("Cannot lock component downloads for this profile: {error}")
         })?;
-        let suffix = if official.path().ends_with(".exe") {
-            ".part.exe"
-        } else {
-            ".part"
-        };
+        let suffix = if executable { ".part.exe" } else { ".part" };
         let path = directory.join(format!("{}{suffix}", expected.sha256));
         let file = open_state_file(&path, false).map_err(|error| error.to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if file.metadata().map_err(|e| e.to_string())?.nlink() != 1 {
+                return Err("Expected an unshared component download file".into());
+            }
+        }
         Ok(Self { file, path, lock })
     }
 
@@ -147,7 +165,7 @@ pub(crate) async fn acquire_asset_for_settings(
         .await?;
         partial = checked;
         if verified {
-            let path = TempPath::from_path(partial.path);
+            let path = TempPath::try_from_path(partial.path).map_err(|error| error.to_string())?;
             return Ok(Some(VerifiedDownload {
                 file: NamedTempFile::from_parts(partial.file, path),
                 _lock: partial.lock,
@@ -437,7 +455,9 @@ async fn request(
             ));
         }
         if start != offset {
-            file.set_len(0)?;
+            // Range ignored or rejected. Overwrite from byte zero without
+            // truncating a longer prefix if this full response also breaks.
+            // A stale tail can only be reused after whole-file verification.
             progress(0);
         }
         file.seek(SeekFrom::Start(start))?;

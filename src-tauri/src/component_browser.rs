@@ -5,6 +5,7 @@ use crate::browser_runtime::{
     published_files_sha256, read_receipt, verify_contents, verify_published, MAX_RECEIPT_BYTES,
 };
 use crate::component_channel::{npm, read_limited, BrowserRuntimeArtifact, Candidate};
+pub use crate::component_download::download_pinned;
 use crate::component_download::{
     acquire_asset_for_settings, copy_local_asset, while_selected, AssetDownloadError,
     DownloadSettings, DownloadSource, NpmFallback,
@@ -23,10 +24,29 @@ const TARGET: &str = env!("BODHI_BUILD_TARGET");
 const MAX_ARCHIVE: u64 = 768 * 1024 * 1024;
 const MAX_UNPACKED: u64 = 2 * 1024 * 1024 * 1024;
 
+/// The signed macOS CEF app carries its pinned Host and dependencies.
+/// Resolve those even when a Bamboo catalog also offers a headless runtime.
+fn native_runtime() -> Result<Option<[PathBuf; 3]>, String> {
+    #[cfg(all(bodhi_cef, not(bodhi_cef_fixture), not(test)))]
+    {
+        let binary = std::env::current_exe().map_err(|e| e.to_string())?;
+        let contents = binary
+            .parent()
+            .and_then(Path::parent)
+            .ok_or("Missing app bundle")?;
+        return crate::browser_runtime::resolve(&contents.join("Resources")).map(Some);
+    }
+    #[cfg(any(not(bodhi_cef), bodhi_cef_fixture, test))]
+    Ok(None)
+}
+
 pub(crate) fn reopen_runtime(
     profile: &Profile,
     candidate: &Candidate<'_>,
 ) -> Result<Option<[PathBuf; 3]>, String> {
+    if let Some(paths) = native_runtime()? {
+        return Ok(Some(paths));
+    }
     candidate
         .artifact
         .browser_runtime
@@ -45,6 +65,9 @@ pub(crate) async fn prepare_runtime(
     mut on_fallback: impl FnMut(NpmFallback) + Send,
     mut progress: impl FnMut(Option<DownloadSource>, u64, u64) + Send,
 ) -> Result<[PathBuf; 3], String> {
+    if let Some(paths) = native_runtime()? {
+        return Ok(paths);
+    }
     let artifact = runtime_artifact(candidate)?;
     let profile = Profile::open(profile_data).map_err(|error| error.to_string())?;
     if let Ok(paths) = reopen_cached_runtime(&profile, artifact) {
@@ -123,6 +146,9 @@ pub(crate) async fn prepare_local_runtime(
     candidate: &Candidate<'_>,
     directory: &Path,
 ) -> Result<[PathBuf; 3], String> {
+    if let Some(paths) = native_runtime()? {
+        return Ok(paths);
+    }
     let artifact = runtime_artifact(candidate)?.clone();
     let profile = Profile::open(profile_data).map_err(|error| error.to_string())?;
     let directory = directory.to_path_buf();

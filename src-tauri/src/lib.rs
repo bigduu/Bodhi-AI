@@ -18,10 +18,16 @@ pub mod app_settings;
 mod bamboo_profile;
 mod bamboo_update;
 mod bamboo_update_page;
+#[cfg(bodhi_cef)]
+mod browser_cef;
+#[cfg(bodhi_cef)]
+mod browser_manage;
 pub mod browser_runtime;
 #[cfg(test)]
 #[path = "../build_support.rs"]
 mod build_support;
+#[cfg(bodhi_cef_fixture)]
+pub mod cef_fixture;
 pub mod cli_install;
 pub mod command;
 pub mod component_browser;
@@ -206,6 +212,23 @@ fn uses_sidecar_frontend() -> bool {
 }
 
 fn setup<R: Runtime>(app: &mut App<R>) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    // Refuse to race an atomic bundle replacement during startup or execution.
+    #[cfg(bodhi_cef)]
+    {
+        struct InstalledBundle(#[allow(dead_code)] std::fs::File);
+        let exe = std::env::current_exe()?;
+        if let Some(bundle) = exe
+            .ancestors()
+            .nth(3)
+            .filter(|p| p.extension().is_some_and(|x| x == "app"))
+        {
+            let guard = std::fs::File::open(bundle)?;
+            guard
+                .try_lock_shared()
+                .map_err(|_| "Bodhi is being updated")?;
+            app.manage(InstalledBundle(guard));
+        }
+    }
     // Tauri's path resolver is available by setup, after its menu builder runs.
     let language = Language::load(app.handle());
     let preference = language.preference();
@@ -229,6 +252,8 @@ fn setup<R: Runtime>(app: &mut App<R>) -> std::result::Result<(), Box<dyn std::e
     // The profile state is trusted by the native launcher even if the user
     // chooses a data directory normally writable by the WebView.
     app.fs_scope().forbid_directory(&profile.state_dir, true)?;
+    #[cfg(bodhi_cef)]
+    browser_cef::install(app, &profile.state_dir)?;
     log::info!("App data dir: {:?}", profile.data);
 
     // Run the bamboo backend as a managed sidecar process (replaces the in-process
@@ -536,6 +561,10 @@ fn toggle_main_window<R: Runtime>(app: &tauri::AppHandle<R>) {
     }
 }
 
+fn desktop_context() -> tauri::Context<tauri::Wry> {
+    tauri::generate_context!()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Lightweight shell logging to stderr (the bamboo sidecar owns file logging
@@ -553,7 +582,10 @@ pub fn run() {
     let fs_plugin = tauri_plugin_fs::init();
     let mut last_window_size = None;
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(bodhi_cef)]
+    let builder = builder.plugin(browser_cef::plugin());
+    builder
         .enable_macos_default_menu(false)
         .register_uri_scheme_protocol(bamboo_update_page::SCHEME, |context, request| {
             bamboo_update_page::respond(
@@ -668,7 +700,7 @@ pub fn run() {
             component_startup::updates::test_github_update_token,
             component_startup::updates::remove_github_update_token,
         ])
-        .build(tauri::generate_context!())
+        .build(desktop_context())
         .expect("error while building tauri application")
         .run(move |app_handle, event| match &event {
             tauri::RunEvent::ExitRequested { api, .. }
@@ -690,6 +722,10 @@ pub fn run() {
                     webview_recovery::remove_observers();
                 }
                 sidecar::kill(app_handle);
+                // Retire the native browser before Tao has torn down AppKit.
+                // The Exit event also covers direct exits without ExitRequested.
+                #[cfg(bodhi_cef)]
+                browser_cef::stop();
             }
             tauri::RunEvent::WindowEvent {
                 label,

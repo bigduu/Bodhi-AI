@@ -13,6 +13,8 @@
   },
   "permissions": [
     "core:default",
+    "bodhi-browser:allow-browser-surface",
+    "bodhi-browser:allow-browser-manage",
     "core:webview:deny-internal-toggle-devtools",
     "dialog:default",
     "fs:default",
