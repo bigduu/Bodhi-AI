@@ -12,6 +12,7 @@ pub fn configure() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("cef");
     println!("cargo:rerun-if-changed=cef/bridge.mm");
+    println!("cargo:rerun-if-changed=cef/drain.h");
     println!("cargo:rerun-if-changed=cef/obj/libcef_dll_wrapper/libcef_dll_wrapper.a");
     let mut build = Command::new("clang++");
     build

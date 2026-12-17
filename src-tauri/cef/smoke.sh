@@ -3,7 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 export BODHI_NATIVE_CEF=1 BODHI_CEF_FIXTURE=1 CARGO_PROFILE_DEV_DEBUG=0
 export TAURI_CONFIG="$(cat src-tauri/tauri.thin.conf.json)"
-if [[ ! -d src-tauri/cef/Frameworks ]]; then bash src-tauri/cef/prepare.sh; fi
+# Keep the network service helper in sync with the browser bridge.
+bash src-tauri/cef/prepare.sh
 cargo build --features thin-shell --example cef_desktop --locked
 scratch=$(mktemp -d /private/tmp/bodhi-cef-smoke.XXXXXXXX)
 trap 'rm -rf "$scratch"' EXIT
