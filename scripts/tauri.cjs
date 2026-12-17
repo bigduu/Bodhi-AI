@@ -11,5 +11,6 @@ if (args[commandIndex] === "dev") {
 } else {
   // Load the official CLI in this process so its arguments, interactive input,
   // exit status and signal handling retain their normal behavior.
+  if (args[commandIndex] === "build") require("./cef-bundle.cjs").prepareBundle(args.slice(commandIndex + 1));
   require("@tauri-apps/cli/tauri.js");
 }

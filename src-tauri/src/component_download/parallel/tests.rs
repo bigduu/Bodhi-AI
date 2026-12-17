@@ -203,9 +203,9 @@ async fn an_ignored_or_rejected_probe_preserves_the_existing_prefix() {
 #[tokio::test]
 async fn a_malformed_or_disconnected_chunk_resumes_from_the_committed_prefix() {
     const BODY: &[u8] = b"abcdefgh";
-    for (content_range, payload) in [
-        ("bytes 5-7/9", b"fgh".as_slice()),
-        ("bytes 5-7/8", b"fg".as_slice()),
+    for (content_range, payload, saved) in [
+        ("bytes 5-7/9", b"fgh".as_slice(), 5),
+        ("bytes 5-7/8", b"fg".as_slice(), 7),
     ] {
         let (listener, url) = listen().await;
         let committed = Arc::new(Notify::new());
@@ -230,17 +230,16 @@ async fn a_malformed_or_disconnected_chunk_resumes_from_the_committed_prefix() {
             )
             .await
             .unwrap();
-            // Guarantee the valid first chunk was committed before rejecting
-            // the second, so the last three bytes must remain resumable.
+            // A malformed range cannot contribute bytes. When a valid range
+            // breaks mid-body, preserve every byte up to the disconnect.
             server_committed.notified().await;
-            let _ = reply(
-                second.1,
-                "206 Partial Content",
-                Some(content_range),
-                3,
-                payload,
-            )
-            .await;
+            let mut socket = second.1;
+            let headers = format!("HTTP/1.1 206 Partial Content\r\nContent-Range: {content_range}\r\nContent-Length: 3\r\n\r\n");
+            socket.write_all(headers.as_bytes()).await.unwrap();
+            let _ = socket.write_all(payload).await;
+            if saved > 5 {
+                server_committed.notified().await;
+            }
         });
         let directory = tempfile::tempdir().unwrap();
         let profile = Profile::open(directory.path()).unwrap();
@@ -258,7 +257,7 @@ async fn a_malformed_or_disconnected_chunk_resumes_from_the_committed_prefix() {
                 &mut pending.file,
                 expected.size_bytes,
                 &mut |size| {
-                    if size == 5 {
+                    if size == 5 || size == 7 {
                         committed.notify_one();
                     }
                 },
@@ -270,20 +269,20 @@ async fn a_malformed_or_disconnected_chunk_resumes_from_the_committed_prefix() {
         .unwrap();
         assert!(!completed);
         timeout(DEADLINE, server).await.unwrap().unwrap();
-        assert_eq!(contents(&mut pending.file), &BODY[..5]);
+        assert_eq!(contents(&mut pending.file), &BODY[..saved]);
         let path = pending.path.clone();
         drop(pending);
 
         let (listener, recovery_url) = listen().await;
         let recovery = tokio::spawn(async move {
             let (request, stream) = accept_range(&listener).await;
-            assert_eq!(request, "bytes=5-");
+            assert_eq!(request, format!("bytes={saved}-"));
             reply(
                 stream,
                 "206 Partial Content",
-                Some("bytes 5-7/8"),
-                3,
-                b"fgh",
+                Some(&format!("bytes {saved}-7/8")),
+                BODY.len() - saved,
+                &BODY[saved..],
             )
             .await
             .unwrap();
@@ -303,7 +302,7 @@ async fn a_malformed_or_disconnected_chunk_resumes_from_the_committed_prefix() {
         .await
         .unwrap()
         .unwrap();
-        assert_eq!(offset, 5);
+        assert_eq!(offset, saved as u64);
         timeout(DEADLINE, recovery).await.unwrap().unwrap();
         assert!(pending.matches(&expected).unwrap());
         assert_eq!(contents(&mut pending.file), BODY);
@@ -311,7 +310,7 @@ async fn a_malformed_or_disconnected_chunk_resumes_from_the_committed_prefix() {
 }
 
 #[tokio::test]
-async fn buffered_range_bytes_keep_a_busy_route_alive_before_the_first_write() {
+async fn buffered_range_bytes_keep_a_busy_route_alive_without_a_complete_range() {
     use super::super::automatic::{download, Route};
     use super::{CHUNK_SIZE, CONCURRENT_RANGES, MIN_REMAINING};
 
@@ -362,7 +361,10 @@ async fn buffered_range_bytes_keep_a_busy_route_alive_before_the_first_write() {
         }) => sockets.expect("report bytes before a complete range arrives"),
         result = &mut pending => panic!("unexpected transfer result {result:?}"),
     };
-    assert_eq!(prefix.metadata().unwrap().len(), 0);
+    assert_eq!(
+        prefix.metadata().unwrap().len(),
+        SAMPLE / CONCURRENT_RANGES as u64
+    );
     tokio::time::pause();
     tokio::time::advance(Duration::from_secs(26)).await;
     assert!(futures_util::poll!(&mut pending).is_pending());
@@ -372,4 +374,96 @@ async fn buffered_range_bytes_keep_a_busy_route_alive_before_the_first_write() {
         pending.await.unwrap_err().to_string(),
         "Component download stalled"
     );
+}
+
+#[tokio::test]
+async fn pinned_runtime_reopens_cancelled_parallel_transfer_at_the_first_hole() {
+    use super::super::download_pinned;
+    use super::{CHUNK_SIZE, CONCURRENT_RANGES, MIN_REMAINING};
+    const SENT: usize = 64 * 1024;
+    let body: Arc<[u8]> = vec![0x5a; MIN_REMAINING as usize].into();
+    let sha = format!("{:x}", Sha256::digest(&body));
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(format!("{sha}.part"));
+    let (listener, url) = listen().await;
+    let server = async {
+        probe(&listener, &body, 0).await;
+        let mut sockets = Vec::new();
+        for _ in 0..CONCURRENT_RANGES {
+            let (range, mut socket) = accept_range(&listener).await;
+            let range = range.strip_prefix("bytes=").unwrap();
+            let headers = format!(
+                "HTTP/1.1 206 Partial Content\r\nContent-Length: {CHUNK_SIZE}\r\nContent-Range: bytes {range}/{MIN_REMAINING}\r\n\r\n"
+            );
+            socket.write_all(headers.as_bytes()).await.unwrap();
+            socket.write_all(&body[..SENT]).await.unwrap();
+            sockets.push(socket);
+        }
+        sockets
+    };
+    {
+        let arrived = Notify::new();
+        let pending = download_pinned(
+            url.as_str(),
+            dir.path(),
+            &sha,
+            MIN_REMAINING,
+            |received, total| {
+                assert_eq!(total, MIN_REMAINING);
+                if received == (SENT * CONCURRENT_RANGES) as u64 {
+                    arrived.notify_one();
+                }
+            },
+        );
+        tokio::pin!(pending);
+        let _sockets = tokio::select! {
+            sockets = timeout(DEADLINE, async {
+                let sockets = server.await;
+                arrived.notified().await;
+                sockets
+            }) => sockets.expect("a partial runtime range"),
+            result = &mut pending => panic!("unexpected transfer result {result:?}"),
+        };
+        // Another launch cannot change the partial while this one owns it.
+        let second = download_pinned(url.as_str(), dir.path(), &sha, MIN_REMAINING, |_, _| {})
+            .await
+            .unwrap_err();
+        assert!(second.contains("lock"), "{second}");
+    }
+    assert_eq!(std::fs::read(&path).unwrap(), &body[..SENT]);
+    let (listener, url) = listen().await;
+    let remaining = body.clone();
+    let server = tokio::spawn(async move {
+        let (request, stream) = accept_range(&listener).await;
+        assert_eq!(request, format!("bytes={SENT}-"));
+        let range = format!("bytes {SENT}-{}/{MIN_REMAINING}", MIN_REMAINING - 1);
+        reply(
+            stream,
+            "206 Partial Content",
+            Some(&range),
+            remaining.len() - SENT,
+            &remaining[SENT..],
+        )
+        .await
+        .unwrap();
+    });
+    let mut progress = Vec::new();
+    let mut verified = timeout(
+        Duration::from_secs(30),
+        download_pinned(url.as_str(), dir.path(), &sha, MIN_REMAINING, |read, _| {
+            progress.push(read)
+        }),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    timeout(DEADLINE, server).await.unwrap().unwrap();
+    assert_eq!(progress[0], SENT as u64);
+    assert_eq!(progress.last(), Some(&MIN_REMAINING));
+    assert_eq!(verified.stream_position().unwrap(), 0);
+    assert_eq!(contents(verified.as_file_mut()), body.as_ref());
+    assert!(!path.exists());
+    let temporary = verified.path().to_owned();
+    drop(verified);
+    assert!(!temporary.exists());
 }

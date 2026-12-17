@@ -12,6 +12,7 @@ pub(crate) const MAX_RECEIPT_BYTES: usize = 64 * 1024;
 
 enum ReceiptIdentity<'a> {
     Compiled(&'a [u8]),
+    Native(&'a [u8]),
     Published(&'a str),
     Contents(&'a str),
 }
@@ -92,7 +93,7 @@ fn verify(
     let receipt = read_receipt(&root.join("receipt.json"))?;
     let files_sha256 = receipt_files_sha256(&receipt, target)?;
     match expected {
-        ReceiptIdentity::Compiled(bytes) if receipt != bytes => {
+        ReceiptIdentity::Compiled(bytes) | ReceiptIdentity::Native(bytes) if receipt != bytes => {
             return Err("browser runtime identity does not match this executable".into());
         }
         ReceiptIdentity::Published(sha256) => verify_receipt_digest(&receipt, sha256)?,
@@ -104,8 +105,25 @@ fn verify(
     if files_sha256 != inventory_sha256(&root)? {
         return Err("browser runtime files do not match their receipt".into());
     }
-    let paths = runtime_paths(&root, target, browser_platform);
+    let mut paths = runtime_paths(&root, target, browser_platform);
+    // Empty third slot denotes an in-process engine, never an executable to spawn.
+    if matches!(expected, ReceiptIdentity::Native(_)) {
+        if serde_json::from_slice::<serde_json::Value>(&receipt).map_err(|e| e.to_string())?
+            ["engine"]
+            != "cef"
+            || root
+                .join("chromium")
+                .try_exists()
+                .map_err(|e| e.to_string())?
+        {
+            return Err("Expected a CEF-only browser runtime".into());
+        }
+        paths[2] = PathBuf::new();
+    }
     for (index, path) in paths.iter().enumerate() {
+        if index == 2 && path.as_os_str().is_empty() {
+            break;
+        }
         let metadata =
             std::fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
         if !metadata.is_file() || is_link(&metadata) {
@@ -158,7 +176,7 @@ pub fn resolve(resources: &Path) -> Result<[PathBuf; 3], String> {
     let (target, browser_platform) = platform()?;
     verify(
         &resources.join("browser-runtime"),
-        ReceiptIdentity::Compiled(COMPILED_RECEIPT),
+        if cfg!(bodhi_cef) { ReceiptIdentity::Native(COMPILED_RECEIPT) } else { ReceiptIdentity::Compiled(COMPILED_RECEIPT) },
         target,
         browser_platform,
     )
@@ -244,6 +262,26 @@ pub(crate) mod tests {
         .unwrap();
         std::fs::write(root.join("receipt.json"), &receipt).unwrap();
         receipt
+    }
+
+    #[test]
+    fn single_engine_requires_native_receipt_and_no_headless_copy() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut receipt: serde_json::Value = serde_json::from_slice(&fixture(root)).unwrap();
+        let (target, platform) = platform().unwrap();
+        receipt["engine"] = "cef".into();
+        let pinned = |mut receipt: serde_json::Value| {
+            receipt["filesSha256"] = inventory_sha256(root).unwrap().into();
+            let bytes = serde_json::to_vec(&receipt).unwrap();
+            std::fs::write(root.join("receipt.json"), &bytes).unwrap();
+            verify(root, ReceiptIdentity::Native(&bytes), target, platform)
+        };
+        assert!(pinned(receipt.clone()).is_err());
+        std::fs::remove_dir_all(root.join("chromium")).unwrap();
+        assert!(pinned(receipt.clone()).unwrap()[2].as_os_str().is_empty());
+        receipt["engine"] = "headless".into();
+        assert!(pinned(receipt).is_err());
     }
 
     #[test]
