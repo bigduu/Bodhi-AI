@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 26,
-  "recommendedVersion": "2026.12.21",
+  "revision": 27,
+  "recommendedVersion": "2026.12.22",
   "releases": [
     {
       "release": {
@@ -1065,6 +1065,23 @@
         "Expose model downloads and recovery in bilingual settings search",
         "Protect retrieval drafts and verify prerequisites on semantic opt-in",
         "Merge pull request #1343 from bigduu/codex/semantic-recovery-settings"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.22",
+        "sourceRevision": "9d3267ab917896f1effcdf64508855d8ff92dfbc",
+        "manifestSha256": "b1d44a71ad6b29cbf52602bbd620e8c86b17f5bac77d025300072e8f5888e386",
+        "resourcesSha256": "abde073702cc56bca1bc7d77cd4c2e8ac2092e2838434dd50a9cbebc3f4114de",
+        "tarball": {
+          "sha256": "52fd18c1d76cad9e945ad0482a7a297b27363b59e16385ee1fc3114fe8a4afc6",
+          "sizeBytes": 4596674
+        }
+      },
+      "changes": [
+        "feat(browser): display and manage native Bodhi tabs in the workbench (#1348)",
+        "test(browser): enforce the two namespaced Bodhi plugin commands",
+        "Merge pull request #1349 from bigduu/codex/cef-desktop-1217"
       ]
     }
   ]
