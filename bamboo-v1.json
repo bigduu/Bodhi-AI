@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 30,
-  "recommendedVersion": "2026.12.20",
+  "revision": 31,
+  "recommendedVersion": "2026.12.21",
   "releases": [
     {
       "release": {
@@ -4238,6 +4238,115 @@
         "Merge remote-tracking branch 'origin/dev' into codex/nova-supervised-planning",
         "Pin signed Nova 0.3.3 and verify the installed planning preset (#4222)",
         "Merge pull request #4223 from bigduu/codex/nova-supervised-planning"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.21",
+        "sourceRevision": "536c7a0d5527fdd7a02606eb6f2f0d4ec2a5d23f",
+        "manifest": {
+          "sha256": "0dbc658d039f7b9d5ece16cc35fb94f740db0955c5dfbabb96d0a8c6f76081bd",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "d0b91b0ff2bf42247004ff99315492b834b0c65e83eb2b322377d3e2bca08a5b",
+              "sizeBytes": 302639840
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "35e599813ac218422afd26dd423597701dc990c581e5275022ba49f6c0c8565f",
+                "sizeBytes": 135226470
+              },
+              "receiptSha256": "17f5138274668c184c476b1f0458a5e7be1c8bc8413a48261f1276f6677e458a"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "dbaca3f40f2405ce05560b52ae432ef8042ceafb6d10242f2b72e4334940acbd",
+              "sizeBytes": 189310464
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "9264d329cade8f48e6382cd6421da1eeaac8f05994c5895284f5e24e1d9ae5aa",
+                "sizeBytes": 154111651
+              },
+              "receiptSha256": "92c1bd9b2487558bd46f22d753b7082daceac0a3638a933e5b1a9009fd976226"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "9f8539774e61b7ca10a34204e083ea281ebb09e96698fdfe1d9d68c20886ef8c",
+              "sizeBytes": 298014424
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "5c94000c987407deb50e446fd44ed9f3669fccbeac1ba01ef151088f52fff626",
+                "sizeBytes": 163868218
+              },
+              "receiptSha256": "058090cdc23784e7248e0b7e265c041e18c3a1953a0b3dde4de8b261e341e8b6"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "7700167f16d893ba48a14c5153a740b5cc7bfc4ec94c31789209a0793f30b4d8",
+              "sizeBytes": 214860288
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "cf6a04f59088e5cc9c53d48c7db776d7d28e0d86e814cc0ffac4a35f85b1ca72",
+                "sizeBytes": 158151119
+              },
+              "receiptSha256": "481db48f268ed196a12f4c3c8f430b1d5f0bba2574316c7d844529573da7ab3d"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "9569ca873e3ba869d74a7cdc3782dab65954b78caf77bf6e42e0b41e1e51a430",
+              "sizeBytes": 309994472
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "661b6c845e0a7464839d70d4d3300eee0fa4806338f85c93db514b704da86980",
+                "sizeBytes": 156683271
+              },
+              "receiptSha256": "20640181fedde21f468c9f01c6d9f62029408604c9fe2953dc2af0b5677e164c"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "test: verify offline cancellation and remote broker replay fencing (#1311)",
+        "Merge branch 'dev' into codex/bamboo-1311-remote-broker-proof",
+        "Merge pull request #4224 from bigduu/codex/bamboo-1311-remote-broker-proof",
+        "fix: retry transient Anthropic opening stream errors within the request budget (#4225)",
+        "release: recover only three unstarted v2026.12.20 crates",
+        "fix: suspend stream idle deadlines during opening request retry (#4225)",
+        "Merge pull request #4247 from bigduu/codex/recover-2026-12-20",
+        "Merge branch 'dev' into codex/bamboo-4225-anthropic-stream-retry",
+        "Merge pull request #4245 from bigduu/codex/bamboo-4225-anthropic-stream-retry",
+        "fix(engine): keep final answers concise without forcing high verbosity",
+        "Merge pull request #4253 from bigduu/codex/concise-final-answers"
       ]
     }
   ]
