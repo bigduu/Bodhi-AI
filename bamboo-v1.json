@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 28,
-  "recommendedVersion": "2026.12.18",
+  "revision": 29,
+  "recommendedVersion": "2026.12.19",
   "releases": [
     {
       "release": {
@@ -3961,6 +3961,167 @@
         "Merge pull request #4183 from bigduu/codex/adaptive-compaction",
         "Merge dev and apply live exchange budgeting to opt-in evidence retention",
         "Merge pull request #4185 from bigduu/codex/retrieval-pressure-recovery"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.19",
+        "sourceRevision": "900d6d6b14299cf1b42ec83986e8b5522e8a9239",
+        "manifest": {
+          "sha256": "db0bc81a54b317d05fea2cf3c505a7f4a5c5a843314d996f5ccd484c3d7c9d6b",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "404c9bf433b5b09ca77241146c0ce844189febe4ceb6cf209778bc3538492d8d",
+          "sizeBytes": 49352
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "84c3355418bb54c62a85da32ea542ebe3067b7a6e652a80d5c2b2a20d17d85dc",
+              "sizeBytes": 302892064
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "93eb1b14714dedefa80eda706eec8d6daf816811e0169d8a1022bfc731dd8685",
+                "sizeBytes": 135226447
+              },
+              "receiptSha256": "96158f14d401413be07e1d34ebf01fb95e27d27d7c65a76364423108852a87ff"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "9e7146767e038dea41e799c42af0c49bbf3516c9bf5f939cd78bb5fd16de5749",
+              "sizeBytes": 189006336
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "f6e6722816605eed69bc25fb3afb3e05a6fae0eaf70b5006abe938cd0b44eacb",
+                "sizeBytes": 154112193
+              },
+              "receiptSha256": "4849aca8a8249a6efc07021a294676f0a511d168b9a0c2f7d221801db772504f"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "f0bacbdb2235d65dc767acbd0b09a573ac03909e54a0a9944ef7bcf47860151f",
+              "sizeBytes": 297943456
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "8cfca3c30f93f62939ca15f6f5179a92a8b22bfe032e52282eb21ca56e3a5565",
+                "sizeBytes": 163871925
+              },
+              "receiptSha256": "1c9855980d25ed4d45fd01c5f51196bef0481a1c30f2b8a2cc46e86267ac6339"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "ed245ca75a188a7482299c09472bd2eba28d0b1f510a6fff249c4859320cb43f",
+              "sizeBytes": 214693888
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "0ba526a973e148a4f2e86bd8218b3b18be15d9612d4ff2654e5df28390b65bcd",
+                "sizeBytes": 158151063
+              },
+              "receiptSha256": "c4ae0db38a9e32eda1942b2bff93fb92440338251ace2c1370789503d7d0f70a"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "19ae2f032ac7f8bc6aec2dbc5b298529e6ef6f924c77f204674d24ba137c8162",
+              "sizeBytes": 309473720
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "4f44e77b37cf01dcaddcbb26c5385a3c6137958493837aaee4d431162a98c523",
+                "sizeBytes": 156684049
+              },
+              "receiptSha256": "3106f7ff4c0de82f7ea9a995db9f493e625f0659c8ca0b9865ee09a11347211c"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "Bound Host setup and trace both Native Chat commit barriers (#1120, #1121, #1764, #1875, #1882, #4177)",
+        "Identify the competing run in typed chat barrier diagnostics (#1882)",
+        "test(engine): measure local Child forwarding process CPU on Windows",
+        "perf(storage): validate Linux and Windows Main changes for local Child Tokens",
+        "test(storage): verify full reads without a reliable watch and on writer conflicts",
+        "test(storage): assert native lock contention and skip the locked target before traversal",
+        "Merge remote-tracking branch 'origin/dev' into perf/4179-child-token",
+        "feat: let SubAgent shorten the time limit for a local child (#3976)",
+        "Merge branch 'dev' into codex/bamboo-3976-child-time-limit",
+        "Restore one missing evidence turn from a verified automatic archive (#4187)",
+        "Recheck recovery against the final wire catalog and fall back before dispatch",
+        "fix(storage): reject Linux Child cache entries while writable mappings survive",
+        "fix(storage): keep overlayfs on full proofs when mappings can outlive the overlay file",
+        "Merge branch 'dev' into codex/bamboo-3976-child-time-limit",
+        "Merge remote-tracking branch 'origin/dev' into codex/adaptive-evidence-recovery",
+        "Prefer the latest eligible correction over a longer superseded match",
+        "Merge pull request #4188 from bigduu/codex/adaptive-evidence-recovery",
+        "Merge branch 'dev' into codex/bamboo-3976-child-time-limit",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1120-typed-chat-barriers",
+        "Merge pull request #4189 from bigduu/codex/bamboo-3976-child-time-limit",
+        "Merge remote-tracking branch 'origin/dev' into perf/4179-child-token",
+        "fix(browser): release reset locks despite inherited descriptors (#4190)",
+        "Merge pull request #4186 from bigduu/perf/4179-child-token",
+        "Merge branch 'dev' into codex/bamboo-4190-browser-reset-lock",
+        "Recover paraphrased evidence with bounded local MiniLM inference",
+        "Keep one semantic decision per dispatch and require stronger factual support",
+        "Require a value next to its unit for weaker numerical matches",
+        "Merge pull request #4192 from bigduu/codex/bamboo-4190-browser-reset-lock",
+        "Merge remote-tracking branch 'origin/dev' into codex/semantic-evidence-recovery",
+        "Merge pull request #4195 from bigduu/codex/semantic-evidence-recovery",
+        "Expose an opt-in read-only Worker card on patrol observation (#4164)",
+        "Install and verify shared MiniLM data from plugin settings (#4197)",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1120-typed-chat-barriers",
+        "fix: release shared-account chat locks when their owner closes (#4196)",
+        "Merge pull request #4198 from bigduu/codex/semantic-model-settings",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1120-typed-chat-barriers",
+        "Merge branch 'dev' into codex/bamboo-4196-chat-lease-release",
+        "Merge pull request #4199 from bigduu/codex/bamboo-4196-chat-lease-release",
+        "Isolate Main cache residency assertions from unrelated Storage reads (#4200)",
+        "fix: release the Project scan writer before handing off control (#3923)",
+        "Merge pull request #4202 from bigduu/codex/bamboo-4200-control-cache-fixture",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1120-typed-chat-barriers",
+        "Merge branch 'dev' into codex/bamboo-3923-scan-control-writer",
+        "Merge pull request #4203 from bigduu/codex/bamboo-3923-scan-control-writer",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1120-typed-chat-barriers",
+        "fix: discover the Ticket Host HTTP address after binding (#4201)",
+        "Merge pull request #4180 from bigduu/codex/bamboo-1120-typed-chat-barriers",
+        "Merge branch 'dev' into codex/bamboo-4201-ticket-http-port",
+        "ci: use digest-pinned mirrors for cargo-deny and live SSH checks (#4205)",
+        "Merge pull request #4207 from bigduu/codex/bamboo-4205-ci-image-pulls",
+        "Merge branch 'dev' into codex/bamboo-4201-ticket-http-port",
+        "Merge pull request #4204 from bigduu/codex/bamboo-4201-ticket-http-port",
+        "Bound Native Chat poll frames and reuse retained session writer proofs (#4177)",
+        "Refresh feature-sensitive source digest without changing feature ownership",
+        "test: bound parent handshakes before 200 concurrent broker runs (#4206)",
+        "Merge pull request #4209 from bigduu/codex/bamboo-4206-broker-parent-links",
+        "test: keep the session replay reader stale until status recovery (#4208)",
+        "Merge pull request #4212 from bigduu/codex/bamboo-4208-stale-replay-reader",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4177-native-title-stack",
+        "test: diagnose Ticket inspection failures after completion restart (#4211)",
+        "Merge pull request #4210 from bigduu/codex/bamboo-4177-native-title-stack",
+        "chore: refresh Ticket feature fingerprint after #4210",
+        "Merge pull request #4213 from bigduu/codex/bamboo-4211-ticket-restart-inspect"
       ]
     }
   ]
