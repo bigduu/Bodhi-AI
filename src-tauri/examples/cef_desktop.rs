@@ -1,5 +1,5 @@
 //! A real Tauri event loop and real CEF helpers, isolated from the user's data.
-//! Build only with the debug fixture, see cef/README.md.
+//! Build only with the debug fixture, see docs/development.md.
 #[cfg(bodhi_cef_fixture)]
 fn main() {
     bodhi_lib::cef_fixture::run();
