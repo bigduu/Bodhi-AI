@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 32,
-  "recommendedVersion": "2026.12.22",
+  "revision": 33,
+  "recommendedVersion": "2026.12.23",
   "releases": [
     {
       "release": {
@@ -4450,6 +4450,153 @@
         "fix(browser): fence reset separately from the reconnectable Node host",
         "Merge remote-tracking branch 'origin/dev' into codex/cef-desktop-1217",
         "Merge pull request #4251 from bigduu/codex/cef-desktop-1217"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.23",
+        "sourceRevision": "2bd231b9bded313a3817640e70b82b6dc8451597",
+        "manifest": {
+          "sha256": "8fd25391a949cfa5301d3a2a8d51479a318fb53ef901052a2f5c757d26433786",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "da9ec62711695f01467d25ab78cd6b8a97d0cc26478c13690be4c0164b228560",
+          "sizeBytes": 55147
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "6e4b04b19cca92e9afe21a5997c1f4d94fac7d08a01a9e3be6c4a31e612842ff",
+              "sizeBytes": 303545616
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "59544859bf2683b1e75471846ec0bf918d0a892fb0e2fe192d81250c2c7a1c3a",
+                "sizeBytes": 135220938
+              },
+              "receiptSha256": "fd41bbfd78388ae025474de9a1ab74513875f578f8d74e605aaa94e07427b57f"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "84ff9522bc093dec466796b9abb87ebf6f51d6bae1010b46284bd6f863e0e9e5",
+              "sizeBytes": 189651968
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "4dcd0baa9ce45a392cae2c50a212071d756e66749da640ab78f314e2a7f707b8",
+                "sizeBytes": 154110336
+              },
+              "receiptSha256": "a8c8f13941d6c67c233a00e7530eae8dd86b9a4f6f5d4594e26a757b2316567e"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "3056bcb007e07e2c7f482b0f832cc9e73a30a775166365ebb65bb4498197e859",
+              "sizeBytes": 298586280
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "adafeddf33ec751d3a084db0834baa9bf2088742ee2e7de2ceffee702ac67182",
+                "sizeBytes": 163870926
+              },
+              "receiptSha256": "3276b30facd46a577ea62c9e0e225ee7304924e48160b59c7a730eccfbcc4d78"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "4294235a6582dfd12a0827638fea99687cde5f4ec881be941371c9fe9407e438",
+              "sizeBytes": 215278080
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "fe83744c449469292651775b283f67ea1af3526708442f114aed0afd75d1ea6b",
+                "sizeBytes": 158160084
+              },
+              "receiptSha256": "9cc083660141329efd56d644b59e66d82998b79c9162205c72420788a6baab35"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "1684d0c2609fb1ea816e421036031cda010ec75b39a2e8dfa263e4f5665eca29",
+              "sizeBytes": 310320744
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "79a0a4a1a3dbcc696ff2e21cb9be12f57f65c46f98682498bd62bdc27d02dd74",
+                "sizeBytes": 156684948
+              },
+              "receiptSha256": "d1fdf60662e40ff59f6feceb62ad022b19edb08c93e2ff1374fb1c7d52b598cd"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "feat: verify and compensate workspace checkpoint restores before truncating chat (#4214)",
+        "ci: refresh the reviewed source digest without changing feature selection",
+        "fix: type the blocking checkpoint preparation result",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4214-checkpoint-restore",
+        "fix: bind restores to Root writers, validate file receipts and preserve state on rollback",
+        "fix: prepare the guarded message prefix before file mutation and bind rollback to file identity",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4214-checkpoint-restore",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4214-checkpoint-restore",
+        "test: stabilize historical tool-chain warning capture across threads (#4250)",
+        "Merge branch 'dev' into codex/bamboo-4250-warning-capture",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4214-checkpoint-restore",
+        "Merge branch 'dev' into codex/bamboo-4250-warning-capture",
+        "Merge pull request #4252 from bigduu/codex/bamboo-4250-warning-capture",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4214-checkpoint-restore",
+        "test: diagnose Ticket publication scope request failures (#4256)",
+        "Merge pull request #4257 from bigduu/codex/bamboo-4256-ticket-scope",
+        "fix: keep fitting retrieval requests and explain protected overflow (#4227)",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4214-checkpoint-restore",
+        "Merge pull request #4258 from bigduu/codex/bamboo-4227-retrieval-budget",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4214-checkpoint-restore",
+        "test: wait for Ready launch intent before expiring a queued grant (#4259)",
+        "Merge pull request #4261 from bigduu/codex/bamboo-4259-ready-expiry",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4214-checkpoint-restore",
+        "Merge pull request #4255 from bigduu/codex/bamboo-4214-checkpoint-restore",
+        "fix: keep macOS dev unwind offsets in range across the full link (#4254)",
+        "fix: renew overdue live Root leases before checkpoint and publication (#4226)",
+        "Keep the existing summary when retrieval cannot reopen a complete archive",
+        "Default context management to the exact-history retrieval window",
+        "Merge pull request #4263 from bigduu/codex/bamboo-4226-root-lease-boundary",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4254-macos-unwind-headroom",
+        "Discover signed plugin releases independently and preserve explicit removals",
+        "fix(tools): distinguish file creation from overwrite and explain why Read must be refreshed (#4240)",
+        "Merge pull request #4264 from bigduu/codex/bamboo-4254-macos-unwind-headroom",
+        "Merge branch 'dev' into codex/bamboo-4240-file-snapshot-feedback",
+        "Merge remote-tracking branch 'origin/dev' into codex/plugin-reinstall-recovery",
+        "Merge pull request #4266 from bigduu/codex/bamboo-4240-file-snapshot-feedback",
+        "Merge remote-tracking branch 'origin/dev' into codex/plugin-reinstall-recovery",
+        "Merge pull request #4265 from bigduu/codex/plugin-reinstall-recovery",
+        "Merge remote-tracking branch 'origin/dev' into codex/retain-summary-retrieval-window",
+        "Record default test ownership for the retrieval changes",
+        "fix(engine): explain interrupted summaries when intact input exceeds the budget (#4233)",
+        "fix(release): recover the retained Bamboo 2026.12.22 publication (#4270)",
+        "Select summary explicitly in the tool-free transcript refit test",
+        "Merge pull request #4269 from bigduu/codex/bamboo-4233-interrupted-summary",
+        "Merge remote-tracking branch 'origin/dev' into codex/retain-summary-retrieval-window",
+        "Merge remote-tracking branch 'origin/dev' into codex/recover-2026-12-22",
+        "Merge pull request #4272 from bigduu/codex/recover-2026-12-22",
+        "Merge remote-tracking branch 'origin/dev' into codex/retain-summary-retrieval-window",
+        "Merge pull request #4267 from bigduu/codex/retain-summary-retrieval-window"
       ]
     }
   ]

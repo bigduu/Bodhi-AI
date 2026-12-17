@@ -6546,6 +6546,119 @@
       "sequence": 41,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.23",
+        "sourceRevision": "2bd231b9bded313a3817640e70b82b6dc8451597",
+        "manifest": {
+          "sha256": "8fd25391a949cfa5301d3a2a8d51479a318fb53ef901052a2f5c757d26433786",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "da9ec62711695f01467d25ab78cd6b8a97d0cc26478c13690be4c0164b228560",
+          "sizeBytes": 55147
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "6e4b04b19cca92e9afe21a5997c1f4d94fac7d08a01a9e3be6c4a31e612842ff",
+              "sizeBytes": 303545616
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "59544859bf2683b1e75471846ec0bf918d0a892fb0e2fe192d81250c2c7a1c3a",
+                "sizeBytes": 135220938
+              },
+              "receiptSha256": "fd41bbfd78388ae025474de9a1ab74513875f578f8d74e605aaa94e07427b57f"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "84ff9522bc093dec466796b9abb87ebf6f51d6bae1010b46284bd6f863e0e9e5",
+              "sizeBytes": 189651968
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "4dcd0baa9ce45a392cae2c50a212071d756e66749da640ab78f314e2a7f707b8",
+                "sizeBytes": 154110336
+              },
+              "receiptSha256": "a8c8f13941d6c67c233a00e7530eae8dd86b9a4f6f5d4594e26a757b2316567e"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "3056bcb007e07e2c7f482b0f832cc9e73a30a775166365ebb65bb4498197e859",
+              "sizeBytes": 298586280
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "adafeddf33ec751d3a084db0834baa9bf2088742ee2e7de2ceffee702ac67182",
+                "sizeBytes": 163870926
+              },
+              "receiptSha256": "3276b30facd46a577ea62c9e0e225ee7304924e48160b59c7a730eccfbcc4d78"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "4294235a6582dfd12a0827638fea99687cde5f4ec881be941371c9fe9407e438",
+              "sizeBytes": 215278080
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "fe83744c449469292651775b283f67ea1af3526708442f114aed0afd75d1ea6b",
+                "sizeBytes": 158160084
+              },
+              "receiptSha256": "9cc083660141329efd56d644b59e66d82998b79c9162205c72420788a6baab35"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "1684d0c2609fb1ea816e421036031cda010ec75b39a2e8dfa263e4f5665eca29",
+              "sizeBytes": 310320744
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "79a0a4a1a3dbcc696ff2e21cb9be12f57f65c46f98682498bd62bdc27d02dd74",
+                "sizeBytes": 156684948
+              },
+              "receiptSha256": "d1fdf60662e40ff59f6feceb62ad022b19edb08c93e2ff1374fb1c7d52b598cd"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.24",
+        "sourceRevision": "f6b52f9d23666bcccb8b8384ea1fd782cf846f66",
+        "manifestSha256": "40d8944e78d4160215a8feac3e45dab2bd47a1825417eae0a665321802547fab",
+        "resourcesSha256": "8f9aa121ba9081e2bb7eefdf0e73732c31e349158a252dab7d9e3fb6592482f1",
+        "tarball": {
+          "sha256": "be3c38b2f37c6c14eb8843f1b59634a6482a9f34707a50c59ac96681885de3e7",
+          "sizeBytes": 4603781
+        }
+      },
+      "changes": {
+        "bamboo": [],
+        "lotus": []
+      },
+      "sequence": 42,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
