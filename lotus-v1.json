@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 30,
-  "recommendedVersion": "2026.12.25",
+  "revision": 31,
+  "recommendedVersion": "2026.12.26",
   "releases": [
     {
       "release": {
@@ -1158,6 +1158,24 @@
         "Merge pull request #1359 from bigduu/codex/lotus-1358-answer-limit",
         "fix(chat): load saved reasoning on expansion (#1360)",
         "Merge pull request #1361 from bigduu/codex/lotus-1360-lazy-reasoning"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.26",
+        "sourceRevision": "ffc241f3605dd8d88bb9e301eb692db1316fee1c",
+        "manifestSha256": "f33a6602ff22601878d588f5f7a358f356919b167e3b7a05b7f4fa52cbc654cc",
+        "resourcesSha256": "08b52b39f53cba08459ce85b34c5bdf4c5fe798b972168a16e4a939966db7a51",
+        "tarball": {
+          "sha256": "57a3dbc8b16fd5e49c942dfdd4f238c2c2b93abc29c233cc36f79d60a15f3d40",
+          "sizeBytes": 4612989
+        }
+      },
+      "changes": [
+        "Show recent prompt cache diagnostics in the session inspector",
+        "Combine recent cache reads into one navigable color strip",
+        "Render real Lucide icons in Inspector integration tests",
+        "Merge pull request #1364 from bigduu/codex/cache-diagnostics"
       ]
     }
   ]
