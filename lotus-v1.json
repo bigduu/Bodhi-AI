@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 29,
-  "recommendedVersion": "2026.12.24",
+  "revision": 30,
+  "recommendedVersion": "2026.12.25",
   "releases": [
     {
       "release": {
@@ -1140,6 +1140,24 @@
         "Merge pull request #1355 from bigduu/codex/state-first-selection",
         "Merge remote-tracking branch 'origin/dev' into codex/jiandu-initial-revision",
         "Merge pull request #1356 from bigduu/codex/jiandu-initial-revision"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.25",
+        "sourceRevision": "ffa02e391a31e0072fee5c734aa15d9647161759",
+        "manifestSha256": "f95c5d9ef11f72b6d26c7f6858db88c1b4ed9045afcc76d09c66d9d3118f1a1a",
+        "resourcesSha256": "dad68ef2a19485cd7c841e1557d116a4cd3d0b389b98e15ec9e14cc0b68c0652",
+        "tarball": {
+          "sha256": "54b0a0cf11db8fe6b985fa6fa12dc9eb61c162152def06c7459628b509d8d9ac",
+          "sizeBytes": 4604897
+        }
+      },
+      "changes": [
+        "fix(chat): show when an answer reaches the output limit (#1358)",
+        "Merge pull request #1359 from bigduu/codex/lotus-1358-answer-limit",
+        "fix(chat): load saved reasoning on expansion (#1360)",
+        "Merge pull request #1361 from bigduu/codex/lotus-1360-lazy-reasoning"
       ]
     }
   ]
