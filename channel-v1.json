@@ -6659,6 +6659,193 @@
       "sequence": 42,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.24",
+        "sourceRevision": "6bbae61acd7a22ff07472311b3d9a3af3269ee44",
+        "manifest": {
+          "sha256": "ee86668ca2248c02db6aacb0073bff1a4c1a711e8ee56d609f7ab7bd87ca56d3",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "707e09461f7a21869e9da469e7ba27f4409b579a9119870df21d988a1d172e1c",
+          "sizeBytes": 56849
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "ccc6bfb3dd5b05f03a209537bf7c47a8cee36e209d62a42a800feacfbfffc233",
+              "sizeBytes": 304159088
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "550be4d32c666ab9051026fef0fbb198f00488d937344abb05cd923eb4856b74",
+                "sizeBytes": 135221105
+              },
+              "receiptSha256": "83eed154d8ddc4c7e57ecb8e7402e6b3608d870a3b11b646f8ba02c5a2e327f6"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "5f9b07069bcc44833b800fb508d28a819747cd0f301b9a51b7c9418f13601d43",
+              "sizeBytes": 189740032
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "70dc1c1eac89081a2bf862456dbbac8257261d4e4a5e29c8273ec9c8691aeaf4",
+                "sizeBytes": 154105168
+              },
+              "receiptSha256": "111d3ec50f1d836b759194f354fc453b08d836ef71fb88a638e1621db95a9e2a"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "bdd7d5f00b812f3c7efc03dc0aa0ab069cd47f5f3a59c8eafd7a00cfec457efa",
+              "sizeBytes": 299218040
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "66adc2bda6272baae1fdb0d655df5314a0dcd1987648d585c946aab49f38394b",
+                "sizeBytes": 163878657
+              },
+              "receiptSha256": "1afbef5b0fe8aa2d30e0869121d67ad9fd22bf27af61c847a054138708e157b9"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "d0fcc516799e8ae166cad19a1d0793f9f1545c9f47aceb1ed3bd2973c95ce7bc",
+              "sizeBytes": 215472640
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "d113f878a3bc7c9f2fc11515737ce7cf52ca0bbbd8397939d623f6c7b4dc8507",
+                "sizeBytes": 158166049
+              },
+              "receiptSha256": "0fa2d1b692763c1a294e326556b2c2f43247240cbd6a321c1c097db5836fc906"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "180038fe96c595dbe6c157b21b72595d0df4fdac893d9e3c710203615d171b2e",
+              "sizeBytes": 310887160
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "0b13903f5b23f04996c2a867106b5308595dcacbd701258cbbd230bca3d9511c",
+                "sizeBytes": 156688785
+              },
+              "receiptSha256": "476cd060fdab8d5e83ec9d024e12e97e769001b0fbca4b2685455c6b485ceb42"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.26",
+        "sourceRevision": "ffc241f3605dd8d88bb9e301eb692db1316fee1c",
+        "manifestSha256": "f33a6602ff22601878d588f5f7a358f356919b167e3b7a05b7f4fa52cbc654cc",
+        "resourcesSha256": "08b52b39f53cba08459ce85b34c5bdf4c5fe798b972168a16e4a939966db7a51",
+        "tarball": {
+          "sha256": "57a3dbc8b16fd5e49c942dfdd4f238c2c2b93abc29c233cc36f79d60a15f3d40",
+          "sizeBytes": 4612989
+        }
+      },
+      "changes": {
+        "bamboo": [
+          "test(mcp): cover catalog diagnostics and missing working directory",
+          "Merge commit 'f71eed7f1ece1edead31c3a5529d823b32567a93' into codex/4169-checkpoints",
+          "fix(mcp): diagnose catalog bootstrap failures without blaming executable paths",
+          "Merge remote-tracking branch 'fork/fix/4230-mcp-reload-diagnostics' into fix/4230-mcp-reload-diagnostics",
+          "Document the Actor benchmark in the existing test guide",
+          "Merge pull request #4317 from bigduu/codex/bamboo-4301-native-cold-build",
+          "Merge remote-tracking branch 'origin/dev' into codex/4169-checkpoints",
+          "Merge current dev into fix/4230-mcp-reload-diagnostics",
+          "fix(plugins): identify failed npm download and integrity checks (#4231)",
+          "Record unchanged feature ownership for Actor checkpoint tests",
+          "feat(headless): compare candidates with checked interleaved timings (#4320)",
+          "feat(evaluation): separate native task commands from the control process (#4322)",
+          "fix: pair headless command receipts and drain transient execution on success (#4321)",
+          "Reap transient worker groups before releasing command status and hide controller path errors",
+          "Merge commit '432ca887a892e5bfad06de68c64c950a06598c89' into codex/p0-isolation",
+          "fix: resolve saved pause and cancellation before service handoff",
+          "Separate worker helper mounts from controller temporary files and publish evaluation scope",
+          "Merge commit '94f88fcd96fd90e18736f9dd5560c632d12a5aa6' into codex/p0-isolation",
+          "Carry explicit service lifetimes across the isolated worker boundary",
+          "Record default feature ownership for evaluation process diagnostics",
+          "Merge pull request #4316 from xiaowen3168/fix/4230-mcp-reload-diagnostics",
+          "Merge branch 'dev' into codex/bamboo-4231-npm-diagnostics",
+          "Merge remote-tracking branch 'origin/dev' into codex/4169-checkpoints",
+          "Merge commit 'd0a93ee674f84493125171c3dd6f537cf75b9f99' into codex/p0-isolation",
+          "fix: scope command metadata schemas to native headless catalogs",
+          "Merge commit '3c405613c9b87d2092f0accc98634bd17a3e15a9' into codex/p0-isolation",
+          "test(windows): verify retained stop ownership across initial delivery (#4328)",
+          "Merge commit 'd0a93ee674f84493125171c3dd6f537cf75b9f99' into codex/p0-commands",
+          "Merge commit '87a3c427b649392b284a1167cbcd6ec6b597b546' into codex/p0-isolation",
+          "Merge pull request #4318 from bigduu/codex/4169-checkpoints",
+          "Merge branch 'dev' into codex/bamboo-4231-npm-diagnostics",
+          "Merge dev storage checks and refresh the combined feature source fingerprint",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4328-windows-delivery-job",
+          "Merge pull request #4324 from bigduu/codex/p0-isolation",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4328-windows-delivery-job",
+          "Merge branch 'dev' into codex/bamboo-4231-npm-diagnostics",
+          "test(browser): verify painted pixels across HiDPI JPEG fallbacks (#4332)",
+          "Merge pull request #4319 from bigduu/codex/bamboo-4231-npm-diagnostics",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4332-final-canvas-frame",
+          "Merge pull request #4333 from bigduu/codex/bamboo-4332-final-canvas-frame",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4328-windows-delivery-job",
+          "fix(skills): retain page cursors across reader rebinds in a live scope (#4239)",
+          "Reduce Root checkpoint decoding and stage large Main writes on filesystem clones",
+          "Merge pull request #4330 from bigduu/codex/bamboo-4328-windows-delivery-job",
+          "Merge branch 'dev' into codex/bamboo-4239-worker-cursors",
+          "fix(skills): keep live continuations on duplicate first-page reads (#4239)",
+          "Commit Root, Child and legacy session histories as JSONL prefixes",
+          "fix(skills): serialize first-page retries through page completion (#4239)",
+          "ci: run native macOS diagnostics on the 14 GB standard Intel image (#4301)",
+          "Merge remote-tracking branch 'origin/dev' into codex/4169-jsonl",
+          "Merge pull request #4334 from bigduu/codex/bamboo-4239-worker-cursors",
+          "Merge remote-tracking branch 'origin/dev' into codex/4169-jsonl",
+          "Read committed histories from the frozen Ticket import snapshot",
+          "fix(task): report the current plan version after a status conflict (#4232)",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4301-macos-memory",
+          "Exercise committed JSONL history at Child publication and interrupted append boundaries",
+          "Cover macOS rollback before asynchronous file size signal delivery",
+          "Merge pull request #4338 from bigduu/codex/bamboo-4232-task-conflict",
+          "Merge remote-tracking branch 'origin/dev' into codex/4169-jsonl",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4301-macos-memory",
+          "Merge pull request #4336 from bigduu/codex/4169-jsonl",
+          "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4301-macos-memory",
+          "Merge pull request #4339 from bigduu/codex/bamboo-4301-macos-memory",
+          "另有 124 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/2bd231b9bded313a3817640e70b82b6dc8451597...6bbae61acd7a22ff07472311b3d9a3af3269ee44"
+        ],
+        "lotus": [
+          "fix(chat): show when an answer reaches the output limit (#1358)",
+          "Merge pull request #1359 from bigduu/codex/lotus-1358-answer-limit",
+          "fix(chat): load saved reasoning on expansion (#1360)",
+          "Merge pull request #1361 from bigduu/codex/lotus-1360-lazy-reasoning",
+          "Show recent prompt cache diagnostics in the session inspector",
+          "Combine recent cache reads into one navigable color strip",
+          "Render real Lucide icons in Inspector integration tests",
+          "Merge pull request #1364 from bigduu/codex/cache-diagnostics"
+        ]
+      },
+      "sequence": 43,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
