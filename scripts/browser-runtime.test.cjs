@@ -200,3 +200,46 @@ test("selected browser lock refuses wrong version, unknown schema and escaping p
   wrong.schemaVersion = 1; wrong.targets[fixture.target].platform = "../outside";
   assert.throws(() => verifyRuntime(fixture.root, fixture.target, fixture.source, wrong), /platform directory/);
 });
+
+test("only split Apple Silicon CEF preserves the pinned Node.js Foundation executable", t => {
+  const target = "aarch64-apple-darwin";
+  const details = targetDetails(target);
+  assert.match(details.nodeExecutableSha256, /^[a-f0-9]{64}$/);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "bodhi-split-node-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const node = path.join(root, "node", "node");
+  const other = path.join(root, "other");
+  fs.mkdirSync(path.dirname(node));
+  for (const file of [node, other]) fs.writeFileSync(file, Buffer.from("cffaedfe", "hex"));
+  const env = { APPLE_SIGNING_IDENTITY: "-", BODHI_NATIVE_CEF: "1" };
+  const calls = [];
+  const filename = require.resolve("./browser-runtime.cjs");
+  const sandbox = {
+    __dirname, Buffer, module: { exports: {} }, process: { platform: "darwin", env },
+    require(name) {
+      if (name === "node:child_process") {
+        return { execFileSync: (program, args) => calls.push([program, ...args]) };
+      }
+      return require(name);
+    },
+  };
+  vm.runInNewContext(fs.readFileSync(filename, "utf8") +
+    "\nmodule.exports = { splitNode, verifyUpstreamNode, signNested };", sandbox, { filename });
+  const { splitNode, verifyUpstreamNode, signNested } = sandbox.module.exports;
+  assert.equal(splitNode(target), false);
+  env.BODHI_CEF_SPLIT = "1";
+  assert.equal(splitNode(target), true);
+  assert.equal(splitNode("x86_64-apple-darwin"), false);
+  delete env.BODHI_NATIVE_CEF;
+  assert.equal(splitNode(target), false);
+  env.BODHI_NATIVE_CEF = "1";
+  assert.throws(() => verifyUpstreamNode(node, details), /pinned upstream Node/);
+  assert.deepEqual(calls, []);
+  verifyUpstreamNode(node, { nodeExecutableSha256: sha256File(node) });
+  assert.match(calls.shift().join(" "), /codesign --verify --strict .*HX7739G8FX/);
+  signNested(root, node);
+  assert.deepEqual(calls, [["codesign", "--force", "--sign", "-", other]]);
+  calls.length = 0;
+  signNested(root);
+  assert.ok(calls.some(args => args.at(-1) === node));
+});

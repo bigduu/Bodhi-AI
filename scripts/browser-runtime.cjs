@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build the target-specific browser host alongside Bodhi's exact-target Bamboo sidecar.
-// The installed app never downloads Node, Playwright, or Chromium at runtime.
+// Split CEF builds retain the exact upstream Node binary used by the desktop cache.
 const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
@@ -184,6 +184,18 @@ function nativeEngine(target) {
   return process.env.BODHI_NATIVE_CEF === "1" && target === "aarch64-apple-darwin";
 }
 
+function splitNode(target) {
+  return nativeEngine(target) && process.env.BODHI_CEF_SPLIT === "1";
+}
+
+function verifyUpstreamNode(file, details) {
+  if (sha256File(file) !== details.nodeExecutableSha256) {
+    throw new Error("Split CEF requires the pinned upstream Node executable.");
+  }
+  execFileSync("/usr/bin/codesign", ["--verify", "--strict",
+    '-R=anchor apple generic and certificate leaf[subject.OU] = "HX7739G8FX"', file]);
+}
+
 function verifyRuntime(runtime, target, source = null, lock = LOCK) {
   const details = targetDetails(target, lock);
   const runtimeStat = fs.lstatSync(runtime);
@@ -196,6 +208,12 @@ function verifyRuntime(runtime, target, source = null, lock = LOCK) {
   regularFile(host);
   const receipt = JSON.parse(fs.readFileSync(path.join(runtime, "receipt.json"), "utf8"));
   const cef = receipt.engine === "cef";
+  if (cef && (splitNode(target) || receipt.nodeArchiveSha256 !== undefined)) {
+    if (receipt.nodeArchiveSha256 !== details.nodeSha256 || receipt.signingIdentity !== null) {
+      throw new Error("Split CEF requires the original Node archive and signature.");
+    }
+    verifyUpstreamNode(node, details);
+  }
   if (cef) {
     if (target !== "aarch64-apple-darwin" || fs.existsSync(path.join(runtime, "chromium")) ||
         !fs.readFileSync(host, "utf8").split("\n", 6).includes("// BAMBOO_BROWSER_CEF_V1")) {
@@ -250,10 +268,11 @@ function download(file, url, sha256) {
   if (sha256File(file) !== sha256) throw new Error(`Cached browser archive checksum mismatch: ${file}`);
 }
 
-function signNested(runtime) {
+function signNested(runtime, preservedNode) {
   const identity = signingIdentity();
   if (process.platform !== "darwin" || !identity) return;
   for (const file of machFiles(runtime)) {
+    if (file === preservedNode) continue;
     const args = ["--force", "--sign", identity];
     if (identity !== "-") {
       args.push("--options", "runtime", "--timestamp");
@@ -308,11 +327,15 @@ function stageRuntime(target, bambooSource) {
   if (lockedPackage?.version !== LOCK.playwrightCoreVersion || lockedPackage?.integrity !== LOCK.playwrightCoreIntegrity) {
     throw new Error("Bamboo playwright-core package lock differs from Bodhi's browser runtime lock.");
   }
-  const identity = target.includes("darwin") ? signingIdentity() : null;
+  const upstream = splitNode(target);
+  const identity = target.includes("darwin") && !upstream ? signingIdentity() : null;
   if (fs.existsSync(STAGED)) {
     try {
       const result = verifyRuntime(STAGED, target, source);
       if ((result.engine === "cef") !== cef) throw new Error("Browser engine changed.");
+      if (cef && (result.nodeArchiveSha256 !== undefined) !== upstream) {
+        throw new Error("Node signing policy changed.");
+      }
       if (result.signingIdentity !== identity) {
         throw new Error("the signing identity differs from this build");
       }
@@ -373,17 +396,19 @@ function stageRuntime(target, bambooSource) {
     fs.chmodSync(path.join(playwright, "cli.js"), 0o644);
     fs.chmodSync(path.join(playwright, "lib", "webp_codec.wasm"), 0o644);
     verifyArchitecture(node, target);
+    if (upstream) verifyUpstreamNode(node, details);
     if (!cef) verifyArchitecture(browser, details.browserTarget ?? target);
     const hostPlatform = process.platform === "darwin" ? "darwin" : process.platform === "win32" ? "win" : "linux";
     if (details.nodePlatform === `${hostPlatform}-${process.arch}`) {
       const actual = execFileSync(node, ["--version"], { encoding: "utf8" }).trim();
       if (actual !== `v${LOCK.nodeVersion}`) throw new Error(`Wrong staged Node version: ${actual}`);
     }
-    if (target.includes("darwin")) signNested(runtime);
+    if (target.includes("darwin")) signNested(runtime, upstream ? node : undefined);
     const receipt = {
       schemaVersion: 1,
       target,
       ...(cef ? { engine: "cef" } : {}),
+      ...(upstream ? { nodeArchiveSha256: details.nodeSha256 } : {}),
       nodeVersion: LOCK.nodeVersion,
       playwrightCoreVersion: LOCK.playwrightCoreVersion,
       chromiumVersion: LOCK.chromiumVersion,

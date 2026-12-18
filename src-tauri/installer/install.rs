@@ -1,5 +1,5 @@
 use anyhow::{ensure, Context, Result};
-use bodhi_lib::component_browser::download_pinned;
+use bodhi_lib::component_browser::{cached_runtime_candidates, download_pinned};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
@@ -14,7 +14,7 @@ use std::{
     path::{Component, Path},
     process::Command,
 };
-use tempfile::tempdir_in;
+use tempfile::{tempdir_in, TempDir};
 
 type Files = BTreeMap<String, (String, u32)>;
 #[derive(Deserialize)]
@@ -221,19 +221,49 @@ fn expand(file: File, stage: &Path, part: &Part) -> Result<()> {
 }
 // Reuse only exact pinned files from an older installation or cache. The
 // legacy Chromium subtree is never visited or carried into the new package.
-fn import(legacy: &Path, stage: &Path, part: &Part) -> Result<()> {
+fn import(root: &Path, prefix: &str, cache: &Path, part: &Part) -> Result<TempDir> {
+    let stage = tempdir_in(cache)?;
     for name in part.files.keys() {
         let rel = name
-            .strip_prefix(PREFIX)
-            .context("Not an adapter component")?;
-        let source = legacy.join(rel);
+            .strip_prefix(prefix)
+            .context("Unexpected component path")?;
+        let source = root.join(rel);
         ensure!(
             source.canonicalize()? == source && source.symlink_metadata()?.is_file(),
             "Unexpected legacy link"
         );
-        transfer(&source, &stage.join(name))?;
+        transfer(&source, &stage.path().join(name))?;
     }
-    verify(stage, &part.files)
+    verify(stage.path(), &part.files)?;
+    Ok(stage)
+}
+
+fn reuse(
+    key: &str,
+    part: &Part,
+    cache: &Path,
+    current: Option<&Path>,
+    legacy: Option<&str>,
+) -> Option<TempDir> {
+    // The verified application can supply a matching framework even when
+    // its previous archive also contained an older set of Bodhi helpers.
+    if key == "cef" {
+        return import(current?, "", cache, part).ok();
+    }
+    if !matches!(key, "node" | "playwright") {
+        return None;
+    }
+    if let Some(path) = legacy.filter(|p| !matches!(*p, "-" | "--auto")) {
+        return import(Path::new(path), PREFIX, cache, part).ok();
+    }
+    if let Some(stage) = current.and_then(|app| import(app, "", cache, part).ok()) {
+        return Some(stage);
+    }
+    if legacy == Some("-") {
+        return None;
+    }
+    cached_runtime_candidates(&bodhi_lib::app_settings::bamboo_dir())
+        .find_map(|slot| import(&slot, PREFIX, cache, part).ok())
 }
 fn swap(a: &Path, b: &Path) -> Result<()> {
     let a = CString::new(a.as_os_str().as_bytes())?;
@@ -247,7 +277,7 @@ pub(super) async fn run() -> Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     ensure!(
         (3..=5).contains(&args.len()),
-        "usage: bodhi-runtime PRIVATE_DIR MANIFEST ORIGIN|--rollback [LEGACY_RUNTIME] [DEBUG_PIN]"
+        "usage: bodhi-runtime PRIVATE_DIR MANIFEST ORIGIN|--rollback [LEGACY_RUNTIME|--auto|-] [DEBUG_PIN]"
     );
     let mut pin = option_env!("BODHI_CEF_MANIFEST_SHA256");
     if cfg!(debug_assertions) && args.len() == 5 {
@@ -294,16 +324,14 @@ pub(super) async fn run() -> Result<()> {
         let part = &manifest.parts[key];
         let slot = cache.join(&part.sha256);
         if verify(&slot, &part.files).is_err() {
-            let mut stage = tempdir_in(&cache)?;
-            let legacy = args
-                .get(3)
-                .filter(|p| p.as_str() != "-")
-                .map(std::path::PathBuf::from)
-                .unwrap_or_else(|| app.join(PREFIX));
-            if matches!(key, "node" | "playwright") && import(&legacy, stage.path(), part).is_ok() {
+            let existing = current.as_ref().map(|_| app.as_path());
+            let stage = if let Some(stage) =
+                reuse(key, part, &cache, existing, args.get(3).map(String::as_str))
+            {
                 eprintln!("{key} imported");
+                stage
             } else {
-                stage = tempdir_in(&cache)?;
+                let stage = tempdir_in(&cache)?;
                 let url = format!("{}/{}.tar.gz", args[2].trim_end_matches('/'), part.sha256);
                 let mut last = None;
                 let file = download_pinned(&url, &cache, &part.sha256, part.size, |got, total| {
@@ -316,7 +344,8 @@ pub(super) async fn run() -> Result<()> {
                 .await
                 .map_err(anyhow::Error::msg)?;
                 expand(file.reopen()?, stage.path(), part)?;
-            }
+                stage
+            };
             if slot.symlink_metadata().is_ok() {
                 swap(stage.path(), &slot)?;
             } else {
@@ -358,6 +387,60 @@ pub(super) async fn run() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upgrade_recovers_only_the_pinned_framework_from_the_previous_layout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let app = root.join("Old.app");
+        let name =
+            "Contents/Frameworks/Chromium Embedded Framework.framework/Chromium Embedded Framework";
+        let file = app.join(name);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, b"framework").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+        let helper = "Contents/Frameworks/bodhi Helper.app";
+        fs::create_dir(app.join(helper)).unwrap();
+        let part = Part {
+            sha256: "0".repeat(64),
+            size: 1,
+            files: Files::from([(name.into(), (digest(&b"framework"[..]).unwrap(), 0o755))]),
+        };
+        let stage = reuse("cef", &part, &root, Some(&app), None).unwrap();
+        assert!(!stage.path().join(helper).exists());
+        assert!(reuse("shell", &part, &root, Some(&app), None).is_none());
+        fs::write(file, b"other engine").unwrap();
+        assert!(reuse("cef", &part, &root, Some(&app), None).is_none());
+        verify(stage.path(), &part.files).unwrap();
+    }
+
+    #[test]
+    fn migration_rejects_changed_node_and_links_and_leaves_no_partial_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let file = root.join("node/node");
+        fs::create_dir(root.join("node")).unwrap();
+        fs::write(&file, b"node").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+        let part = Part {
+            sha256: "0".repeat(64),
+            size: 1,
+            files: Files::from([(
+                format!("{PREFIX}node/node"),
+                (digest(&b"node"[..]).unwrap(), 0o755),
+            )]),
+        };
+        let migrate = || reuse("node", &part, &root, None, root.to_str());
+        assert!(migrate().is_some());
+        fs::rename(&file, root.join("original")).unwrap();
+        std::os::unix::fs::symlink(root.join("original"), &file).unwrap();
+        assert!(migrate().is_none());
+        fs::remove_file(&file).unwrap();
+        fs::write(&file, b"bad!").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(migrate().is_none());
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 2);
+    }
 
     #[test]
     fn rejects_non_bundle_paths_and_second_engine() {

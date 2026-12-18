@@ -33,7 +33,7 @@ def run(exe, feed, first, second, legacy):
             if r:
                 region = re.fullmatch(r'bytes=(\d+)-(\d*)', r)
                 start, end = int(region[1]), int(region[2] or end)
-            log.append((path.name[:8], start, end))
+            log.append((path.name, start, end))
             self.send_response(206 if r else 200)
             if r:
                 self.send_header('Content-Range', f'bytes {start}-{end}/{length}')
@@ -64,6 +64,15 @@ def run(exe, feed, first, second, legacy):
             subprocess.run(command(pin, url), timeout=300, check=True)
             assert not (app / 'Contents/Resources/browser-runtime/chromium').exists()
         manifest = json.loads((feed / (first+'.json')).read_text())
+        update = json.loads((feed / (second+'.json')).read_text())
+        for name in ('cef', 'node', 'playwright'):
+            assert manifest['parts'][name] == update['parts'][name], name
+        for version in (manifest, update):
+            parts = version['parts']
+            helper = 'Contents/Frameworks/bodhi Helper'
+            assert not any(f.startswith(helper) for f in parts['cef']['files'])
+            assert sum(f.startswith(helper) and '/Contents/MacOS/' in f
+                       for f in parts['shell']['files']) == 5
         cef = manifest['parts']['cef']['sha256']
         proc = subprocess.Popen(command(first))
         try:
@@ -86,7 +95,7 @@ def run(exe, feed, first, second, legacy):
         log.clear()
         print('interrupted at', offset)
         check(first)
-        resumed = [s for h,s,_ in log if h==cef[:8]]
+        resumed = [s for h,s,_ in log if h == cef + '.tar.gz']
         print('CEF resume starts', sorted(resumed))
         assert min(resumed)==offset
         before=identity()
@@ -102,7 +111,8 @@ def run(exe, feed, first, second, legacy):
             os.close(fd)
         check(second)
         print('upgrade requests', log)
-        assert identity()!=before and len(log)==1
+        assert identity()!=before and log
+        assert {name for name,_,_ in log} == {update['parts']['shell']['sha256'] + '.tar.gz'}
         log.clear()
         server.shutdown()
         server.server_close()
