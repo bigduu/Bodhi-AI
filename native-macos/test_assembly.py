@@ -1,10 +1,12 @@
 """Run from native-macos. Set BODHI_NATIVE_APP to test an actual assembled application."""
 import json
+import fcntl
 import os
 from pathlib import Path
 import select
 import shutil
 import socket
+import sys
 import subprocess
 import tempfile
 import time
@@ -43,6 +45,19 @@ class InputTests(unittest.TestCase):
             for path, digest, size in [(link, sha, 3), (file, sha, 2), (file, "0" * 64, 3)]:
                 with self.assertRaises(ValueError):
                     assemble.checked(path, digest, size)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS publication")
+    def test_output_race_keeps_both_directories_intact(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = Path(folder) / "New.app", Path(folder) / "Installed.app"
+            source.mkdir()
+            target.mkdir()
+            (source / "version").write_bytes(b"two")
+            (target / "version").write_bytes(b"one")
+            with self.assertRaises(FileExistsError):
+                assemble.publish(source, target)
+            self.assertEqual((target / "version").read_bytes(), b"one")
+            self.assertEqual((source / "version").read_bytes(), b"two")
 
     def test_output_must_be_new(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -110,13 +125,43 @@ class AppTests(unittest.TestCase):
             self.assertFalse(listening())
             self.assertFalse(list((self.root / "Bamboo/.bodhi-kernel").glob("*/ready")))
 
+    def test_engine_retains_lease_after_supervisor_crash(self):
+        self.assertFalse(listening(), "Port already in use.")
+        with subprocess.Popen([self.host, "serve"], cwd=self.root, env=self.env, stdout=subprocess.PIPE) as p:
+            try:
+                self.assertTrue(select.select([p.stdout], [], [], 30)[0])
+                self.assertTrue(p.stdout.readline().startswith(b"lotus-ready-v1 "))
+                child = int(subprocess.check_output(["pgrep", "-P", str(p.pid), "-x", "bamboo"], timeout=3))
+                lock = self.root / "Bamboo/.bodhi-kernel/writer.lock"
+                files = subprocess.check_output(["lsof", "-a", "-p", str(child), "-d", "0", "-Fn"],
+                                                text=True, stderr=subprocess.DEVNULL, timeout=5)
+                self.assertIn("n" + str(lock.resolve()), files.splitlines())
+                with lock.open("r+b") as candidate:
+                    p.kill()
+                    p.wait(timeout=5)
+
+                    def drained():
+                        try:
+                            fcntl.flock(candidate, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        except BlockingIOError:
+                            return False
+                        self.assertFalse(listening(), "lock released before the old engine stopped")
+                        return True
+
+                    self.assertTrue(wait_for(drained))
+            finally:
+                if p.poll() is None:
+                    p.terminate()
+                p.wait(timeout=18)
+                self.assertTrue(wait_for(lambda: not listening(), 15))
+
     def test_complete_client_exit_releases_engine(self):
         self.assertFalse(listening(), "Port already in use. No existing process was contacted.")
         executable, = (self.app / "Contents/MacOS").iterdir()
+        data = self.root / "Library/Application Support/com.bamboo.bodhi.native"
         with subprocess.Popen([executable], cwd=self.root, env=self.env) as p:
             try:
                 self.assertTrue(wait_for(listening, 30))
-                data = self.root / "Library/Application Support/com.bamboo.bodhi.native"
                 self.assertTrue(wait_for(lambda: any(
                     b"lotus.backend" in f.read_bytes() and b"127.0.0.1:49562" in f.read_bytes()
                     for f in data.glob("storage.*") if f.is_file()

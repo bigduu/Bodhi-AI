@@ -73,7 +73,8 @@ func start() throws {
   env["BAMBOO_MANAGED_SHUTDOWN_DIR"] = control.path
   env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
   child.environment = env
-  child.standardInput = FileHandle.nullDevice
+  // The engine retains the same flock even if the supervisor crashes during startup or drain.
+  child.standardInput = FileHandle(fileDescriptor: lock, closeOnDealloc: false)
   child.standardOutput = FileHandle.nullDevice
   child.standardError = FileHandle.nullDevice
   guard getppid() == client && stopping == 0 else { return }

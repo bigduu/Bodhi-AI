@@ -1,5 +1,7 @@
 """Stage a native macOS development bundle. Does not modify any installed app or release channel."""
 import argparse
+import ctypes
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -28,6 +30,16 @@ def run(*args):
     subprocess.run(args, check=True, timeout=120)
 
 
+def publish(bundle, output):
+    """Move a verified bundle on the same volume without replacing a concurrent build."""
+    rename = ctypes.CDLL(None, use_errno=True).renamex_np
+    rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    if rename(os.fsencode(bundle), os.fsencode(output), 0x00000004):  # Darwin RENAME_EXCL
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), output)
+
+
 def build(client, assets, output):
     if output.is_symlink() or output.exists() or output.suffix != ".app":
         raise ValueError("Choose a new .app destination")
@@ -44,7 +56,7 @@ def build(client, assets, output):
     if artifact["assetName"] != "bamboo-" + target or artifact["format"] != "raw":
         raise ValueError("Unexpected sidecar format")
     engine = checked(assets / artifact["assetName"], artifact["sha256"], artifact["sizeBytes"])
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         staging = Path(tmp) / "Bodhi Native.app"
         run("ditto", client, staging)
         dest = staging / "Contents/Resources/nsh/assets/@bodhi"
@@ -59,7 +71,7 @@ def build(client, assets, output):
         run("codesign", "--force", "--sign", "-", staging)
         run("codesign", "--verify", "--deep", "--strict", staging)
         checked(dest / "bamboo", artifact["sha256"], artifact["sizeBytes"])
-        run("ditto", staging, output)
+        publish(staging, output)
 
 
 if __name__ == "__main__":
