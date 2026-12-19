@@ -4,6 +4,19 @@
 
 源码检出使用 [Bamboo sidecar 锁](../scripts/bamboo-sidecar-lock.json)和[前端包锁](../scripts/frontend-package-lock.json)选择组件。桌面安装包版本见 [Bodhi Releases](https://github.com/bigduu/Bodhi-AI/releases)。
 
+### 原生 macOS 开发包
+
+AppKit 版使用独立目录 `~/Library/Application Support/com.bamboo.bodhi.native/Bamboo`。在目标 Mac 安装 NSH 0.10.1、Xcode 命令行工具和 Rust，在可信的 Lotus Next 源码目录执行 `python3 native/package-macos.py --managed /tmp/LotusManaged.app`。本地临时签名仅用于检查完整性。把 [sidecar 锁](../scripts/bamboo-sidecar-lock.json)所指的原始发布清单和同一版 macOS 可执行文件放到同一目录。
+
+```sh
+python3 native-macos/assemble.py /tmp/LotusManaged.app /path/to/published-assets "/tmp/Bodhi Native.app"
+BODHI_NATIVE_APP="/tmp/Bodhi Native.app" python3 native-macos/test_assembly.py -v
+```
+
+每次选择新的输出路径。装配时核对清单、源码版本、架构、大小和摘要。应用通过本机 49562 端口连接 Bamboo。宿主等待私有启动标记，让引擎在退出前一直持有目录锁。客户端退出时，宿主通知引擎正常关闭。端口或目录冲突会中止启动。集成测试需要端口空闲，使用临时目录验证强制退出和重启。
+
+切换开发包前请退出应用，更换引擎前备份独立数据目录。此版本独立于正式安装包、自动更新和原有配置，不含 Node 运行时、WebView、本地共享浏览器、Cookie 导入或扩展管理。工作台的浏览器画面流需要连接支持该功能的 Bamboo 服务。
+
 ### 托管的 sidecar 进程
 
 外壳不再把 Bamboo HTTP 服务以进程内方式链接运行，而是将独立的 `bamboo serve` 二进制作为 **Tauri sidecar** 拉起（`src-tauri/src/sidecar.rs`），并管理其生命周期：

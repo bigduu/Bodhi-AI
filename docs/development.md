@@ -4,6 +4,19 @@
 
 The checkout selects its components through the [Bamboo sidecar lock](../scripts/bamboo-sidecar-lock.json) and [frontend package lock](../scripts/frontend-package-lock.json). Find packaged versions in [Bodhi Releases](https://github.com/bigduu/Bodhi-AI/releases).
 
+### Native macOS development bundle
+
+The opt-in AppKit assembly runs in a separate application and stores data in `~/Library/Application Support/com.bamboo.bodhi.native/Bamboo`. Build the managed input locally in a trusted Lotus Next checkout with `python3 native/package-macos.py --managed /tmp/LotusManaged.app`. Use NSH 0.10.1, Xcode Command Line Tools and Rust on the target Mac. The ad hoc signature checks integrity only. Supply the original manifest from the [sidecar lock](../scripts/bamboo-sidecar-lock.json) and the corresponding raw macOS executable together in one directory.
+
+```sh
+python3 native-macos/assemble.py /tmp/LotusManaged.app /path/to/published-assets "/tmp/Bodhi Native.app"
+BODHI_NATIVE_APP="/tmp/Bodhi Native.app" python3 native-macos/test_assembly.py -v
+```
+
+Use a fresh destination on each build. The assembler checks the manifest, source, version, architecture, size and binary digest. The app uses Bamboo APIs on loopback port 49562. The supervisor waits for a private ready marker, keeps the profile locked through engine exit and requests cooperative shutdown on client loss. A conflict stops startup. The tests require that port to be free, launch under temporary homes and exercise forced exits.
+
+Quit before switching builds and back up this separate profile before changing engine versions. The assembly is independent of the production installer, updater and profile. It has no local Node runtime, WebView, shared browser, cookie import or extension manager. Connect to a compatible Bamboo server to use streamed browser sessions.
+
 ### Managed sidecar process
 
 Instead of linking and running the Bamboo HTTP server in-process, the shell spawns the standalone `bamboo serve` binary as a **Tauri sidecar** (`src-tauri/src/sidecar.rs`) and owns its lifecycle:
