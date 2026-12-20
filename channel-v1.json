@@ -7185,6 +7185,152 @@
       "sequence": 46,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.27",
+        "sourceRevision": "a2c6758a4d1d92f60bb03e8fcd3e993d2c4e87c4",
+        "manifest": {
+          "sha256": "acef711b7987423a10b05a4bf223784f393429b3c3b10c00817a3ba95a14ac62",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "faa20da9402c0bc999dd7084c9673f012c2d094459d9db8a564d5f5cd9e7f730",
+          "sizeBytes": 57307
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "c0fa2baa7bef15485cca3c36c178c6c253b3f2007906d7975121f6de61a6ec71",
+              "sizeBytes": 310071488
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "9de435f671f658151910dbf8303d6625a1bdfb4262db838e47d8947a1d86ab2b",
+                "sizeBytes": 135221986
+              },
+              "receiptSha256": "095d99856589fdd573fe9b46f921c694350ba3e7fa905f87ae81ca5c5c86f8aa"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "7c873235c73f8823f46363bdb426d0fa8d1c56c4a040d4838f6590ef879dc8ed",
+              "sizeBytes": 191032832
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "fd9eea8388f04a1cbb2af80011213675cf109c7c777b86a321bfe139256699e5",
+                "sizeBytes": 154104891
+              },
+              "receiptSha256": "4eb4c307b672104034fbda8be15da7c6c633522c33158908f1c376a8b849c1ba"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "0bbb28a11938e1e71219c9a2860e9d08ad8814d0a0c332e06bbdd03beda0bc23",
+              "sizeBytes": 304619152
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "404f76ee143a7db2b0ac94f282ea1f3334d656b89d1909b3d84e63497edbb507",
+                "sizeBytes": 163872192
+              },
+              "receiptSha256": "7296705021cb2f783f89418a40c539661ddcf86fd3d4773934d6c1be4d3cc1f2"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "e4301d4ccdd27286dd877c1cf89ce8873cb5123dbb921599db4565f050a4d379",
+              "sizeBytes": 217155584
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "054168db1a60843c861035ecfc09c671b74ce1bfc88d02867de6e3a14908475a",
+                "sizeBytes": 158167302
+              },
+              "receiptSha256": "d46dca43a21d1d4ff9367adae6c6b906e8aa287a60f8f9e17a21f84f8f89a70e"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "d9ca2d0cbcc351c5ee15b5e77bae455bf7317aaec5f4e32a624652c66cb94326",
+              "sizeBytes": 316225432
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "0be38408eef3a39c4bc4e61236aadcc691bae1bd38591dc89350befbd0835749",
+                "sizeBytes": 156692493
+              },
+              "receiptSha256": "4f5296f3cec1c900bee1a4054ea88ed14c6ea85d964985967b7172c6c353dfcb"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.29",
+        "sourceRevision": "1d60640f5312d37bf67d26fc7fc9656e4b9879a5",
+        "manifestSha256": "3031584d69da9a309c4552061a139d013af3cb9cdfda41eb4cf3b03ad72abec8",
+        "resourcesSha256": "d031fcecdb0d20ced15a54d3805bbdcc648f8e50f35d3fa702c9f2da59adc02f",
+        "tarball": {
+          "sha256": "b89efeff4bef28b0fcb4ac6693f4461b2223bbc41edaad7cd0257feb083520c4",
+          "sizeBytes": 4627695
+        }
+      },
+      "changes": {
+        "bamboo": [],
+        "lotus": [
+          "Build a managed Bamboo AppKit client with verified updates and trusted browser controls (#1402)",
+          "Explain Bamboo desktop assembly and native update controls",
+          "Release a pending quit request if an installation cannot finish",
+          "Allow the managed browser checkpoint to finish before aborting an update",
+          "Keep the native product name on one line in narrow sidebars",
+          "Drain the managed service before closing the native window",
+          "Use a two-row native browser toolbar and keep workbench tabs accessible (#1402)",
+          "Separate runtime and metric row identities from localized captions (#1402)",
+          "Resolve retry labels, hints and range feedback in the selected language (#1402)",
+          "Localize the desktop shell, connection policy and sign-in errors (#1402)",
+          "Render MCP and plugin states as localized, redacted summaries (#1402)",
+          "Wait for the full browser close acknowledgement before clearing its tab (#1402)",
+          "Fit the managed Chromium viewport to the Lotus pane on verified frames (#1402)",
+          "Protect unsent text and browser tools while fitting a new desktop viewport (#1402)",
+          "Merge pull request #1403 from bigduu/codex/bamboo-appkit-client",
+          "feat(metrics): show empty command polls in session details",
+          "Merge pull request #1406 from bigduu/codex/lotus-1405-session-poll-metrics",
+          "Align subagent switcher titles and menu styling with workbench pickers (#1407)",
+          "Keep first-match navigation and draw search focus inside the picker",
+          "Keep picker focus styling local and reuse existing search spacing",
+          "Unify plugin management and distinguish Nova.app from plugin status",
+          "Keep custom installs and unconfirmed inventory distinct from official releases",
+          "feat: configure Skill over MCP for individual servers (#1411)",
+          "Present Nova and Jiandu as desktop apps with optional Bamboo integrations",
+          "test: serve MCP Skill defaults in settings navigation (#1411)",
+          "Merge remote-tracking branch 'origin/dev' into codex/subagent-picker-typography",
+          "Merge pull request #1410 from bigduu/codex/unify-plugin-management",
+          "Merge remote-tracking branch 'origin/dev' into codex/skill-over-mcp",
+          "Merge remote-tracking branch 'origin/dev' into codex/subagent-picker-typography",
+          "Merge pull request #1412 from bigduu/codex/skill-over-mcp",
+          "Merge remote-tracking branch 'origin/dev' into codex/subagent-picker-typography",
+          "Merge pull request #1408 from bigduu/codex/subagent-picker-typography"
+        ]
+      },
+      "sequence": 47,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }

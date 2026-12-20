@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 32,
-  "recommendedVersion": "2026.12.27",
+  "revision": 33,
+  "recommendedVersion": "2026.12.29",
   "releases": [
     {
       "release": {
@@ -1254,6 +1254,52 @@
         "ci: keep frozen npm recovery within the original four files (#302)",
         "Merge pull request #1401 from bigduu/codex/lotus-302-publication-workflow-admission",
         "另有 81 条提交，完整记录 https://github.com/bigduu/lotus-next/compare/ffc241f3605dd8d88bb9e301eb692db1316fee1c...8aac4a23a381ce294ba66bd2ec76eae09c586d2c"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.29",
+        "sourceRevision": "1d60640f5312d37bf67d26fc7fc9656e4b9879a5",
+        "manifestSha256": "3031584d69da9a309c4552061a139d013af3cb9cdfda41eb4cf3b03ad72abec8",
+        "resourcesSha256": "d031fcecdb0d20ced15a54d3805bbdcc648f8e50f35d3fa702c9f2da59adc02f",
+        "tarball": {
+          "sha256": "b89efeff4bef28b0fcb4ac6693f4461b2223bbc41edaad7cd0257feb083520c4",
+          "sizeBytes": 4627695
+        }
+      },
+      "changes": [
+        "Build a managed Bamboo AppKit client with verified updates and trusted browser controls (#1402)",
+        "Explain Bamboo desktop assembly and native update controls",
+        "Release a pending quit request if an installation cannot finish",
+        "Allow the managed browser checkpoint to finish before aborting an update",
+        "Keep the native product name on one line in narrow sidebars",
+        "Drain the managed service before closing the native window",
+        "Use a two-row native browser toolbar and keep workbench tabs accessible (#1402)",
+        "Separate runtime and metric row identities from localized captions (#1402)",
+        "Resolve retry labels, hints and range feedback in the selected language (#1402)",
+        "Localize the desktop shell, connection policy and sign-in errors (#1402)",
+        "Render MCP and plugin states as localized, redacted summaries (#1402)",
+        "Wait for the full browser close acknowledgement before clearing its tab (#1402)",
+        "Fit the managed Chromium viewport to the Lotus pane on verified frames (#1402)",
+        "Protect unsent text and browser tools while fitting a new desktop viewport (#1402)",
+        "Merge pull request #1403 from bigduu/codex/bamboo-appkit-client",
+        "feat(metrics): show empty command polls in session details",
+        "Merge pull request #1406 from bigduu/codex/lotus-1405-session-poll-metrics",
+        "Align subagent switcher titles and menu styling with workbench pickers (#1407)",
+        "Keep first-match navigation and draw search focus inside the picker",
+        "Keep picker focus styling local and reuse existing search spacing",
+        "Unify plugin management and distinguish Nova.app from plugin status",
+        "Keep custom installs and unconfirmed inventory distinct from official releases",
+        "feat: configure Skill over MCP for individual servers (#1411)",
+        "Present Nova and Jiandu as desktop apps with optional Bamboo integrations",
+        "test: serve MCP Skill defaults in settings navigation (#1411)",
+        "Merge remote-tracking branch 'origin/dev' into codex/subagent-picker-typography",
+        "Merge pull request #1410 from bigduu/codex/unify-plugin-management",
+        "Merge remote-tracking branch 'origin/dev' into codex/skill-over-mcp",
+        "Merge remote-tracking branch 'origin/dev' into codex/subagent-picker-typography",
+        "Merge pull request #1412 from bigduu/codex/skill-over-mcp",
+        "Merge remote-tracking branch 'origin/dev' into codex/subagent-picker-typography",
+        "Merge pull request #1408 from bigduu/codex/subagent-picker-typography"
       ]
     }
   ]
