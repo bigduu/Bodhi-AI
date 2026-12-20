@@ -107,7 +107,7 @@ def copy_browser(zipped, app, identity, tmp):
     chromium.parent.mkdir(exist_ok=True)
     run("ditto",tmp/"vendor/chrome-mac/Chromium.app",chromium)
     sign_browser(chromium, identity, tmp)
-    shutil.copy2(root/"Chromium-LICENSE.txt",app/"Contents/Resources/Chromium-LICENSE.txt")
+    shutil.copy2(root/"chromium/LICENSE.txt",app/"Contents/Resources/Chromium-LICENSE.txt")
     return chromium/"Contents/MacOS/Chromium"
 
 
