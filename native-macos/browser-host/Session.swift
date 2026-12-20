@@ -75,6 +75,22 @@ final class Scope {
     try? reply(value)
   }
 
+  // Only a change of foreground tab may reissue a prompt. A frame reset
+  // alone does not establish that we are still on the document that opened it.
+  func activate(_ tab: Tab?) {
+    guard active !== tab else { return }
+    active = tab
+    reset()
+    guard let tab, var dialog = tab.dialog,
+      dialog["tab_id"] as? String == tab.id, dialog["url"] as? String == tab.address,
+      let expires = dialog["expires_at_ms"] as? Int,
+      expires > Int(Date().timeIntervalSince1970 * 1000)
+    else { return }
+    dialog["page_epoch"] = epoch
+    dialog["dialog_id"] = identifier()
+    tab.dialog = dialog
+  }
+
   func handleEvent(_ tab: Tab, _ name: String, _ params: Object) {
     if name == "Network.responseReceived" { recordDownloadDocument(tab, params) }
     switch name {
@@ -92,6 +108,8 @@ final class Scope {
       }
       tab.navigating = false
       if loader != tab.document {
+        // A reload can replace the document without changing its URL.
+        tab.dialog = nil
         tab.document = loader
         tab.address = frame["url"] as? String ?? ""
         tab.title = ""
@@ -99,6 +117,7 @@ final class Scope {
       }
     case "Page.navigatedWithinDocument":
       if params["frameId"] as? String == tab.target, let path = params["url"] as? String {
+        tab.dialog = nil
         tab.navigating = false
         tab.address = path
       }
@@ -151,8 +170,7 @@ final class Scope {
     try resize(tab, width: tab.width, height: tab.height, density: tab.density)
     try chrome.call("Page.bringToFront", in: session)
     tabs.append(tab)
-    active = tab
-    reset()
+    activate(tab)
     return tab
   }
 
@@ -172,11 +190,10 @@ final class Scope {
     if tab === active { reset() }
   }
 
-  func discard(_ tab: Tab) {
+  func discard(_ tab: Tab, restoring previous: Tab? = nil) {
     tabs.removeAll { $0 === tab }
     if active === tab {
-      active = tabs.last
-      reset()
+      activate(tabs.first { $0 === previous } ?? tabs.last)
     }
   }
 

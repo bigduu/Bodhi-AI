@@ -90,6 +90,17 @@ class BrowserTools(unittest.TestCase):
         )
         subprocess.run([spec], cwd=self.root, check=True, timeout=30)
 
+    def test_background_javascript_dialog(self):
+        spec = self.root / "dialog-tests"
+        scope = ["Protocol", "Session", "Actions", "Evaluation", "Interaction", "Download"]
+        subprocess.run(
+            ["swiftc", "-warnings-as-errors", "Policy.swift",
+             *[f"../browser-host/{unit}.swift" for unit in scope],
+             "tests/dialog/main.swift", "-o", spec],
+            cwd=SOURCES, check=True, timeout=120,
+        )
+        subprocess.run([spec], cwd=self.root, check=True, timeout=30, stdout=subprocess.DEVNULL)
+
     def test_only_whitelisted_fields_reach_stdout(self):
         response = {
             "ok": True, "extensions": [], "token": self.request["token"],

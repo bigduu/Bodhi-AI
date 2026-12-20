@@ -92,9 +92,7 @@ extension Scope {
         } catch {
           if created {
             _ = try? chrome.call("Target.closeTarget", ["targetId": tab.target])
-            discard(tab)
-            active = previous
-            reset()
+            discard(tab, restoring: previous)
           }
           throw error
         }
@@ -104,10 +102,7 @@ extension Scope {
       guard let tab = tabs.first(where: { $0.id == id }) else { throw Fault.invalid }
       if action == "tab_activate" {
         try chrome.call("Page.bringToFront", in: tab.session)
-        if tab !== active {
-          active = tab
-          reset()
-        }
+        activate(tab)
       } else {
         try chrome.call("Target.closeTarget", ["targetId": tab.target])
         discard(tab)
