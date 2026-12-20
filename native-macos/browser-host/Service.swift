@@ -143,7 +143,7 @@ final class Service {
     }
     if action == "eval" { return extras }
     reconcile()
-    return scope.state().merging(extras, uniquingKeysWith: { _, b in b })
+    return scope.state(after: action).merging(extras, uniquingKeysWith: { _, b in b })
   }
 
   func serve(_ line: Data) throws {
@@ -172,20 +172,36 @@ final class Service {
   }
 
   func manage(_ request: Object) -> Object {
+    let action = request["action"] as? String
     guard let proof = request["token"] as? String, proof == token,
       let chat = request["session_id"] as? String,
-      let scope = scopes.values.first(where: { $0.chat == chat && !$0.retired && $0.shared })
+      let scope = scopes.values.first(where: { $0.chat == chat && !$0.retired }),
+      scope.shared || action == "copy"
     else { return ["ok": false, "code": "forbidden"] }
     do {
+      func verifiedTab() throws -> Tab {
+        guard let tab = scope.active, !scope.retired, !removed.contains(tab.target),
+          tab.dialog == nil, !tab.navigating,
+          tab.id == request["active_tab_id"] as? String,
+          BrowserPolicy.unsigned(request["page_epoch"]) == UInt64(scope.epoch),
+          tab.address == request["url"] as? String
+        else { throw Fault.stale }
+        return tab
+      }
       try chrome.pump()
       reconcile()
       try scope.inspect()
-      guard let tab = scope.active, tab.dialog == nil, !tab.navigating,
-        tab.id == request["active_tab_id"] as? String,
-        BrowserPolicy.unsigned(request["page_epoch"]) == UInt64(scope.epoch),
-        tab.address == request["url"] as? String, (try? BrowserPolicy.site(tab.address)) != nil
-      else { return ["ok": false, "code": "stale"] }
-      switch request["action"] as? String {
+      let tab = try verifiedTab()
+      if action == "copy" {
+        _ = try BrowserPolicy.selectionSite(tab.address)
+        let selection = try scope.selection(tab)
+        reconcile()
+        try scope.inspect()
+        guard try verifiedTab() === tab else { throw Fault.stale }
+        return try BrowserPolicy.selectionReply(selection)
+      }
+      guard (try? BrowserPolicy.site(tab.address)) != nil else { throw Fault.stale }
+      switch action {
       case "list": return ["ok": true, "extensions": try store.list()]
       case "import":
         guard let rows = request["cookies"] else { throw Fault.invalid }
@@ -197,7 +213,7 @@ final class Service {
         guard let id = request["extension_id"] as? String, BrowserPolicy.isDigest(id) else {
           throw Fault.invalid
         }
-        if request["action"] as? String == "install" {
+        if action == "install" {
           try store.install(id)
         } else {
           try store.remove(id)
@@ -205,7 +221,9 @@ final class Service {
         return ["ok": true, "extensions": try store.list(), "restart": true]
       default: throw Fault.invalid
       }
-    } catch is BrowserToolError { return ["ok": false, "code": "invalid"] } catch Fault.invalid {
+    } catch Fault.stale { return ["ok": false, "code": "stale"] }
+    catch BrowserToolError.forbidden { return ["ok": false, "code": "forbidden"] }
+    catch is BrowserToolError { return ["ok": false, "code": "invalid"] } catch Fault.invalid {
       return ["ok": false, "code": "invalid"]
     } catch { return ["ok": false, "code": "failed"] }
   }

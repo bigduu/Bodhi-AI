@@ -244,7 +244,9 @@ final class Scope {
     lastInspection = now()
   }
 
-  func state() -> Object {
+  func state(after action: String = "") -> Object {
+    // CDP can deliver a navigation while measuring. Serialize state afterwards.
+    let caret = textCaret(after: action)
     var result: Object = [
       "profile_mode": shared ? "shared" : "clean", "storage_shared": shared,
       "page_epoch": epoch, "frame_seq": sequence, "title": active?.title ?? "",
@@ -257,6 +259,7 @@ final class Scope {
       },
     ]
     result["active_tab_id"] = active?.id
+    result["text_caret"] = caret
     result["pending_dialog"] = active?.dialog
     return result
   }

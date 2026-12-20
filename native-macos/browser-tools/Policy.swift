@@ -117,7 +117,7 @@ enum BrowserPolicy {
     return true
   }
 
-  private static func origin(_ raw: String) throws -> (url: String, host: String, secure: Bool) {
+  private static func origin(_ raw: String, forSelection: Bool = false) throws -> (url: String, host: String, secure: Bool) {
     guard raw.utf8.count <= 8192, raw.utf8.allSatisfy({ $0 > 32 && $0 != 127 && $0 != 92 }),
       let parsed = URL(string: raw), let scheme = parsed.scheme?.lowercased(),
       raw.lowercased().hasPrefix(scheme + "://"), parsed.user == nil, parsed.password == nil,
@@ -139,7 +139,8 @@ enum BrowserPolicy {
       host = original
     }
     let secure = scheme == "https"
-    guard secure || (scheme == "http" && ["localhost", "127.0.0.1", "[::1]"].contains(host)) else {
+    let loopback = ["localhost", "127.0.0.1", "[::1]"].contains(host)
+    guard secure || (scheme == "http" && (forSelection || loopback)) else {
       throw BrowserToolError.site
     }
     let port = parsed.port.flatMap { $0 == (secure ? 443 : 80) ? nil : ":" + String($0) } ?? ""
@@ -147,6 +148,21 @@ enum BrowserPolicy {
   }
 
   static func site(_ url: String) throws -> String { try origin(url).url }
+
+  static func selectionSite(_ url: String) throws -> String { try origin(url, forSelection: true).url }
+
+  static let selectionLimit = 16 * 1024
+
+  static func selectionReply(_ value: Any?) throws -> Object {
+    guard let text = value as? String, text.utf8.count <= selectionLimit, !text.utf8.contains(0)
+    else { throw BrowserToolError.forbidden }
+    let reply: Object = ["ok": true, "text": text]
+    // Escaped control characters can exceed the socket's one-line limit.
+    guard try JSONSerialization.data(withJSONObject: reply).count <= 64 * 1024 else {
+      throw BrowserToolError.forbidden
+    }
+    return reply
+  }
 
   static func cookies(_ items: Any, url: String) throws -> [Object] {
     let target = try origin(url)

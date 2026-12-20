@@ -63,7 +63,7 @@ private func runBrowserTools() throws -> Never {
     request: request, root: String(cString: workingDirectory),
     send: channel.send, choose: dialogs.choose, confirm: dialogs.confirm
   )
-  if request.action == .list { finish(try management.run()) }
+  if !request.action.requiresConsent { finish(try management.run()) }
   let consent = ConsentApplication(management, parent: owner)
   withExtendedLifetime(consent) { consent.run() }
 }

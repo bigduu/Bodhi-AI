@@ -680,6 +680,15 @@ home. No default keychain or search list is changed. If the credential is
 missing or inaccessible, keep the profile and restore keychain access. Deleting
 the account ID or switching ad hoc builds may make that profile inaccessible.
 
+The NSH client edits the focused page directly. The host reports the active
+caret in viewport CSS pixels for positioning the macOS input method. Marked
+text stays in the native editor until commit. Command-C on an HTTP(S) page
+requests the active selection through the authenticated local helper, including
+in clean sessions. The request is bound to the session, tab, revision and URL.
+Password controls and selections over 16 KiB are refused. Command-V inserts
+plain text through the ordered input channel. The host never reads the system
+clipboard. Cross-origin frame contents are outside the selection bridge.
+
 On a shared HTTPS page or a loopback test fixture, use Browser tools to choose
 a host-only cookie JSON export or review a trusted unpacked Manifest V3 folder.
 The native helper shows the host, grants and confirmation. It rechecks the active

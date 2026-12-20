@@ -118,6 +118,37 @@ extension Scope {
     return result
   }
 
+  // CDP does not pass through AppKit's key binding interpretation. Supply
+  // the missing edit command on keyDown so Blink can respect preventDefault.
+  private func editCommand(_ key: String, _ flags: Int) throws -> String? {
+    let modifier = flags & 7
+    let shift = flags & 8 != 0
+    let letter = key.lowercased()
+    // Clipboard operations belong to the focused native client alone.
+    if (modifier & 6 != 0 && ["c", "v", "x"].contains(letter))
+      || (key == "Insert" && (modifier & 2 != 0 || shift)) || (key == "Delete" && shift)
+      || ["copy", "paste", "cut"].contains(letter)
+    { throw Fault.unsupported }
+    if modifier == 4 || modifier == 2 {
+      if letter == "a" && !shift { return "SelectAll" }
+      if letter == "z" { return shift ? "Redo" : "Undo" }
+    }
+    let movement: String
+    switch (modifier, key) {
+    case (4, "ArrowLeft"): movement = "MoveToBeginningOfLine"
+    case (4, "ArrowRight"): movement = "MoveToEndOfLine"
+    case (4, "ArrowUp"): movement = "MoveToBeginningOfDocument"
+    case (4, "ArrowDown"): movement = "MoveToEndOfDocument"
+    case (4, "Backspace"): return "DeleteToBeginningOfLine"
+    case (1, "ArrowLeft"): movement = "MoveWordLeft"
+    case (1, "ArrowRight"): movement = "MoveWordRight"
+    case (1, "Backspace"): return "DeleteWordBackward"
+    case (1, "Delete"): return "DeleteWordForward"
+    default: return nil
+    }
+    return shift ? movement + "AndModifySelection" : movement
+  }
+
   private func key(_ tab: Tab, _ name: String) throws {
     var parts = name.components(separatedBy: "+")
     guard let value = parts.popLast(), !value.isEmpty, value.utf8.count <= 32 else {
@@ -134,11 +165,12 @@ extension Scope {
       "ArrowLeft": 37, "ArrowRight": 39, "ArrowUp": 38, "ArrowDown": 40, "Home": 36, "End": 35,
       "PageUp": 33, "PageDown": 34, "Insert": 45,
     ]
-    let vk = known[value] ?? (value.count == 1 ? Int(value.uppercased().utf8.first ?? 0) : 0)
+    let vk = known[value] ?? (value.utf8.count == 1 ? Int(value.uppercased().utf8.first ?? 0) : 0)
     var data: Object = [
       "key": value == "Space" ? " " : value, "modifiers": flags,
       "windowsVirtualKeyCode": vk, "type": "keyDown",
     ]
+    if let command = try editCommand(value, flags) { data["commands"] = [command] }
     if flags & 7 == 0 {
       if value == "Enter" {
         data["text"] = "\r"
@@ -150,6 +182,7 @@ extension Scope {
     }
     try chrome.call("Input.dispatchKeyEvent", data, in: tab.session)
     data.removeValue(forKey: "text")
+    data.removeValue(forKey: "commands")
     data["type"] = "keyUp"
     try chrome.call("Input.dispatchKeyEvent", data, in: tab.session)
   }

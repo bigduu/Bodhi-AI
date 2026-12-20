@@ -39,6 +39,8 @@ class Page(http.server.BaseHTTPRequestHandler):
         receipt = "present" if "test=apple" in self.headers.get("Cookie", "") else "empty"
         self.wfile.write(('''<!doctype html><title>Test</title><main>''' + receipt + '''</main>
           <input aria-label="Title" id="draft" oninput="document.querySelector('main').innerText=this.value">
+          <input type="password" id="secret">
+          <textarea id="notes"></textarea><div contenteditable id="rich">中文</div>
           <button onclick="alert('Confirmed')">Show</button>
           <select><option value="1">A</option><option value="2">B</option></select>
           <input type="file" id="upload" onchange="document.querySelector('main').innerText=this.files[0].name">
@@ -168,13 +170,55 @@ def run(opts, root, point, ext, url, cycle, password):
             clean = open_chat('clean','guest')
             assert "empty" in call("dom")["snapshot"]
             assert manage("list",session_id="guest",active_tab_id=clean["active_tab_id"],page_epoch=clean["page_epoch"])['code'] == 'forbidden'
+            guest = dict(session_id="guest", active_tab_id=clean["active_tab_id"], page_epoch=clean["page_epoch"])
+            call("fill_selector",target=dict(kind="label",value="Title"),text="访客",expected_epoch=guest["page_epoch"])
+            call("input",kind="key",key="Meta+a",expected_epoch=guest["page_epoch"])
+            assert manage("copy",**guest) == dict(ok=True,text="访客")
+            assert not manage("copy",**dict(guest,page_epoch=0))["ok"]
             call('scope_close')
+            assert not manage("copy",**guest)["ok"]
             owner.update(shared)
             call('viewport', 'stale_epoch', expected_epoch=0, width=900,height=600)
             epoch = call('viewport',expected_epoch=epoch,width=900,height=600)['page_epoch']
             call('frame_request')
             assert frames and base64.b64decode(frames[-1]['data']).startswith(b'\xff\xd8')
             assert call('eval',expected_epoch=epoch,expected_url=url,code="({title:document.title,n:1})")['value'] == {'title':'Test','n':1}
+            credentials.update(page_epoch=epoch)
+            def js(code):
+                return call("eval",expected_epoch=epoch,expected_url=url,code=code)["value"]
+            def edit(**kv):
+                return call("input",expected_epoch=epoch,**kv)
+            def rect(result):
+                r = result["text_caret"]
+                assert set(r) == {"x","y","height"} and 0 <= r["x"] < 900 and 0 <= r["y"] < 600 and r["height"] > 0
+                return r
+            assert "text_caret" not in call("state")
+            assert js("draft.focus();document.activeElement.id") == "draft"
+            start = rect(call("state"))
+            end = rect(edit(kind="type",text="你好 Lotus"))
+            assert end["x"] > start["x"] + 15 and abs(end["y"] - start["y"]) < 6
+            assert manage("copy") == dict(ok=True,text="")
+            edit(kind="key",key="Shift+ArrowLeft")
+            assert manage("copy") == dict(ok=True,text="s")
+            edit(kind="key",key="Meta+a")
+            assert manage("copy") == dict(ok=True,text="你好 Lotus")
+            assert not manage("copy",token='0'*64)["ok"]
+            assert not manage("copy",url=url+"wrong")["ok"]
+            edit(kind="type",text="粘贴")
+            assert js("draft.value") == "粘贴"
+            assert js("secret.value='example';secret.focus();secret.select();document.activeElement.id") == "secret"
+            assert not manage("copy")["ok"]
+            assert js("notes.focus();document.activeElement.id") == "notes"
+            line = rect(edit(kind="type",text="一"))
+            assert rect(edit(kind="type",text="\n二"))["y"] > line["y"]
+            edit(kind="key",key="Meta+a")
+            assert manage("copy") == dict(ok=True,text="一\n二")
+            assert js("rich.focus();document.activeElement.id") == "rich"
+            rect(edit(kind="key",key="End"))
+            edit(kind="key",key="Meta+a")
+            assert manage("copy") == dict(ok=True,text="中文")
+            assert js("rich.blur();document.activeElement.tagName") == "BODY"
+            assert "text_caret" not in call("state")
             call('fill_selector',target=dict(kind='label',value='Title'),text="worked",expected_epoch=epoch)
             assert "worked" in call("dom")['snapshot']
             assert call('select_option',selector="select",values=["2"],expected_epoch=epoch)['selected_values']==["2"]

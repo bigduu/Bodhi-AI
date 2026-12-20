@@ -2,7 +2,11 @@ import Darwin
 import Foundation
 
 struct ToolRequest {
-  enum Action: String { case list, install, remove, importCookies = "import" }
+  enum Action: String {
+    case list, copy, install, remove, importCookies = "import"
+
+    var requiresConsent: Bool { self != .list && self != .copy }
+  }
   let action: Action
   let address: String
   let language: String
@@ -40,7 +44,7 @@ struct ToolRequest {
     self.language = language
     self.address = address
     self.url = url
-    self.origin = try BrowserPolicy.site(url)
+    self.origin = try action == .copy ? BrowserPolicy.selectionSite(url) : BrowserPolicy.site(url)
     context = [
       "token": token, "session_id": session, "active_tab_id": tab, "page_epoch": epoch, "url": url,
     ]
@@ -99,7 +103,7 @@ final class HostChannel {
     guard fd >= 0 else { throw BrowserToolError.unavailable }
     do {
       pinned = try Self.validate(fd, folder, endpoint)
-      if request.action != .list && flock(fd, LOCK_EX | LOCK_NB) != 0 { throw BrowserToolError.busy }
+      if request.action.requiresConsent && flock(fd, LOCK_EX | LOCK_NB) != 0 { throw BrowserToolError.busy }
       directory = fd
     } catch {
       close(fd)
@@ -155,6 +159,7 @@ final class HostChannel {
     bytes.append(10)
     try FileHandle(fileDescriptor: fd, closeOnDealloc: false).write(contentsOf: bytes)
     let response = try BrowserPolicy.json(readToolLine(fd))
+    try recheck()
     guard let message = response as? BrowserPolicy.Object else { throw BrowserToolError.failed }
     return message
   }

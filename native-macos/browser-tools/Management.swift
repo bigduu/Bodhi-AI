@@ -52,10 +52,12 @@ struct BrowserManagement {
   func run() throws -> Object {
     // A token alone is not authority. The host checks the live shared profile,
     // session, active tab, epoch and URL before any picker and again on mutation.
-    let entries = try current()
     switch request.action {
-    case .list: return ["ok": true, "extensions": entries]
+    case .copy:
+      return try BrowserPolicy.selectionReply(exchange(request.message(.copy))["text"])
+    case .list: return ["ok": true, "extensions": try current()]
     case .importCookies:
+      _ = try current()
       let path = try choose(false)
       let cookies: [Object]
       do {
@@ -68,6 +70,7 @@ struct BrowserManagement {
       guard BrowserPolicy.unsigned(response["count"]) == UInt64(cookies.count) else { throw BrowserToolError.failed }
       return ["ok": true, "count": cookies.count]
     case .install:
+      _ = try current()
       let source = try choose(true)
       let snapshot: ExtensionSnapshot
       do { snapshot = try ExtensionSnapshot.review(source) } catch { throw BrowserToolError.badExtension }
@@ -88,6 +91,7 @@ struct BrowserManagement {
       }
       return ["ok": true, "extensions": updated, "restart": true]
     case .remove:
+      let entries = try current()
       guard let id = request.extensionID, let row = entries.first(where: { $0["id"] == id }),
         let name = row["name"], let version = row["version"]
       else { throw BrowserToolError.stale }
