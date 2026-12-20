@@ -137,6 +137,16 @@ jobs:
           console.log(`Feature context: ${Buffer.from(JSON.stringify(context)).toString('base64')}`);
           NODE
 
+      - name: Check Bamboo AppKit helpers and assembly policy
+        if: matrix.target == 'aarch64-apple-darwin'
+        working-directory: native-macos
+        env:
+          PATH: /usr/bin:/bin:/usr/sbin:/sbin
+        run: |
+          python3 -B -m unittest test_assembly.InputTests test_desktop
+          python3 -B browser-tools/tests/test_browser_tools.py
+          swiftc -warnings-as-errors -typecheck browser-host/*.swift browser-tools/ExtensionStore.swift browser-tools/Policy.swift
+
       - name: Install native test dependencies
         if: runner.os == 'Linux'
         run: |

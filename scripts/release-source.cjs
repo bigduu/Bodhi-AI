@@ -18,15 +18,20 @@ const CONTEXT_WORKFLOW_BLOB = "85fd611d3ee5171eb70b9c5a28d53c92a2c09c50";
 const FEATURE_WORKFLOW_BLOB = "577c4f021a0f543c7ceb06232504d87d07cd9a05";
 const ARM64_FEATURE_WORKFLOW_BLOB = "e7716b6d4c9a1ca26917c68d7ad57aa392c30b29";
 const FORK_FEATURE_WORKFLOW_BLOB = "90bc8842753b4af67c84dd0197d197f408c5aada";
+const APPKIT_FEATURE_WORKFLOW_BLOB = "5cfe9acfaa1cbec5d6df14bd4598884f900f44e2";
+const FORK_PRODUCERS = new Set([FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB]);
 const MAIN_GATE = "Main Admission";
 const FEATURE_PRODUCERS = new Map([
   [CONTEXT_WORKFLOW_BLOB, false], [FEATURE_WORKFLOW_BLOB, true], [ARM64_FEATURE_WORKFLOW_BLOB, true], [FORK_FEATURE_WORKFLOW_BLOB, true],
+  [APPKIT_FEATURE_WORKFLOW_BLOB, true],
 ]);
 const FEATURE_CONTEXT_SCHEMA = "bodhi-feature-context/v1";
 const ADMISSION_SCHEMA = 2;
 const ADMISSION_KIND = "bodhi-accepted-dev";
 const SOURCE_GATE = "Require the exact feature merge source";
 const NATIVE_ARCHITECTURE_GATE = "Verify native runner architecture";
+const APPKIT_GATE = "Check Bamboo AppKit helpers and assembly policy";
+const APPLE_JOB = "Unit and E2E (aarch64-apple-darwin)";
 const NODE_JOB = "Unit Tests (Node)";
 const NODE_GATES = [SOURCE_GATE, "Run script unit tests"];
 const ARM64_NATIVE_TARGETS = Object.freeze([
@@ -44,7 +49,7 @@ function sha(value, label) { assert.match(value || "", SHA, `Invalid ${label}`);
 function featureTargets(workflowBlob) {
   assert.notEqual(workflowBlob, LEGACY_FEATURE_WORKFLOW_BLOB, "Legacy feature producer cannot authorize new releases or bootstrap");
   assert.ok(FEATURE_PRODUCERS.has(workflowBlob), "Unreviewed feature workflow");
-  return [ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB].includes(workflowBlob) ? ARM64_NATIVE_TARGETS : NATIVE_TARGETS;
+  return workflowBlob === ARM64_FEATURE_WORKFLOW_BLOB || FORK_PRODUCERS.has(workflowBlob) ? ARM64_NATIVE_TARGETS : NATIVE_TARGETS;
 }
 function workflow(value) {
   assert.equal(typeof value, "string");
@@ -267,15 +272,27 @@ function verifyAcceptedDev({ source, pullRequest, runId, attempt }, request = ap
   assert.deepEqual(merge.parents.map((parent) => parent.sha), [base, head], "Actual snapshot parents differ");
   assert.equal(merge.tree.sha, tree);
   const blob = request(`contents/${FEATURE_WORKFLOW}?ref=${snapshot}`)?.sha;
-  const nativeGates = [SOURCE_GATE, "Stage accepted inputs for debug assembly", "Run native shell unit tests",
-    "Verify debug assembly inputs", "Run native actor and static frontend E2E", "Run native browser E2E"];
-  if (foreignHead) assert.equal(blob, FORK_FEATURE_WORKFLOW_BLOB, "Fork evidence requires the reviewed fork feature producer");
-  if (featureTargets(blob) === ARM64_NATIVE_TARGETS) nativeGates.splice(1, 0, NATIVE_ARCHITECTURE_GATE);
+  if (foreignHead) assert.ok(FORK_PRODUCERS.has(blob), "Fork evidence requires the reviewed fork feature producer");
+  const targets = featureTargets(blob);
+  const nativeGates = [SOURCE_GATE, ...(targets === ARM64_NATIVE_TARGETS ? [NATIVE_ARCHITECTURE_GATE] : []),
+    "Stage accepted inputs for debug assembly", "Run native shell unit tests", "Verify debug assembly inputs",
+    "Run native actor and static frontend E2E", "Run native browser E2E"];
   const expected = new Map([
-    ...featureTargets(blob).map((target) => [`Unit and E2E (${target})`, nativeGates]),
+    ...targets.map((target) => [`Unit and E2E (${target})`, nativeGates]),
     ["Unit Tests", ["Require every unit test result"]], ["E2E Tests", ["Require every native E2E result"]],
   ]);
   assert.ok(jobs.every((job) => job.name === NODE_JOB || expected.has(job.name) || job.name === MAIN_GATE), "Foreign job in feature evidence");
+  if (blob === APPKIT_FEATURE_WORKFLOW_BLOB) {
+    // Only this producer adds a conditional step. Never change the shared
+    // native gates or require the other four targets to execute macOS tests.
+    expected.set(APPLE_JOB, [...nativeGates, APPKIT_GATE]);
+    for (const job of jobs) {
+      if (job.name === APPLE_JOB) continue;
+      const steps = job.steps.filter(step => step.name === APPKIT_GATE);
+      assert.ok(steps.length === 0 || (steps.length === 1 && steps[0].status === "completed" &&
+        steps[0].conclusion === "skipped"), `Unexpected AppKit gate in ${job.name}`);
+    }
+  }
   for (const [name, gates] of expected) select(name, gates);
   const skipped = jobs.filter(job => job.name === MAIN_GATE);
   if (!FEATURE_PRODUCERS.get(blob)) assert.equal(skipped.length, 0, "Foreign main gate in original context producer");
@@ -328,7 +345,7 @@ function main() {
   fs.writeFileSync(output, JSON.stringify({ ...proof, controller, lockHashes: product.lockHashes,
     frontend: product.frontend }, null, 2) + "\n", { flag: "wx" });
 }
-module.exports = { LEGACY_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB,
+module.exports = { LEGACY_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB,
   MAIN_GATE, FEATURE_PRODUCERS, featureTargets, FEATURE_CONTEXT_SCHEMA, ADMISSION_SCHEMA, ADMISSION_KIND,
   requireController, requireProduct, sourceFromLog, contextFromLog, executionOrigin, devHead, verifyAcceptedDev, admitFeature };
 if (require.main === module) { try { main(); } catch (error) { console.error(`Bodhi source: ${error.message}`); process.exitCode = 1; } }
