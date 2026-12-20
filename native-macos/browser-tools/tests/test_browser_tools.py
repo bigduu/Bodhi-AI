@@ -81,6 +81,15 @@ class BrowserTools(unittest.TestCase):
     def test_policy_and_consent(self):
         subprocess.run([self.tests], cwd=self.root, check=True, timeout=60)
 
+    def test_direct_download_policy(self):
+        spec = self.root / "download-tests"
+        subprocess.run(
+            ["swiftc", "-warnings-as-errors", "../browser-host/Download.swift",
+             "tests/download/main.swift", "-o", spec],
+            cwd=SOURCES, check=True, timeout=120,
+        )
+        subprocess.run([spec], cwd=self.root, check=True, timeout=30)
+
     def test_only_whitelisted_fields_reach_stdout(self):
         response = {
             "ok": True, "extensions": [], "token": self.request["token"],
