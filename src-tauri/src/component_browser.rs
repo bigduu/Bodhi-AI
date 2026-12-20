@@ -78,7 +78,7 @@ pub(crate) async fn prepare_runtime(
     let url = format!("{RELEASES}/v{version}/{}", artifact.asset_name);
     let download = loop {
         let selected = settings.borrow_and_update().clone();
-        let has_cache = cache_slots(&profile).next().is_some();
+        let has_cache = cache_slots(&profile.state_dir).next().is_some();
         if selected.uses_npm() {
             let load = npm::load_bamboo(&selected, candidate);
             let Some(package) = while_selected(&mut settings, &selected, load).await else {
@@ -213,8 +213,19 @@ fn cached_receipt_path(profile: &Profile, artifact: &BrowserRuntimeArtifact) -> 
         .join(format!("browser-receipt-{}.json", artifact.receipt_sha256))
 }
 
-fn cache_slots(profile: &Profile) -> impl Iterator<Item = PathBuf> {
-    fs::read_dir(&profile.state_dir)
+/// Read-only discovery for the pre-launch installer. Never create a profile
+/// or trust a slot name as proof of the files it contains.
+pub fn cached_runtime_candidates(data: &Path) -> impl Iterator<Item = PathBuf> {
+    data.canonicalize()
+        .ok()
+        .map(|data| data.join(".bodhi-kernel"))
+        .filter(|dir| dir.symlink_metadata().is_ok_and(|m| m.is_dir()))
+        .into_iter()
+        .flat_map(|dir| cache_slots(&dir))
+}
+
+fn cache_slots(state_dir: &Path) -> impl Iterator<Item = PathBuf> {
+    fs::read_dir(state_dir)
         .into_iter()
         .flatten()
         .filter_map(Result::ok)
@@ -224,6 +235,7 @@ fn cache_slots(profile: &Profile) -> impl Iterator<Item = PathBuf> {
                 .to_str()
                 .and_then(|name| name.strip_prefix("browser-"))
                 .is_some_and(valid_sha256)
+                && entry.file_type().is_ok_and(|t| t.is_dir())
         })
         .map(|entry| entry.path())
 }
@@ -236,7 +248,7 @@ fn find_runtime_by_receipt(
     // The catalog pins the new release's receipt. Only its file inventory
     // can authorize cached files from another release.
     let files_sha256 = published_files_sha256(bytes, &artifact.receipt_sha256)?;
-    cache_slots(profile)
+    cache_slots(&profile.state_dir)
         .find_map(|slot| verify_contents(&slot, &files_sha256).ok())
         .ok_or_else(|| "No cached browser runtime matches the published file inventory".into())
 }
@@ -369,6 +381,26 @@ mod tests {
     use crate::browser_runtime::tests::fixture;
     use crate::component_channel::{tests::initial_combination, Asset, Combination};
     use crate::frontend::hash_bytes;
+
+    #[test]
+    fn migration_discovers_only_real_runtime_slots_without_creating_a_profile() {
+        let data = tempfile::tempdir().unwrap();
+        let state = data.path().join(".bodhi-kernel");
+        assert!(cached_runtime_candidates(data.path()).next().is_none());
+        assert!(!state.exists());
+        fs::create_dir(&state).unwrap();
+        let slot = state.join(format!("browser-{}", "a".repeat(64)));
+        fs::create_dir(&slot).unwrap();
+        fs::create_dir(state.join("browser-staging")).unwrap();
+        fs::write(state.join(format!("browser-{}", "b".repeat(64))), b"").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&slot, state.join(format!("browser-{}", "c".repeat(64))))
+            .unwrap();
+        assert_eq!(
+            cached_runtime_candidates(data.path()).collect::<Vec<_>>(),
+            vec![slot.canonicalize().unwrap()]
+        );
+    }
 
     fn runtime_artifact_fixture(archive: &[u8], receipt: &[u8]) -> BrowserRuntimeArtifact {
         BrowserRuntimeArtifact {

@@ -4,6 +4,19 @@
 
 The checkout selects its components through the [Bamboo sidecar lock](../scripts/bamboo-sidecar-lock.json) and [frontend package lock](../scripts/frontend-package-lock.json). Find packaged versions in [Bodhi Releases](https://github.com/bigduu/Bodhi-AI/releases).
 
+### Native macOS development bundle
+
+The opt-in AppKit assembly runs in a separate application and stores data in `~/Library/Application Support/com.bamboo.bodhi.native/Bamboo`. Build the managed input locally in a trusted Lotus Next checkout with `python3 native/package-macos.py --managed /tmp/LotusManaged.app`. Use NSH 0.10.1, Xcode Command Line Tools and Rust on the target Mac. The ad hoc signature checks integrity only. Supply the original manifest from the [sidecar lock](../scripts/bamboo-sidecar-lock.json) and the corresponding raw macOS executable together in one directory.
+
+```sh
+python3 native-macos/assemble.py /tmp/LotusManaged.app /path/to/published-assets "/tmp/Bodhi Native.app"
+BODHI_NATIVE_APP="/tmp/Bodhi Native.app" python3 native-macos/test_assembly.py -v
+```
+
+Use a fresh destination on each build. The assembler checks the manifest, source, version, architecture, size and binary digest. The app uses Bamboo APIs on loopback port 49562. The supervisor waits for a private ready marker, keeps the profile locked through engine exit and requests cooperative shutdown on client loss. A conflict stops startup. The tests require that port to be free, launch under temporary homes and exercise forced exits.
+
+Quit before switching builds and back up this separate profile before changing engine versions. The assembly is independent of the production installer, updater and profile. It has no local Node runtime, WebView, shared browser, cookie import or extension manager. Connect to a compatible Bamboo server to use streamed browser sessions.
+
 ### Managed sidecar process
 
 Instead of linking and running the Bamboo HTTP server in-process, the shell spawns the standalone `bamboo serve` binary as a **Tauri sidecar** (`src-tauri/src/sidecar.rs`) and owns its lifecycle:
@@ -246,7 +259,10 @@ The macOS arm64 desktop runs Lotus in the system web view and uses one CEF imple
 
 1. Build the complete desktop as described in [the native browser guide](#native-cef-browser-on-apple-silicon). A full CEF bundle requires `BAMBOO_SIDECAR_SOURCE=local` until a compatible Bamboo release is pinned. For a thin shell, set `BODHI_CEF_SPLIT=1`, request only the app bundle and stage the matching local Bamboo Host or pin the compatible release before invoking the Tauri wrapper. It stages Node and Playwright for the signed assembly and omits chrome-headless-shell. The ordinary thin DMG workflow remains separate. Its payload verifier continues to reject embedded components. The Playwright lock still describes the browsers supported by the library.
 2. When signing an update, optionally set BODHI_CEF_PREVIOUS_APP to a trusted previous app. The signing hook will reuse a prior arm64 signature only if the freshly built executable and the old one both verify and have identical full SHA-256 CodeDirectory hashes and team identifiers. Otherwise a timestamp change can cause a new component hash.
-3. Sign the complete app inside out, notarize and staple with the release identity. Keep the signed original. Run the publisher below on the same complete app without modifying it. The publisher handles ordinary files only, checks the signature and rejects links and Headless Chromium. The four archives contain CEF plus helpers and notices, Node, Playwright and its package locks, and the changing shell with the Host and receipts.
+3. Sign the complete app inside out, notarize and staple with the release identity. Keep the signed original. Run the publisher below on the same complete app without modifying it. The publisher handles ordinary files only, checks the signature and rejects links and Headless Chromium. The four archives contain the CEF framework and notices, Node, Playwright and its package locks, and the shell with its five helper bundles, Host and receipts. Updating a helper only changes the shell archive. Extraction restores the original signed bundle paths.
+
+   For split builds, keep the Node.js Foundation signature on the exact executable from the pinned arm64 archive. The build verifies the archive digest, executable digest and signing team. When upgrading Node, refresh `nodeExecutableSha256` from the verified archive's `bin/node` along with `nodeSha256`. The shell embeds the resulting runtime receipt at build time. Re-signing Node later would break the receipt and prevent reuse.
+
 4. Build a bootstrap executable with the manifest digest printed by the publisher and the Apple team ID pinned at compile time. Sign and notarize the installer independently. Ship the small installer and matching manifest over the trusted desktop distribution channel. Publish immutable archives at the chosen HTTPS origin or on a company mirror. These steps are independent of the current release jobs.
 
 ```sh
@@ -260,10 +276,12 @@ cargo build --release --locked --features thin-shell,cef-installer --example bod
 
 ### Install and roll back
 
-Use the separate executable from `target/release/examples/bodhi-runtime`. Use a dedicated per-user directory with mode 0700 on APFS. The parent directory must already exist. Start the installer before launching Bodhi and close the running desktop before upgrades. The installer never re-signs or overwrites a running managed app. It validates the manifest, downloads only missing components, and holds a local lock. It accepts a different HTTPS mirror with the same pins. Optional legacy input points to an extracted browser-runtime directory. Only matching Node and Playwright files with matching permissions are imported. An older profile or browser image is never imported.
+Use the separate executable from `target/release/examples/bodhi-runtime`. Use a dedicated per-user directory with mode 0700 on APFS. The parent directory must already exist. Start the installer before launching Bodhi and close the running desktop before upgrades. The installer never re-signs or overwrites a running managed app. It validates the manifest, downloads only missing components, and holds a local lock. It accepts a different HTTPS mirror with the same pins. After checking the private component cache, the installer can recover the exact framework and notices from the verified current app, including one produced before the helper split. It never copies the old helpers into the new framework archive.
+
+Omit the last argument or pass `--auto` to look for Node and Playwright in the current app and then in the active Bamboo data directory (`BAMBOO_DATA_DIR` or `~/.bamboo`). The installer only reads `.bodhi-kernel/browser-<sha256>` slots and does not create a profile. Each component can come from a different slot. Only regular files with matching digests and permissions qualify. The legacy Headless subtree and browser profiles are never imported. A mismatch falls back to the pinned download. Pass an extracted runtime directory to restrict adapter import to that location, or `-` to try only the installed app.
 
 ```sh
-bodhi-runtime "$PRIVATE_DIR" "$MANIFEST" "$HTTPS_ORIGIN" "$LEGACY_RUNTIME"
+bodhi-runtime "$PRIVATE_DIR" "$MANIFEST" "$HTTPS_ORIGIN"
 bodhi-runtime "$PRIVATE_DIR" "$MANIFEST" --rollback
 ```
 
@@ -271,10 +289,10 @@ Rerun the same install after interruption. A partial archive is named by expecte
 
 ### Local verification
 
-Use two ad hoc signed fixture apps with distinct CFBundleVersion values and the staged CEF-only browser-runtime under Contents/Resources. Re-sign the complete fixtures on the publisher side after staging. Run the packer on both with the same feed. Build the installer as above without --release. Only debug builds accept a numeric loopback HTTP test origin and a supplied test digest.
+Use two ad hoc signed fixture apps with distinct CFBundleVersion values and the staged CEF-only browser-runtime under Contents/Resources. Keep the framework, Node and Playwright identical. Helper builds may differ. The test checks the helper layout and requires the upgrade to request only the shell archive. Re-sign the complete fixtures on the publisher side after staging. Run the packer on both with the same feed. Build the installer as above without --release. Only debug builds accept a numeric loopback HTTP test origin and a supplied test digest.
 
 ```sh
-python3 -B src-tauri/cef/experiment/interrupt.py "$INSTALLER" "$FEED" "$PIN_A" "$PIN_B" "$LEGACY_RUNTIME"
+python3 -B src-tauri/cef/experiment/interrupt.py "$INSTALLER" "$FEED" "$PIN_A" "$PIN_B" --auto
 BODHI_CEF_TEST_APP="$FIXTURE_APP" PROBE_BAMBOO="$BAMBOO" node scripts/browser-bundle-smoke.cjs aarch64-apple-darwin
 ```
 
@@ -331,6 +349,6 @@ bash "$p/desktop.sh" "$d" "$stage/split"
 
 The two publisher simulations vary CFBundleVersion. In each, sign the complete app with an ad hoc identity, split away the cached files, then assemble a fresh app from the shell plus APFS clones. The consumer checks the complete file inventory and the original signature. The helper sandbox blocked loading the framework from an external directory during the separate direct-load trial. Run the desktop tests sequentially with ports 39811 and 39812 free. Check both the assertions and the parent exit codes. The fixture uses synthetic credentials, a mock keychain and a visibility override for the Lotus driver when the screen is locked. No production distribution changes are made here.
 
-Build the CEF archive with the matching helper from `prepare.sh`. A cached archive from before the shutdown fix lacks the network helper listener. Publish a new CEF component digest when the helper changes. The stress fixture starts up to 30 CPU workers at the six-page success marker and requires clean exit within eight seconds, network helper acknowledgement, no surviving observed helpers and a valid Cookie database with the synthetic HttpOnly cookie. The pressure generator stops on EOF or after 14 seconds.
+For this historical ZIP experiment only, build the CEF archive with the matching helper from `prepare.sh`. A cached archive from before the shutdown fix lacks the network helper listener. Publish a new CEF component digest when the helper changes. The stress fixture starts up to 30 CPU workers at the six-page success marker and requires clean exit within eight seconds, network helper acknowledgement, no surviving observed helpers and a valid Cookie database with the synthetic HttpOnly cookie. The pressure generator stops on EOF or after 14 seconds.
 
 During shutdown the browser and network service temporarily raise the scheduling priority of their own background Chromium pool workers. Chromium still owns shutdown and its watchdog. Embedded sites use Chromium notification handling instead of the blocking native macOS notification bridge, so site banners may no longer appear in Notification Center. Bodhi's own Tauri notifications are independent.
