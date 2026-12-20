@@ -85,12 +85,12 @@ struct BrowserDialogs {
       let heading = label(
         "权限及站点", "Permissions and sites", "權限與網站", "権限とサイト", "Autorisations et sites", "अनुमतियाँ और साइटें")
       let notice = label(
-        "扩展可能读取或修改共享账户中匹配页面的数据，影响所有使用此账户的聊天和 Agent。仅安装你已审核的代码。重启 Bodhi 后生效。",
-        "This extension may read or change matching pages in every chat and agent using this shared account. Only install code you have reviewed. Restart Bodhi to apply.",
-        "擴充功能可能讀取或修改符合條件的頁面，影響使用此共用帳戶的所有對話和代理程式。請只安裝你已審核的程式碼。重新啟動 Bodhi 後生效。",
-        "この拡張機能は、共有アカウントを使うすべてのチャットとエージェントで、対象ページのデータを読み取ったり変更したりできます。確認済みのコードのみインストールしてください。Bodhi の再起動後に適用されます。",
-        "Cette extension pourra lire ou modifier les pages concernées pour toutes les conversations et tous les agents utilisant ce compte partagé. Installez uniquement du code que vous avez vérifié. Redémarrez Bodhi pour appliquer la modification.",
-        "यह एक्सटेंशन साझा खाते की सभी चैट और एजेंटों के लिए मेल खाने वाले पेज पढ़ या बदल सकता है। केवल वही कोड इंस्टॉल करें जिसकी आपने जाँच की है। बदलाव लागू करने के लिए Bodhi फिर शुरू करें।")
+        "扩展可能读取或修改共享账户中匹配页面的数据，影响所有使用此账户的聊天和 Agent。仅安装你已审核的代码。重启 Bamboo 后生效。",
+        "This extension may read or change matching pages in every chat and agent using this shared account. Only install code you have reviewed. Restart Bamboo to apply.",
+        "擴充功能可能讀取或修改符合條件的頁面，影響使用此共用帳戶的所有對話和代理程式。請只安裝你已審核的程式碼。重新啟動 Bamboo 後生效。",
+        "この拡張機能は、共有アカウントを使うすべてのチャットとエージェントで、対象ページのデータを読み取ったり変更したりできます。確認済みのコードのみインストールしてください。Bamboo の再起動後に適用されます。",
+        "Cette extension pourra lire ou modifier les pages concernées pour toutes les conversations et tous les agents utilisant ce compte partagé. Installez uniquement du code que vous avez vérifié. Redémarrez Bamboo pour appliquer la modification.",
+        "यह एक्सटेंशन साझा खाते की सभी चैट और एजेंटों के लिए मेल खाने वाले पेज पढ़ या बदल सकता है। केवल वही कोड इंस्टॉल करें जिसकी आपने जाँच की है। बदलाव लागू करने के लिए Bamboo फिर शुरू करें।")
       alert.informativeText = heading + "\n" + grants + "\n\n" + notice
     case let .remove(name, version):
       action = label("移除", "Remove", "移除", "削除", "Supprimer", "हटाएँ")
@@ -99,9 +99,9 @@ struct BrowserDialogs {
         "要從共用帳戶移除「\(name)」\(version) 嗎？", "共有アカウントから「\(name)」\(version) を削除しますか？",
         "Supprimer « \(name) » \(version) du compte partagé ?", "साझा खाते से “\(name)” \(version) हटाएँ?")
       alert.informativeText = label(
-        "重启 Bodhi 后完全停用此扩展。", "Restart Bodhi to fully disable the extension.",
-        "重新啟動 Bodhi 後會完全停用此擴充功能。", "Bodhi を再起動すると拡張機能が完全に無効になります。",
-        "Redémarrez Bodhi pour désactiver complètement l’extension.", "एक्सटेंशन पूरी तरह बंद करने के लिए Bodhi फिर शुरू करें।")
+        "重启 Bamboo 后完全停用此扩展。", "Restart Bamboo to fully disable the extension.",
+        "重新啟動 Bamboo 後會完全停用此擴充功能。", "Bamboo を再起動すると拡張機能が完全に無効になります。",
+        "Redémarrez Bamboo pour désactiver complètement l’extension.", "एक्सटेंशन पूरी तरह बंद करने के लिए Bamboo फिर शुरू करें।")
     }
     // An accidental Return must never approve the transfer.
     alert.addButton(withTitle: action).keyEquivalent = ""
