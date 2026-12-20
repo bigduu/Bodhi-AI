@@ -102,6 +102,12 @@ final class Chromium {
     }
   }
 
+  // Ordinary calls must still fail closed on timeout. These fixed queries
+  // may discard a late response because exchange matches a unique request ID.
+  func probe(_ probe: TextProbe, _ tab: Tab, current: () -> Bool) throws -> Object {
+    try probe.read(tab, current: current, exchange: exchange)
+  }
+
   private func exchange(_ method: String, _ params: Object, in session: String?, timeout: Double)
     throws -> Object
   {

@@ -90,16 +90,47 @@ class BrowserTools(unittest.TestCase):
         )
         subprocess.run([spec], cwd=self.root, check=True, timeout=30)
 
-    def test_background_javascript_dialog(self):
-        spec = self.root / "dialog-tests"
-        scope = ["Protocol", "Session", "Actions", "Evaluation", "Interaction", "Download"]
+    def run_scope_fixture(self, name, *, real_transport=False):
+        spec = self.root / f"{name}-tests"
+        scope = ["Protocol", "Session", "Actions", "Evaluation", "Interaction", "Download",
+                 "Caret", "Selection", "TextProbe"]
+        transport = "../browser-host/Chromium.swift" if real_transport else "tests/MockTextProbe.swift"
         subprocess.run(
             ["swiftc", "-warnings-as-errors", "Policy.swift",
              *[f"../browser-host/{unit}.swift" for unit in scope],
-             "tests/dialog/main.swift", "-o", spec],
+             transport, f"tests/{name}/main.swift", "-o", spec],
             cwd=SOURCES, check=True, timeout=120,
         )
         subprocess.run([spec], cwd=self.root, check=True, timeout=30, stdout=subprocess.DEVNULL)
+
+    def test_background_javascript_dialog(self):
+        self.run_scope_fixture("dialog")
+
+    def test_probe_timeout_and_late_reply(self):
+        self.run_scope_fixture("probe", real_transport=True)
+
+    def test_page_caret(self):
+        self.run_scope_fixture("caret")
+
+    def test_editing_and_selection(self):
+        self.run_scope_fixture("selection")
+
+    def test_copy_only_returns_selected_text(self):
+        self.request.update(action="copy", url="http://example.test/editor")
+        text = "中文\n\t  Lotus 🌿"
+        reply = {"ok": True, "text": text, "value": "private-test-marker"}
+        self.assertEqual(self.invoke(json.dumps(reply).encode()), {"ok": True, "text": text})
+
+    def test_copy_rejects_large_unicode_selection(self):
+        self.request.update(action="copy")
+        oversized = {"ok": True, "text": "汉" * 6000}
+        self.assertEqual(self.invoke(json.dumps(oversized).encode()), {"ok": False, "code": "forbidden"})
+
+    def test_copy_rejects_credentials_and_custom_script(self):
+        self.request.update(action="copy", url="https://user@example.test")
+        self.assertEqual(self.invoke(), {"ok": False, "code": "site"})
+        self.request.update(url="https://example.test/", expression="document.body.innerText")
+        self.assertEqual(self.invoke(), {"ok": False, "code": "invalid"})
 
     def test_only_whitelisted_fields_reach_stdout(self):
         response = {
