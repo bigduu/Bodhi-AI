@@ -1,11 +1,42 @@
 import CryptoKit
-// Native NSH development assembly. No shell, WebView, generic IPC or caller-chosen programs.
+// Native NSH supervisor. No shell, WebView, generic IPC or caller-chosen programs.
 import Darwin
 import Foundation
 
 func fail(_ code: Int32) -> Never { exit(code) }
 
 var stopping: sig_atomic_t = 0
+
+#if BAMBOO_NATIVE
+  func randomHex() -> String {
+    UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+  }
+
+  func canonical(_ directory: URL) throws -> URL {
+    guard let path = realpath(directory.path, nil) else { fail(65) }
+    defer { free(path) }
+    return URL(fileURLWithPath: String(cString: path), isDirectory: true)
+  }
+
+  func verified(_ path: URL, _ expected: String) throws {
+    let meta = try path.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+    guard meta.isRegularFile == true, meta.isSymbolicLink == false else { fail(65) }
+    let digest = SHA256.hash(data: try Data(contentsOf: path, options: .mappedIfSafe))
+    guard digest.map({ String(format: "%02x", $0) }).joined() == expected else { fail(65) }
+  }
+
+  func stopRequested(_ pending: inout Data) -> Bool {
+    var event = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
+    guard poll(&event, 1, 0) > 0 else { return false }
+    var input = [UInt8](repeating: 0, count: 16)
+    let n = Darwin.read(STDIN_FILENO, &input, input.count)
+    if n < 0 && errno == EINTR { return false }
+    if n <= 0 { return true }
+    pending.append(contentsOf: input.prefix(n))
+    let request = Data("shutdown\n".utf8)
+    return pending == request || !request.starts(with: pending)
+  }
+#endif
 
 func start() throws {
   let client = getppid()
@@ -72,6 +103,41 @@ func start() throws {
   }
   env["BAMBOO_MANAGED_SHUTDOWN_DIR"] = control.path
   env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+  #if BAMBOO_NATIVE
+    let binaries = try canonical(executable.deletingLastPathComponent())
+    let framework = binaries.deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Frameworks")
+    let chrome = framework.appendingPathComponent("Chromium.app/Contents/MacOS/Chromium")
+    let host = binaries.appendingPathComponent("browser-host")
+    let ext = try canonical(work).appendingPathComponent("BrowserExtensions")
+    if mkdir(ext.path, 0o700) == -1 && errno != EEXIST { fail(73) }
+    var folder = stat()
+    guard lstat(ext.path, &folder) == 0, folder.st_uid == geteuid(),
+      folder.st_mode & S_IFMT == S_IFDIR, folder.st_mode & 0o777 == 0o700
+    else { fail(73) }
+    try verified(host, Sidecar.host)
+    try verified(binaries.appendingPathComponent("browser-tools"), Sidecar.tools)
+    try verified(chrome, Sidecar.chromium)
+    let privatePath = "/tmp/bamboo-" + randomHex()
+    let socketPath = privatePath + "/browser.sock"
+    guard mkdir(privatePath, 0o700) == 0 else { fail(73) }
+    defer {
+      unlink(socketPath)
+      rmdir(privatePath)
+    }
+    var secret = [UInt8](repeating: 0, count: 32)
+    arc4random_buf(&secret, secret.count)
+    let token = secret.map { String(format: "%02x", $0) }.joined()
+    env["BAMBOO_NATIVE_BROWSER_HOST"] = host.path
+    env["BAMBOO_NATIVE_BROWSER_SOCKET"] = socketPath
+    env["BAMBOO_NATIVE_BROWSER_TOKEN"] = token
+    env["BAMBOO_NATIVE_EXTENSIONS"] = ext.path
+    env["BAMBOO_BROWSER_EXECUTABLE"] = chrome.path
+    let handshake = "lotus-ready-v2 \(Sidecar.version) \(token) \(socketPath)\n"
+    var pending = Data()
+  #else
+    let handshake = "lotus-ready-v1 " + Sidecar.version + "\n"
+  #endif
   child.environment = env
   // The engine retains the same flock even if the supervisor crashes during startup or drain.
   child.standardInput = FileHandle(fileDescriptor: lock, closeOnDealloc: false)
@@ -85,11 +151,19 @@ func start() throws {
   let ready = control.appendingPathComponent("ready")
   var announced = false
   while child.isRunning {
+    #if BAMBOO_NATIVE
+      if stopRequested(&pending) { stopping = 1 }
+    #endif
     if getppid() != client || stopping != 0 {
       let stop = open(
         control.appendingPathComponent("stop").path, O_CREAT | O_EXCL | O_WRONLY, 0o600)
       if stop >= 0 { close(stop) }
-      for _ in 0..<100 {
+      #if BAMBOO_NATIVE
+        let drainLimit = 400
+      #else
+        let drainLimit = 100
+      #endif
+      for _ in 0..<drainLimit {
         if !child.isRunning { break }
         Thread.sleep(forTimeInterval: 0.1)
       }
@@ -103,15 +177,15 @@ func start() throws {
     }
     if !announced && FileManager.default.fileExists(atPath: ready.path) {
       try? FileHandle.standardOutput.write(
-        contentsOf: Data(("lotus-ready-v1 " + Sidecar.version + "\n").utf8))
+        contentsOf: Data(handshake.utf8))
       announced = true
     }
     Thread.sleep(forTimeInterval: announced ? 0.3 : 0.05)
   }
   child.waitUntilExit()
-  if child.terminationStatus != 0 {
+  if child.terminationStatus != 0 || child.terminationReason != .exit {
     try? FileManager.default.removeItem(at: control)
-    fail(74)
+    throw CocoaError(.executableRuntimeMismatch)
   }
 }
 do { try start() } catch { fail(74) }
