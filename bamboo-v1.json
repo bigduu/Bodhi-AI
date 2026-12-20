@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 37,
-  "recommendedVersion": "2026.12.27",
+  "revision": 38,
+  "recommendedVersion": "2026.12.29",
   "releases": [
     {
       "release": {
@@ -5149,6 +5149,161 @@
         "Merge pull request #4471 from bigduu/codex/magpie-usage-sessions",
         "Merge branch 'dev' into codex/bamboo-3780-recorder-build-reuse",
         "Merge pull request #4472 from bigduu/codex/bamboo-3780-recorder-build-reuse"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.29",
+        "sourceRevision": "2c825a23296367ffd1c794b3fdf04bebeb5a8dd7",
+        "manifest": {
+          "sha256": "977762db37b80e6262e53b9eeaa059142ae36988fca7c975a849283f756d589b",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "faa20da9402c0bc999dd7084c9673f012c2d094459d9db8a564d5f5cd9e7f730",
+          "sizeBytes": 57307
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "7f83ab9bb6ed7bc562d353e6a3935a7f949ff6531d1d202f8a937df0b1447723",
+              "sizeBytes": 311006048
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "7bd631d0f93f0b7a6404fec98f18c5f5977b13573631a0b5b8b8a5f4eb125e8f",
+                "sizeBytes": 135221997
+              },
+              "receiptSha256": "39a7670173bdcd913632639363d20eb192f1965acb9e31fe54a58f485f6c1946"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "4ccbf9860e0322f2b1113714f2589448a208e4d70d546e977e0d5262848325d1",
+              "sizeBytes": 191728640
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "5e5a1ecb69da87240a3e2a537687f2a776404269223f810b197ecc79d13796e0",
+                "sizeBytes": 154104661
+              },
+              "receiptSha256": "0b303a0245814a5c74b25bc9a1027f33c46e5a9b264a867922d5949688bcc728"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "9584e47e639611d17919aad4ee52f14870af50ef7ac1c40e039c9df8e1672398",
+              "sizeBytes": 305120336
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "d205354b12b43a0add7ce67b384c3bbc5f9f5f62e22b45ed9b7452eebe4762cc",
+                "sizeBytes": 163874798
+              },
+              "receiptSha256": "c944768d53001d125afcc03dbbf114d03237786632ad9b8f626064d5dfb72709"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "8c6383db8e7240fe8685e0ec5a073307f9a8cdc1ce6ad5f2f1ffb3adebad3acc",
+              "sizeBytes": 217930240
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "93bdce580435b0f19ea502096bde5f4f8addd862c9ad105e720e1205c4204fba",
+                "sizeBytes": 158167253
+              },
+              "receiptSha256": "a075172ccab4564f695f7655ab5d6ce35c2c21ec913a276e35d80193ee4bcf8a"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "16699b76bca10e1220bae181673b1213cb1a4b9ce2c63e8918d0a6bca5fc9ed1",
+              "sizeBytes": 316963368
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "c38339d94ff21a6081f2946b8ff0f0e9b22c0edbcf5e9863e6be80d267113051",
+                "sizeBytes": 156692182
+              },
+              "receiptSha256": "8a0cb03cb95c865c8615a2acf13ab7aeb0939fc40f8892277cc80ce741e8fe4f"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "Validate tagged observations and track ordered revisions with behavioral checks",
+        "Reject conflicting measurements across multiline diagnostics and escaped names",
+        "Document managed macOS preview alongside existing distribution paths",
+        "Admit a packaged macOS browser host without Node",
+        "test: identify stalled Supervisor approval retirement phases (#1874, #1485)",
+        "Merge remote-tracking branch 'origin/dev' into codex/p0-proof12",
+        "Refuse a native update acknowledgement with unsettled browser writers",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-appkit-engine",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Merge remote-tracking branch 'origin/dev' into codex/p0-proof12",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-appkit-engine",
+        "Merge remote-tracking branch 'origin/dev' into codex/p0-proof12",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-appkit-engine",
+        "Recover the sealed v2026.12.26 server archive and finish untouched crates (#4474)",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "perf(storage): compare unchanged message FTS text without copying",
+        "Validate measurements and compare behavior across ordered revisions (#4469)",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-appkit-engine",
+        "Merge branch 'dev' into codex/bamboo-4473-borrow-fts-text",
+        "Merge remote-tracking branch 'origin/dev' into codex/recover-bamboo-20261226",
+        "fix(release): recover Bamboo 2026.12.27 from the retained orchestration archive",
+        "Merge pull request #4475 from bigduu/codex/recover-bamboo-20261226",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-appkit-engine",
+        "Merge protected dev into the 2026.12.27 recovery branch",
+        "Merge branch 'dev' into codex/bamboo-4473-borrow-fts-text",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Merge pull request #4470 from bigduu/codex/bamboo-appkit-engine",
+        "Merge branch 'dev' into codex/bamboo-4473-borrow-fts-text",
+        "Merge protected dev into the 2026.12.27 recovery branch",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Merge pull request #4476 from bigduu/codex/bamboo-4473-borrow-fts-text",
+        "Merge protected dev into the 2026.12.27 recovery branch",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Merge pull request #4478 from bigduu/codex/recover-bamboo-20261227",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Capture a prospective root strategy and require bounded correction on adverse evidence",
+        "Retire provisional expiry when all suites have caught up before projection",
+        "fix(release): distinguish partial draft uploads from stable GitHub history (#4484)",
+        "feat: support on-demand MCP Skills per server (#4486)",
+        "fix: keep MCP Skill approvals on the authorized Host path (#4486)",
+        "fix(server): recheck manager authority after brief project lock contention",
+        "test(server): explicitly release the project writer at the retry boundary",
+        "Guide headless execution with a prospective strategy and bounded correction (#4482)",
+        "Merge protected dev into the GitHub Latest fix",
+        "Merge current dev into the Project Manager restart fix",
+        "Merge dev headless execution checkpoints into MCP Skill delivery",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Merge pull request #4485 from bigduu/codex/stable-release-latest",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Merge current dev into the Project Manager restart fix",
+        "Merge remote-tracking branch 'origin/dev' into codex/skill-over-mcp",
+        "Merge pull request #4489 from bigduu/codex/bamboo-4439-restart-role",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Merge remote-tracking branch 'origin/dev' into codex/skill-over-mcp",
+        "Merge pull request #4487 from bigduu/codex/skill-over-mcp",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
+        "Merge pull request #4479 from bigduu/codex/bamboo-1874-supervisor-retirement-diagnostics"
       ]
     }
   ]
