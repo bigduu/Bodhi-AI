@@ -5,13 +5,15 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { test } = require("node:test");
-const { FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, LEGACY_FEATURE_WORKFLOW_BLOB,
+const { FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB, LEGACY_FEATURE_WORKFLOW_BLOB,
   featureTargets, FEATURE_CONTEXT_SCHEMA, ADMISSION_SCHEMA } = require("./release-source.cjs");
 const processEnv = Object.fromEntries(["PATH", "HOME", "USERPROFILE", "SystemRoot", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL"]
   .filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]]));
 
 const workflow = fs.readFileSync(path.join(__dirname, "../.github/workflows/ci.yml"), "utf8");
-const workflowBlob = execFileSync("git", ["hash-object", "--stdin"], { input: workflow, encoding: "utf8", env: processEnv }).trim();
+const blobOf = input => execFileSync("git", ["hash-object", "--stdin"], { input, encoding: "utf8", env: processEnv }).trim();
+const workflowBlob = blobOf(workflow);
+const forkProducer = [FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB].includes(workflowBlob);
 // SHA256 of the 2,118 UTF-8 heredoc-body bytes (indentation/final LF included)
 // independently extracted from the real Alpha CI blob 85fd611d3ee5171eb70b9c5a28d53c92a2c09c50.
 // Keep this literal; runtime policy checks must not require historical Git objects.
@@ -33,7 +35,7 @@ test("CI splits Dev tests from read-only Main admission with no push/release pro
   assert.doesNotMatch(workflow, /contents: write|secrets\.|tauri-action|upload-artifact|cargo build|cargo test[^\n]*--release|release\/bundle|prepare-crates-io-build/);
 });
 test("the context producer agrees with admission and records before any product or unit command", () => {
-  assert.ok([FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB].includes(workflowBlob));
+  assert.ok(forkProducer || [FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB].includes(workflowBlob));
   assert.notEqual(workflowBlob, LEGACY_FEATURE_WORKFLOW_BLOB);
   assert.equal(FEATURE_CONTEXT_SCHEMA, "bodhi-feature-context/v1"); assert.equal(ADMISSION_SCHEMA, 2);
   assert.equal([...workflow.matchAll(/^  [a-z][a-z0-9-]*:\n    name:/gm)].length, 5);
@@ -43,7 +45,7 @@ test("the context producer agrees with admission and records before any product 
     return writer[1];
   });
   assert.equal(writers.length, 2); assert.equal(writers[0], writers[1]);
-  const digest = workflowBlob === FORK_FEATURE_WORKFLOW_BLOB ? FORK_CONTEXT_WRITER_SHA256 : ORIGINAL_CONTEXT_WRITER_SHA256;
+  const digest = forkProducer ? FORK_CONTEXT_WRITER_SHA256 : ORIGINAL_CONTEXT_WRITER_SHA256;
   assert.deepEqual(writers.map(writer => createHash("sha256").update(writer, "utf8").digest("hex")),
     [digest, digest], "Source writer must match the exact reviewed producer");
   assert.match(writers[0], /schema: 'bodhi-feature-context\/v1'/);
@@ -68,16 +70,18 @@ test("context-writer policy works in a real depth-one checkout without historica
     execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, env: processEnv, encoding: "utf8" }).trim());
   const historical = spawnSync("git", ["cat-file", "-e", require("./release-source.cjs").CONTEXT_WORKFLOW_BLOB], { cwd: checkout, env: processEnv, encoding: "utf8" });
   assert.notEqual(historical.status, 0, "Depth-one fixture must really lack the Alpha workflow blob");
-  // Run the current test bytes even while this regression is an uncommitted
-  // working-tree change. Filter the child to avoid recursively cloning itself.
-  fs.copyFileSync(__filename, path.join(checkout, "scripts/feature-ci.test.cjs"));
+  // Run the current test and verifier together, even before they are committed.
+  // Filter the child to avoid recursively cloning itself.
+  for (const file of ["feature-ci.test.cjs", "release-source.cjs"]) {
+    fs.copyFileSync(path.join(__dirname, file), path.join(checkout, "scripts", file));
+  }
   const child = spawnSync(process.execPath, ["--test", "--test-reporter=tap", "--test-name-pattern=^the context producer agrees",
     "scripts/feature-ci.test.cjs"], { cwd: checkout, env: processEnv, encoding: "utf8", maxBuffer: 1024 ** 2 });
   assert.equal(child.status, 0, child.stdout + child.stderr);
   assert.match(child.stdout, /ok \d+ - the context producer agrees/);
 });
 test("fork feature CI stays on GitHub-hosted read-only PR jobs without shared caches", () => {
-  if (workflowBlob !== FORK_FEATURE_WORKFLOW_BLOB) return;
+  if (!forkProducer) return;
   assert.match(workflow, /permissions:\n  contents: read/);
   assert.doesNotMatch(workflow, /self-hosted|allow-unsafe-pr-checkout|secrets\./);
   for (const id of ["unit-node", "native-tests"]) {
@@ -91,6 +95,24 @@ test("fork feature CI stays on GitHub-hosted read-only PR jobs without shared ca
   for (const name of ["Cache exact published Bamboo assets", "Rust test cache"]) {
     assert.ok(native.includes(name + "\n        if: github.event.pull_request.head.repo.full_name == github.repository"));
   }
+});
+
+test("the AppKit producer adds only the Apple Silicon helper checks to the reviewed fork workflow", () => {
+  if (workflowBlob !== APPKIT_FEATURE_WORKFLOW_BLOB) return;
+  const step = `      - name: Check Bamboo AppKit helpers and assembly policy
+        if: matrix.target == 'aarch64-apple-darwin'
+        working-directory: native-macos
+        env:
+          PATH: /usr/bin:/bin:/usr/sbin:/sbin
+        run: |
+          python3 -B -m unittest test_assembly.InputTests test_desktop
+          python3 -B browser-tools/tests/test_browser_tools.py
+          swiftc -warnings-as-errors -typecheck browser-host/*.swift browser-tools/ExtensionStore.swift browser-tools/Policy.swift
+
+`;
+  const native = job("native-tests");
+  assert.ok(native.includes("          NODE\n\n" + step));
+  assert.equal(blobOf(workflow.replace(step, "")), FORK_FEATURE_WORKFLOW_BLOB);
 });
 
 test("Main executes only the base controller verifier, and all feature jobs skip on Main", () => {
@@ -139,7 +161,7 @@ test("each native target compiles once for Unit and E2E and consumes the same de
   const browser = native.indexOf('run: node scripts/browser-bundle-smoke.cjs "${{ matrix.target }}" "target/${{ matrix.target }}/debug/browser-runtime"');
   assert.ok(staging > 0 && unit > staging && assembly > unit && actor > assembly && browser > actor);
   const architecture = native.indexOf("name: Verify native runner architecture");
-  if ([ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB].includes(workflowBlob)) {
+  if (workflowBlob === ARM64_FEATURE_WORKFLOW_BLOB || forkProducer) {
     const rust = native.indexOf("uses: dtolnay/rust-toolchain@stable");
     assert.ok(rust >= 0 && architecture > rust && staging > architecture);
     assert.match(native, /architecture: \$\{\{ startsWith\(matrix.target, 'aarch64-'\) && 'arm64' \|\| 'x64' \}\}/);
