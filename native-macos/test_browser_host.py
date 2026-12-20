@@ -18,6 +18,9 @@ import time
 import uuid
 
 
+PROFILE = secrets.token_hex(32)
+
+
 class Page(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -59,12 +62,10 @@ def stage_extension(root):
     return digest.hexdigest()
 
 
-def run(opts, root, point, ext, url, cycle):
-    control = root/'browser-profiles'/'shared'
+def run(opts, root, point, ext, url, cycle, password):
+    control = root/'browser-profiles'/PROFILE
     marker = control/'.bamboo-profile-launch-active-v1'
     generation, attempt = str(uuid.uuid4()), str(uuid.uuid4())
-    marker.write_text("BAMBOO_BROWSER_LAUNCH_V1\n"+generation+"\n")
-    marker.chmod(0o600)
     info = plistlib.loads(subprocess.check_output(['diskutil', 'info', '-plist', point],timeout=10))
     token = secrets.token_hex(32)
     private = Path('/tmp/bamboo-'+uuid.uuid4().hex)
@@ -72,12 +73,15 @@ def run(opts, root, point, ext, url, cycle):
     endpoint = str(private/'browser.sock')
     env = dict(PATH='/usr/bin:/bin:/usr/sbin:/sbin', HOME=str(point/'home'), TMPDIR=str(point/'tmp/job'),
         BAMBOO_BROWSER_DOWNLOAD_ROOT=str(point/'tmp/job'), BAMBOO_BROWSER_STORAGE_DATA_ROOT=str(root),
-        BAMBOO_BROWSER_PROFILE_DIR=str(point/'profiles/shared'),BAMBOO_BROWSER_PROFILE_CONTROL_DIR=str(control),
+        BAMBOO_BROWSER_PROFILE_DIR=str(point/'profiles'/PROFILE),BAMBOO_BROWSER_PROFILE_CONTROL_DIR=str(control),
         BAMBOO_BROWSER_STORAGE_VOLUME_UUID=info['VolumeUUID'], BAMBOO_BROWSER_HOST_PROTOCOL='2',
         BAMBOO_BROWSER_EXECUTABLE=str(opts.chromium.resolve()), BAMBOO_NATIVE_EXTENSIONS=str(ext),
         BAMBOO_BROWSER_LAUNCH_ATTEMPT=attempt,BAMBOO_NATIVE_BROWSER_SOCKET=endpoint,BAMBOO_NATIVE_BROWSER_TOKEN=token)
+    if cycle == -1:
+        env["FIXTURE_KEYCHAIN_LOCKED"] = "1"
     child = subprocess.Popen([opts.host.resolve()],stdin=subprocess.PIPE,stdout=subprocess.PIPE,env=env,
         start_new_session=True,cwd=point/'tmp/job',bufsize=0)
+    child.stdin.write(password)
     pending = bytearray()
     def receive():
         while b'\n' not in pending:
@@ -119,8 +123,18 @@ def run(opts, root, point, ext, url, cycle):
         blank = call("scope_open",managed_session_id=name,profile_mode=mode)
         return call('navigate',url=url,expected_epoch=blank['page_epoch'])
     try:
+        if cycle < 0:
+            assert child.wait(timeout=15) == 74
+            assert not child.stdout.read()
+            assert not marker.exists()
+            assert (point/'profiles'/PROFILE/'native-v1').exists() == (cycle == -2)
+            assert (point/'home/Library/Keychains/login.keychain-db').exists() == (cycle == -2)
+            print("PASS unavailable or incorrect credential refused before admission", cycle,flush=True)
+            return
         prefix = 'BAMBOO_BROWSER_LAUNCH_V1 '
         assert json.loads(receive().removeprefix(prefix))['attempt_id'] == attempt
+        marker.write_text("BAMBOO_BROWSER_LAUNCH_V1\n"+generation+"\n")
+        marker.chmod(0o600)
         send(dict(kind="bamboo_browser_launch_grant",version=1,attempt_id=attempt,launch_generation=generation),prefix)
         host = call('runtime_state')
         owner.update(version=2,host_generation=host['host_generation'])
@@ -137,9 +151,13 @@ def run(opts, root, point, ext, url, cycle):
         loaded = cycle == 1
         assert ('extension-loaded' in dom['snapshot']) == loaded, (cycle,dom['snapshot'])
         assert bool(installed['extensions']) == loaded
+        # The fixture observes the request on a fresh browser process. A
+        # successful import receipt alone does not establish persistence.
+        assert ("present" in dom['snapshot']) == (cycle > 0), (cycle, "cookie receipt")
         if cycle == 0:
             assert manage('import',cookies=[dict(name="test",value="apple",domain="example.org")])['ok'] is False
-            assert manage('import',cookies=[dict(name="test",value="apple",domain="127.0.0.1")]) == {'ok':True,'count':1}
+            assert manage('import',cookies=[dict(name="test",value="apple",domain="127.0.0.1",
+                                                  expires=int(time.time())+3600)]) == {'ok':True,'count':1}
             ext_id = stage_extension(ext)
             result = manage('install',extension_id=ext_id)
             assert result.get('restart') and result['extensions'][0]['id'] == ext_id, result
@@ -178,8 +196,11 @@ def run(opts, root, point, ext, url, cycle):
         call("scope_close")
         child.stdin.close()
         assert child.wait(timeout=36) == 0
-        assert marker.read_text().endswith(f"BAMBOO_BROWSER_CLOSED_V1\n{child.pid}\n")
+        browser_pid = int((private/'test-browser-pid').read_text())
+        assert marker.read_text().endswith(f"BAMBOO_BROWSER_CLOSED_V1\n{browser_pid}\n")
+        marker.unlink()  # Match Bamboo accepting a verified close receipt.
         assert not Path(endpoint).exists()
+        assert not (private/"vault.sock").exists()
         print("PASS browser cycle",cycle,"extension active",loaded,flush=True)
     finally:
         if child.poll() is None:
@@ -203,17 +224,33 @@ def main():
     point = root/'browser-storage-v1/mounted'
     image = point.parent/'account.dmg'
     try:
-        for folder in [point.parent,ext,root/'browser-profiles/shared']:
+        # Keep peer PID and executable checks identical to the application.
+        source = Path(__file__).resolve().parent
+        binaries = root/'test-bin'
+        binaries.mkdir(mode=0o700)
+        shutil.copy2(opts.host, binaries/'browser-host')
+        opts.host = binaries/'host'
+        subprocess.run(['swiftc','-warnings-as-errors','-D','BAMBOO_NATIVE',
+                        source/'VaultChannel.swift',source/'browser-host/VaultClient.swift',
+                        source/'browser-tests/launcher/main.swift','-o',opts.host],check=True,timeout=120)
+        shutil.copy2(opts.host, binaries/'bamboo')
+        password = secrets.token_bytes(32)
+        for folder in [point.parent,ext,root/'browser-profiles'/PROFILE]:
             folder.mkdir(parents=True,mode=0o700)
         subprocess.run(['hdiutil','create','-size','512m','-type','UDIF','-fs','APFS','-fsargs','-q 402653184',
                         '-volname','BambooTest_'+secrets.token_hex(6),image],timeout=45,check=True)
         subprocess.run(['hdiutil','attach','-nobrowse','-mountpoint',point,image],check=True,timeout=30)
         assert point.is_mount()
         point.chmod(0o700)
-        for folder in ['home','cache','data','config','tmp/job','profiles/shared']:
+        for folder in ['home','cache','data','config','tmp/job','profiles/'+PROFILE]:
             (point/folder).mkdir(parents=True,mode=0o700)
-        for cycle in range(3):
-            run(opts,root,point,ext,f"http://127.0.0.1:{provider.server_port}/",cycle)
+        for cycle in range(-1,3):
+            if cycle == 1:
+                subprocess.run(['hdiutil','detach',point],check=True,timeout=30)
+                subprocess.run(['hdiutil','attach','-nobrowse','-mountpoint',point,image],check=True,timeout=30)
+                assert point.is_mount()
+                run(opts,root,point,ext,f"http://127.0.0.1:{provider.server_port}/",-2,secrets.token_bytes(32))
+            run(opts,root,point,ext,f"http://127.0.0.1:{provider.server_port}/",cycle,password)
     finally:
         provider.shutdown()
         provider.server_close()

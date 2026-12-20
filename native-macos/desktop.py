@@ -76,8 +76,10 @@ def check_engine(binary, tmp):
     return version[1]
 
 
-def sign(path, identity, entitlements=None):
+def sign(path, identity, entitlements=None, *, identifier=None):
     flags = ["--options","runtime","--timestamp"] if identity != "-" else []
+    if identifier:
+        flags.extend(["--identifier",identifier])
     if entitlements is not None:
         flags.extend(["--entitlements",entitlements])
     run("codesign","--force","--sign",identity,*flags,path)
@@ -113,7 +115,9 @@ def copy_browser(zipped, app, identity, tmp):
 
 def compile_swift(output, sources, identity, *opts):
     run("swiftc","-O","-warnings-as-errors",*opts,*sources,"-o",output)
-    sign(output,identity)
+    # A build-specific Mach-O identifier would break keychain access on upgrade.
+    role = {"host":"supervisor","browser-host":"browser-host","browser-tools":"browser-tools"}[output.name]
+    sign(output,identity,identifier="com.bamboo.desktop."+role)
     verify(output)
 
 
@@ -152,7 +156,9 @@ def assemble(client, engine, source_hash, zipped, output, identity="-"):
         pins = tmp/"Pinned.swift"
         pins.write_text("enum Sidecar {\n"+"".join(f'static let {k} = "{v}"\n'
                         for k,v in dict(hashes,version=version).items())+"}\n")
-        compile_swift(tools/"host",[root/"main.swift",pins],identity,"-D","BAMBOO_NATIVE")
+        supervisor = [root/"main.swift",root/"VaultChannel.swift",root/"VaultSecret.swift",
+                      root/"browser-host/VaultClient.swift",pins]
+        compile_swift(tools/"host",supervisor,identity,"-D","BAMBOO_NATIVE")
         receipt = dict(client=info,engineVersion=version,engineInputSha256=source_hash,
                        engineArtifacts=hashes,chromiumSource=CHROMIUM,chromiumArchiveSha256=CHROMIUM_SHA)
         (app/"Contents/Resources/desktop.json").write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")

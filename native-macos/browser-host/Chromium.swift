@@ -64,7 +64,7 @@ final class Chromium {
     let allowed = ["HOME", "TMPDIR", "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "LANG"]
     let environment = ProcessInfo.processInfo.environment
     let env =
-      ["PATH=/usr/bin:/bin:/usr/sbin:/sbin"]
+      ["PATH=/usr/bin:/bin:/usr/sbin:/sbin", "CFFIXED_USER_HOME=" + (environment["HOME"] ?? "")]
       + allowed.compactMap { key in
         environment[key].map { key + "=" + $0 }
       }

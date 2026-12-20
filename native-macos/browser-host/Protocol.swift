@@ -132,7 +132,9 @@ struct Grant {
 
   // The server owns the APFS and backing-image checks. Recheck the mounted
   // identity and the grant in this process before starting any profile writer.
-  static func accept(_ reader: PacketReader) throws -> Grant {
+  static func accept(
+    _ reader: PacketReader, preflight: (String, String, String, String) throws -> Void
+  ) throws -> Grant {
     let env = ProcessInfo.processInfo.environment
     guard getpgrp() == getpid(), CommandLine.arguments.count == 1,
       env["BAMBOO_BROWSER_HOST_PROTOCOL"] == "2",
@@ -166,6 +168,9 @@ struct Grant {
     ] {
       _ = try directory(path, device: identity.st_dev)
     }
+    // Sending ready permits Bamboo to persist the active-writer marker.
+    // Recoverable credential errors must terminate before that transition.
+    try preflight(socket, token, mounted + "/home", profile)
     try writeFully(
       1,
       Data(prefix.utf8)

@@ -16,6 +16,8 @@ import unittest
 from unittest.mock import patch
 
 import desktop
+from test_vault import VaultTests
+from test_vault_channel import VaultChannelTests  # Include the isolated keychain checks in the macOS gate.
 
 NSH = os.getenv("NSH_BIN") or shutil.which("nsh")
 BASE = "https://downloads.example.test/releases/2026.12.1"
@@ -162,6 +164,15 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(build.call_args.args[-2].parent.exists())
         publish.assert_not_called()
         self.assertFalse(self.output.exists())
+
+    def test_helper_signature_identifiers_are_stable_and_distinct(self):
+        for name, role in [("host", "supervisor"), ("browser-host", "browser-host"),
+                           ("browser-tools", "browser-tools")]:
+            output = self.root/name
+            with patch.object(desktop, "run") as run:
+                desktop.compile_swift(output, [], IDENTITY)
+            signature = next(c.args for c in run.call_args_list if "--sign" in c.args)
+            self.assertEqual(signature[signature.index("--identifier")+1], "com.bamboo.desktop."+role)
 
     def test_renderer_is_signed_before_the_framework_and_jit_is_scoped(self):
         framework = self.app / "Contents/Frameworks/Chromium Framework.framework"

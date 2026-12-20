@@ -669,7 +669,16 @@ Bamboo creates the fixed APFS volume and owns writer admission and shutdown.
 The browser has a dedicated profile and a private debugging pipe. No debugging
 port is opened. Shared tabs use one account and clean chats use transient browser
 contexts. A shared login can affect all chats using the account. The application
-never reads a system browser's profile or keychain database.
+never reads a system browser's profile or imports cookies from a keychain.
+
+The first browser launch needs the signed-in user’s unlocked default keychain.
+The supervisor stores a separate random 32-byte credential for this installation
+under `Bamboo Browser`. The desktop data directory keeps the account UUID.
+Only the managed browser process can request that credential through the private
+`vault.sock` connection. Chromium uses a separate login keychain in its APFS
+home. No default keychain or search list is changed. If the credential is
+missing or inaccessible, keep the profile and restore keychain access. Deleting
+the account ID or switching ad hoc builds may make that profile inaccessible.
 
 On a shared HTTPS page or a loopback test fixture, use Browser tools to choose
 a host-only cookie JSON export or review a trusted unpacked Manifest V3 folder.
@@ -690,7 +699,8 @@ Do not clear launch markers manually.
 
 Run these from `native-macos` with `APP` pointing to the assembled application. The full browser test creates a temporary APFS
 image, serves a loopback fixture and verifies rejection paths, tab identity,
-input, dialogs, clean isolation, extension loading and removal across restarts,
+input, dialogs, clean isolation, persistent cookies across an APFS remount,
+extension loading and removal across restarts,
 and the physical close receipt. It never selects files in a personal profile.
 
 ```sh

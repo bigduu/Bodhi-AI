@@ -145,6 +145,15 @@ func start() throws {
   child.standardError = FileHandle.nullDevice
   guard getppid() == client && stopping == 0 else { return }
   try child.run()
+  #if BAMBOO_NATIVE
+    // Set up the private channel before announcing readiness. Fail through
+    // the normal supervised drain if binding fails after the engine starts.
+    let vault = try? VaultChannel(
+      directory: privatePath, token: token, executable: host.path, engine: child.processIdentifier
+    ) { try VaultSecret.load(in: kernel) }
+    defer { vault?.stop() }
+    if vault == nil { stopping = 1 }
+  #endif
 
   // Bamboo only creates this process-specific marker after binding. Never trust a log line
   // or a response from an unrelated service. Hold the profile lock until the engine exits.
@@ -183,6 +192,9 @@ func start() throws {
     Thread.sleep(forTimeInterval: announced ? 0.3 : 0.05)
   }
   child.waitUntilExit()
+  #if BAMBOO_NATIVE
+    guard vault != nil else { throw CocoaError(.executableRuntimeMismatch) }
+  #endif
   if child.terminationStatus != 0 || child.terminationReason != .exit {
     try? FileManager.default.removeItem(at: control)
     throw CocoaError(.executableRuntimeMismatch)

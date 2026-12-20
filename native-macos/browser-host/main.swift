@@ -64,7 +64,25 @@ func start() throws {
   signal(SIGPIPE, SIG_IGN)
   umask(0o077)
   let input = PacketReader(STDIN_FILENO)
-  let grant = try Grant.accept(input)
+  let grant: Grant
+  do {
+    var password = Data()
+    defer { password.resetBytes(in: 0..<password.count) }
+    grant = try Grant.accept(input) { address, token, home, profile in
+      // No profile writes before the engine records its writer grant.
+      var info = stat()
+      let existing = lstat(profile + "/native-v1", &info) == 0
+      guard existing || errno == ENOENT else { throw Fault.unavailable }
+      let hasDatabase = lstat(home + "/Library/Keychains/login.keychain-db", &info) == 0
+      guard hasDatabase || (!existing && errno == ENOENT) else { throw Fault.unavailable }
+      password = try VaultClient.load(browserSocket: address, token: token)
+      if hasDatabase {
+        try ProfileVault.prepare(home: home, password: password, allowCreation: false)
+      }
+    }
+    guard let home = ProcessInfo.processInfo.environment["HOME"] else { throw Fault.unavailable }
+    try ProfileVault.prepare(home: home, password: password)
+  }
   let store = try ExtensionStore(path: grant.extensions)
   let chrome = try Chromium(grant, extensions: store.paths())
   var finished = false
