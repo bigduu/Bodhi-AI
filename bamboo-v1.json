@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 38,
-  "recommendedVersion": "2026.12.29",
+  "revision": 39,
+  "recommendedVersion": "2026.12.30",
   "releases": [
     {
       "release": {
@@ -5304,6 +5304,168 @@
         "Merge pull request #4487 from bigduu/codex/skill-over-mcp",
         "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1874-supervisor-retirement-diagnostics",
         "Merge pull request #4479 from bigduu/codex/bamboo-1874-supervisor-retirement-diagnostics"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.30",
+        "sourceRevision": "9b85b6b65c0d0d5416d4bc937138af46ab5a230f",
+        "manifest": {
+          "sha256": "57fbc048190527fc622737697b35bec4f753f35b8228d986c016021f6d17c0f7",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "faa20da9402c0bc999dd7084c9673f012c2d094459d9db8a564d5f5cd9e7f730",
+          "sizeBytes": 57307
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "91808fe4b981e22e9f98d20f32192c33be66d932aeda12377e3a91833a459080",
+              "sizeBytes": 312703024
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "9e3fb23a46eb1e71a35f4d0f281e5b2f37dd2ce087859a991e0012c9d62d509a",
+                "sizeBytes": 135221999
+              },
+              "receiptSha256": "34b6ccc7a796dcbdd5921cdb4af71cfe3e05f80496898ce5d2175033fa1606e8"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "99490543c099a357096b65a148f17e74124d9732ec4dcfc96441d3d51c6f10f0",
+              "sizeBytes": 192635904
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "925f1f25300941b7d46176c56095cc20bdfc2a644eff8e9704105e1425d0f7a8",
+                "sizeBytes": 154104907
+              },
+              "receiptSha256": "c2a83262d94f85af6216b931d27d3b4452cbd8a181703ef401563c4cbd6b796f"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "5a50776af255d0668f528297c385c92062a9d591148e74d347445b845afcc0b5",
+              "sizeBytes": 306475448
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "cb2605c855f31289106fe247d81c4384d45ac0d224d78de8f502f48fe530fcb0",
+                "sizeBytes": 163876549
+              },
+              "receiptSha256": "fcabc8dbea2b16166fb4fe240853280e2440d81b277424036d1c3fc7cc70f12f"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "75257ef3673bf8fa2662fc1ad6671973b5cd4d57f6e596619c352cae97e0ed07",
+              "sizeBytes": 218832384
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "983979968cc03012e1f784e2774b8e651e59d8e65b31c67f5333070a8be5045d",
+                "sizeBytes": 158167305
+              },
+              "receiptSha256": "224b15771d053ebd11eb2937974387c4f54ca0a0932d904f9fe2f5948766dfde"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "e8b6e27e263f2d2756f4452ec6cf1250f5739302accfd799cbf2422a9c31fe92",
+              "sizeBytes": 318225544
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "a64ed6f8fa521b77cc27f6ff3546c18ef3665370f511fe984aa7f086d08e52ea",
+                "sizeBytes": 156692463
+              },
+              "receiptSha256": "8f1a64f6ccf11ae833de77c2b442bb4f9b2d79492f978ff94908d36bae61ba44"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "test(server): bound HTTP ACK recovery and identify incomplete waits (#1748)",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1748-ack-recovery-deadline",
+        "Merge pull request #4532 from bigduu/codex/desktop-launch-verification",
+        "test(host): verify a quiet command resumes after a single wait",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1748-ack-recovery-deadline",
+        "Merge pull request #4534 from bigduu/codex/bamboo-4533-quiet-command-wait",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1748-ack-recovery-deadline",
+        "test(engine): preserve the last observation when a changing wait times out",
+        "Merge pull request #4535 from bigduu/codex/bamboo-1748-ack-recovery-deadline",
+        "Merge branch 'dev' into codex/bamboo-4536-wait-timeout-observations",
+        "Merge pull request #4537 from bigduu/codex/bamboo-4536-wait-timeout-observations",
+        "test(host): verify quiet command wait guidance reaches the model",
+        "test(storage): trace validated Actor claim guard and publication outcomes (#1849)",
+        "test(storage): arm claim barrier cleanup only after successful entry",
+        "Merge pull request #4538 from bigduu/codex/bamboo-3908-quiet-command-guidance",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1849-actor-claim-observations",
+        "perf(storage): compare saved message bodies without copying the transcript",
+        "Budget historical command previews and surface transformation assumptions",
+        "Disambiguate prefix signs from binary offsets in transformation cues",
+        "Merge pull request #4541 from bigduu/codex/bamboo-4539-search-message-copies",
+        "Merge remote-tracking branch 'origin/dev' into codex/host-premise-context-budgets",
+        "Merge pull request #4542 from bigduu/codex/host-premise-context-budgets",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1849-actor-claim-observations",
+        "Merge pull request #4543 from bigduu/codex/bamboo-1849-actor-claim-observations",
+        "perf(projects): buffer scan checkpoints before syncing the file",
+        "Merge pull request #4550 from bigduu/codex/bamboo-4216-project-worker-first-turn",
+        "fix(server): retain verified Worker assignment across brief Project contention (#4551)",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4551-worker-project-observation",
+        "fix(projects): back off contended scan and dispatch report writes",
+        "Merge pull request #4553 from bigduu/codex/bamboo-4229-project-scheduler-contention",
+        "Unify recoverable headless history and live State First verification",
+        "Keep existing evidence visible in tool-free reviews and recheck history restrictions",
+        "Revalidate and dispatch using the same resolved tool context",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4551-worker-project-observation",
+        "Assert stale identity rejection before history selection",
+        "Exercise native and custom command ownership separately in review tests",
+        "Merge pull request #4556 from bigduu/codex/bamboo-4551-worker-project-observation",
+        "Merge remote-tracking branch 'origin/dev' into codex/recoverable-state-first",
+        "Allow an owner to read the exact Work control receipt without replay (#4558)",
+        "Record unchanged feature gates for shared Ticket receipt validation",
+        "Merge pull request #4555 from bigduu/codex/recoverable-state-first",
+        "Default to recoverable State First and bound private inference recovery",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4558-read-owner-control-receipt",
+        "Keep provider-visible input and task snapshots single on replay",
+        "Preserve the active keyed constraint across approval replay",
+        "Merge pull request #4565 from bigduu/codex/bamboo-4558-read-owner-control-receipt",
+        "Merge latest dev and recompute the combined feature catalog digest",
+        "Keep live follow-ups out of the archival cache scope",
+        "Merge pull request #4564 from bigduu/codex/state-first-default-and-verification",
+        "Measure candidate fields independently and bound review of stable outputs",
+        "Merge pull request #4568 from bigduu/codex/host-evidence-review-budget",
+        "Reserve variable ledger markers and restored user sources before archival",
+        "Reserve the first revision of each context type after epoch reset",
+        "Merge pull request #4576 from bigduu/codex/exact-history-boundary-accounting",
+        "fix(server): report the saved patrol cooldown deadline separately (#4566)",
+        "Merge pull request #4581 from bigduu/codex/bamboo-4566-patrol-cooldown-deadline",
+        "Gate headless publication on current obligations and separate reference from measurement",
+        "Merge remote-tracking branch 'origin/dev' into codex/host-acceptance-decision",
+        "Protect unresolved rechecks and cancel guarded publication at shutdown",
+        "Check in-flight commands before reading delivery checkpoints",
+        "Merge pull request #4583 from bigduu/codex/host-acceptance-decision",
+        "perf(engine): back off repeated lesson lookup timeouts (#4585)",
+        "Merge pull request #4586 from bigduu/codex/bamboo-4585-repeated-lesson-timeout",
+        "另有 78 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/2c825a23296367ffd1c794b3fdf04bebeb5a8dd7...9b85b6b65c0d0d5416d4bc937138af46ab5a230f"
       ]
     }
   ]
