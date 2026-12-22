@@ -4,9 +4,7 @@ use super::{
     VerifiedFrontend,
 };
 use crate::bamboo_profile::{is_link, publish_directory, Profile};
-#[cfg(test)]
-use crate::component_channel::Asset;
-use crate::component_channel::LotusRelease;
+use crate::component_channel::{Asset, LotusRelease};
 use crate::component_download::{
     acquire_asset, AssetDownloadError, DownloadSettings, DownloadSource,
 };
@@ -145,7 +143,6 @@ fn verify_release(root: &Path, release: &LotusRelease) -> Result<VerifiedFronten
 }
 
 /// Inspect a fixture or a published archive in the caller's private scratch directory.
-#[cfg(test)]
 pub(crate) fn inspect_release_archive(
     version: &str,
     archive: &[u8],

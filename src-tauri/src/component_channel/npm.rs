@@ -1,5 +1,6 @@
 //! Read approved component identities and archive bytes from the official npm registry.
 
+pub(crate) mod discovery;
 #[cfg(test)]
 mod tests;
 
@@ -34,6 +35,7 @@ struct RegistryVersion {
     name: String,
     version: String,
     dist: RegistryArchive,
+    deprecated: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -110,6 +112,16 @@ async fn fetch_package(
     package: &str,
     reference: &str,
 ) -> Result<Vec<u8>, ReleaseCheckError> {
+    let metadata = fetch_metadata(client, registry, package, reference).await?;
+    fetch_verified(client, registry, archive_registry, package, &metadata).await
+}
+
+async fn fetch_metadata(
+    client: &Client,
+    registry: &str,
+    package: &str,
+    reference: &str,
+) -> Result<RegistryVersion, ReleaseCheckError> {
     let metadata_url = format!("{registry}/@bigduu%2f{package}/{reference}");
     let bytes = fetch(client, &metadata_url, super::MAX_CHANNEL_BYTES).await?;
     let metadata: RegistryVersion =
@@ -132,6 +144,17 @@ async fn fetch_package(
     {
         return Err("Unexpected npm component archive URL".into());
     }
+    Ok(metadata)
+}
+
+async fn fetch_verified(
+    client: &Client,
+    registry: &str,
+    archive_registry: &str,
+    package: &str,
+    metadata: &RegistryVersion,
+) -> Result<Vec<u8>, ReleaseCheckError> {
+    let location = archive_url(registry, package, &metadata.version);
     let integrity = metadata
         .dist
         .integrity
@@ -140,9 +163,14 @@ async fn fetch_package(
         .filter(|digest| digest.len() == 64)
         .ok_or("Invalid npm component archive integrity")?;
     let selected = archive_url(archive_registry, package, &metadata.version);
-    let archive = match fetch(client, &selected, MAX_PACKAGE).await {
+    let limit = if package == discovery::LOTUS {
+        32 * 1024 * 1024
+    } else {
+        MAX_PACKAGE
+    };
+    let archive = match fetch(client, &selected, limit).await {
         Err(ReleaseCheckError::NpmNotFound(_)) if selected != location => {
-            fetch(client, &location, MAX_PACKAGE).await?
+            fetch(client, &location, limit).await?
         }
         result => result?,
     };
@@ -152,7 +180,10 @@ async fn fetch_package(
     Ok(archive)
 }
 
-fn read_members<const N: usize>(bytes: &[u8], names: [&str; N]) -> Result<[Vec<u8>; N], String> {
+fn optional_members<const N: usize>(
+    bytes: &[u8],
+    names: [&str; N],
+) -> Result<[Option<Vec<u8>>; N], String> {
     let mut archive = tar::Archive::new(GzDecoder::new(bytes).take(2 * MAX_PACKAGE as u64));
     let mut contents: [Option<Vec<u8>>; N] = std::array::from_fn(|_| None);
     for entry in archive.entries().map_err(|error| error.to_string())? {
@@ -174,6 +205,11 @@ fn read_members<const N: usize>(bytes: &[u8], names: [&str; N]) -> Result<[Vec<u
             contents[index] = Some(bytes);
         }
     }
+    Ok(contents)
+}
+
+fn read_members<const N: usize>(bytes: &[u8], names: [&str; N]) -> Result<[Vec<u8>; N], String> {
+    let contents = optional_members(bytes, names)?;
     let mut result = std::array::from_fn(|_| Vec::new());
     for (index, bytes) in contents.into_iter().enumerate() {
         result[index] = bytes.ok_or_else(|| format!("The npm package lacks {}", names[index]))?;
@@ -249,39 +285,10 @@ fn platform(target: &str) -> Result<&'static str, String> {
 fn bamboo_package(bytes: &[u8], candidate: &Candidate<'_>) -> Result<BambooPackage, String> {
     let [manifest, index] = read_members(bytes, [BAMBOO_MANIFEST, NPM_MANIFEST])?;
     let release = &candidate.combination.bamboo;
-    let manifest_sha256 = format!("{:x}", Sha256::digest(&manifest));
-    let mut index: Index =
-        serde_json::from_slice(&index).map_err(|_| "Invalid Bamboo npm artifact manifest")?;
-    if index.schema_version != 1
-        || index.version != release.version
-        || index.source_revision != release.source_revision
-        || index.bamboo_manifest_sha256 != manifest_sha256
-        || release.manifest.sha256 != manifest_sha256
-        || manifest.len() as u64 != release.manifest.size_bytes
-    {
-        return Err("Bamboo npm artifacts do not match the approved release".into());
-    }
+    let mut index = verified_index(&manifest, &index, release)?;
     let native = candidate.artifact;
     let platform = platform(&native.target)?;
-    let transport = index
-        .artifacts
-        .remove(&native.target)
-        .ok_or("The Bamboo npm manifest lacks the current platform")?;
-    if !asset(&transport.executable, 1, MAX_ARTIFACT)
-        || !asset(&transport.browser_runtime, 1, MAX_ARTIFACT)
-    {
-        return Err("Invalid Bamboo npm archive size or digest".into());
-    }
-    let receipt = STANDARD
-        .decode(transport.browser_receipt)
-        .map_err(|_| "Invalid Bamboo npm browser receipt")?;
-    if let Some(runtime) = &native.browser_runtime {
-        if receipt.len() > crate::browser_runtime::MAX_RECEIPT_BYTES
-            || format!("{:x}", Sha256::digest(&receipt)) != runtime.receipt_sha256
-        {
-            return Err("The npm browser receipt differs from the approved release".into());
-        }
-    }
+    let (transport, receipt) = take_transport(&mut index, native)?;
     let executable = Component {
         url: archive_url(
             REGISTRY,
@@ -405,4 +412,50 @@ impl Component {
         }
         staged.ok_or_else(|| io::Error::other("The npm archive lacks the approved Bamboo asset"))
     }
+}
+
+fn verified_index(
+    manifest: &[u8],
+    index: &[u8],
+    release: &super::BambooRelease,
+) -> Result<Index, String> {
+    let manifest_sha256 = format!("{:x}", Sha256::digest(manifest));
+    let index: Index =
+        serde_json::from_slice(index).map_err(|_| "Invalid Bamboo npm artifact manifest")?;
+    if index.schema_version != 1
+        || index.version != release.version
+        || index.source_revision != release.source_revision
+        || index.bamboo_manifest_sha256 != manifest_sha256
+        || release.manifest.sha256 != manifest_sha256
+        || manifest.len() as u64 != release.manifest.size_bytes
+    {
+        return Err("Bamboo npm artifacts do not match the approved release".into());
+    }
+    Ok(index)
+}
+
+fn take_transport(
+    index: &mut Index,
+    native: &super::NativeArtifact,
+) -> Result<(Transport, Vec<u8>), String> {
+    let transport = index
+        .artifacts
+        .remove(&native.target)
+        .ok_or("The Bamboo npm manifest lacks the current platform")?;
+    if !asset(&transport.executable, 1, MAX_ARTIFACT)
+        || !asset(&transport.browser_runtime, 1, MAX_ARTIFACT)
+    {
+        return Err("Invalid Bamboo npm archive size or digest".into());
+    }
+    let receipt = STANDARD
+        .decode(&transport.browser_receipt)
+        .map_err(|_| "Invalid Bamboo npm browser receipt")?;
+    if let Some(runtime) = &native.browser_runtime {
+        if receipt.len() > crate::browser_runtime::MAX_RECEIPT_BYTES
+            || format!("{:x}", Sha256::digest(&receipt)) != runtime.receipt_sha256
+        {
+            return Err("The npm browser receipt differs from the approved release".into());
+        }
+    }
+    Ok((transport, receipt))
 }

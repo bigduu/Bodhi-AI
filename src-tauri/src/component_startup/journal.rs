@@ -240,10 +240,14 @@ pub(super) fn record_catalog<T>(
     };
     let _lock = profile.update_lock()?;
     let mut previous = read_json::<CatalogCheckpoint>(profile, path)?.unwrap_or_default();
-    if catalog.revision < previous.revision {
+    let (revision, digest) = catalog
+        .checkpoint
+        .clone()
+        .unwrap_or_else(|| (previous.revision, previous.digest.clone()));
+    if revision < previous.revision {
         return Err("The Bodhi stable catalog returned an older revision".into());
     }
-    if catalog.revision == previous.revision && catalog.digest != previous.digest {
+    if revision == previous.revision && digest != previous.digest {
         return Err("The Bodhi stable catalog changed an existing revision".into());
     }
     let releases = catalog.release_digests();
@@ -297,7 +301,10 @@ pub(super) fn record_catalog<T>(
             changed.join(", ")
         ));
     }
-    if catalog.revision == previous.revision && previous.releases.len() == known {
+    if revision == previous.revision
+        && previous.releases.len() == known
+        && releases.keys().all(|v| previous.releases.contains_key(v))
+    {
         return Ok(());
     }
     previous.releases.extend(releases.clone());
@@ -305,8 +312,8 @@ pub(super) fn record_catalog<T>(
         profile,
         path,
         &CatalogCheckpoint {
-            revision: catalog.revision,
-            digest: catalog.digest.clone(),
+            revision,
+            digest,
             releases: previous.releases,
         },
     )
