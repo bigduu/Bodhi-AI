@@ -758,3 +758,87 @@ async fn viewing_an_offer_during_a_legacy_snooze_prevents_a_later_popup() {
         1
     );
 }
+
+#[tokio::test]
+async fn npm_offers_pin_identities_across_restarts_without_advancing_legacy_revisions() {
+    let (_dir, profile, active) = direct_profile().await;
+    let lotus = lotus_release(&active.lotus, "2026.11.35", "d");
+    let version = semver::Version::parse(&lotus.version).unwrap();
+    let manager = Manager::new(profile.clone()).unwrap();
+    let record = |manager: &Manager, catalog| {
+        manager.record_catalog(UpdateKind::Lotus, catalog, &active, None)
+    };
+    let legacy = |revision| {
+        stable::parse_lotus(&document(
+            revision,
+            None,
+            std::slice::from_ref(&active.lotus),
+        ))
+        .unwrap()
+    };
+    record(&manager, legacy(7)).unwrap();
+    let npm = |release| StableCatalog::from_npm((version.clone(), release), None).unwrap();
+    record(&manager, npm(lotus.clone())).unwrap();
+    let reopened = Manager::new(profile).unwrap();
+    assert!(record(&reopened, legacy(6)).is_err());
+    record(&reopened, legacy(7)).unwrap();
+    let changed = lotus_release(&lotus, &lotus.version, "e");
+    assert!(record(&reopened, npm(changed)).is_err());
+    record(&reopened, npm(lotus)).unwrap();
+}
+
+#[tokio::test]
+#[ignore = "requires npm and an older installed combination in BODHI_NPM_PROOF/active.json"]
+async fn live_npm_independent_offers_pass_native_compatibility() {
+    let dir = PathBuf::from(std::env::var_os("BODHI_NPM_PROOF").unwrap());
+    let active: Combination =
+        serde_json::from_slice(&std::fs::read(dir.join("active.json")).unwrap()).unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let profile = Profile::open(root.path()).unwrap();
+    Journal {
+        active: Some(active.clone()),
+        ..Default::default()
+    }
+    .save(&profile)
+    .unwrap();
+    let manager = Manager::new(profile).unwrap();
+    manager
+        .remember_settings(DownloadSettings {
+            source: DownloadSource::Npm,
+            proxy_url: std::env::var("BODHI_NPM_TEST_PROXY").ok(),
+            ..Default::default()
+        })
+        .unwrap();
+    manager.check().await;
+    let snapshot = manager.snapshot("0.0.0".into(), Locale::English).unwrap();
+    assert!(
+        snapshot.display.error.is_none(),
+        "{:?}",
+        snapshot.display.error
+    );
+    assert_eq!(snapshot.offers.len(), 2);
+    manager.prepare(&active).await.unwrap();
+    for offer in snapshot.offers {
+        let update = manager
+            .updates
+            .selected(offer.sequence, &offer.identity, Locale::English)
+            .unwrap();
+        match offer.kind {
+            UpdateKind::Bamboo => assert_eq!(update.candidate.lotus, active.lotus),
+            UpdateKind::Lotus => assert_eq!(update.candidate.bamboo, active.bamboo),
+            UpdateKind::Pair => panic!("Expected independent offers"),
+        }
+        manager
+            .reconfirm_selected(&active, &update, Locale::English)
+            .await
+            .unwrap();
+        manager
+            .prepare_update(&active, &update.candidate)
+            .await
+            .unwrap();
+        eprintln!(
+            "Verified Bamboo {} and Lotus {}",
+            update.candidate.bamboo.version, update.candidate.lotus.version
+        );
+    }
+}

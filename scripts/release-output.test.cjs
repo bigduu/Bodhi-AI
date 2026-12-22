@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const { execFileSync, spawnSync } = require("node:child_process");
 const out = require("./release-output.cjs");
 const finalizer = require("./release-finalizer-v2.cjs");
-const { FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, LEGACY_FEATURE_WORKFLOW_BLOB,
+const { FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, LEGACY_FEATURE_WORKFLOW_BLOB,
   ADMISSION_SCHEMA, ADMISSION_KIND } = require("./release-source.cjs");
 const C = "c".repeat(40), S = "a".repeat(40), T = "b".repeat(40);
 const env = { GITHUB_REPOSITORY: out.REPOSITORY, RELEASE_VERSION: "2026.10.30", EXPECTED_SOURCE_SHA: S,
@@ -162,8 +162,9 @@ test("a trusted dispatcher selects the matrix from the frozen CI workflow, inclu
   feature = ARM64_FEATURE_WORKFLOW_BLOB;
   const native = finalizer.recoverContext(ctx, recoveryController, request);
   assert.equal(out.releaseContract(native).schemaVersion, 3);
-  feature = FORK_FEATURE_WORKFLOW_BLOB;
-  assert.deepEqual(out.releaseMatrix(out.originalContext(ctx, C, request)), out.releaseMatrix(native));
+  for (feature of [FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB]) {
+    assert.deepEqual(out.releaseMatrix(out.originalContext(ctx, C, request)), out.releaseMatrix(native));
+  }
 
   assert.deepEqual(out.releaseMatrix(native).include.slice(-2), [
     { target: ARM_LINUX, platform: "ubuntu-22.04-arm", bundles: "appimage,deb,rpm" },

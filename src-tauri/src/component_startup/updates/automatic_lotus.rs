@@ -103,10 +103,14 @@ impl Manager {
         let active = update.validate_transition(&journal)?;
         let settings = self.settings.borrow().clone();
         // A still-listed, paused version can be installed manually, but must never be auto-applied.
-        let catalog =
-            stable::load_lotus(&settings, |notice| self.updates.report_npm_fallback(notice))
-                .await
-                .map_err(String::from)?;
+        let catalog = discovery::lotus(
+            &settings,
+            &active.lotus.version,
+            Some(&update.candidate.lotus.version),
+            |notice| self.updates.report_npm_fallback(notice),
+        )
+        .await
+        .map_err(String::from)?;
         if *self.settings.borrow() != settings {
             return Ok(true);
         }

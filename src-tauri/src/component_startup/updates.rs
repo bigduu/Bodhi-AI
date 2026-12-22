@@ -3,6 +3,7 @@ use super::{
     Manager, SelectedUpdate,
 };
 use crate::component_channel::github_token::{GitHubUpdateCredentials, GitHubUpdateTokenState};
+use crate::component_channel::npm::discovery;
 use crate::component_channel::producer::{self, Discovery};
 use crate::component_channel::stable::{self, StableCatalog};
 use crate::component_channel::{
@@ -33,6 +34,13 @@ mod reminders;
 use reminders::Presentation;
 #[cfg(test)]
 mod stable_tests;
+
+struct CheckRequest {
+    settings: DownloadSettings,
+    active_lotus: String,
+    staged_bamboo: Option<String>,
+    staged_lotus: Option<String>,
+}
 
 type StableCatalogs = (
     Result<StableCatalog<BambooRelease>, ReleaseCheckError>,
@@ -545,15 +553,28 @@ impl Manager {
     }
 
     async fn check(&self) -> bool {
-        self.check_with_catalogs(|settings| async move {
-            stable::load_pair(&settings, |notice| self.updates.report_npm_fallback(notice)).await
+        self.check_with_catalogs(|request| async move {
+            let fallback = |notice| self.updates.report_npm_fallback(notice);
+            tokio::join!(
+                discovery::bamboo(
+                    &request.settings,
+                    request.staged_bamboo.as_deref(),
+                    fallback
+                ),
+                discovery::lotus(
+                    &request.settings,
+                    &request.active_lotus,
+                    request.staged_lotus.as_deref(),
+                    fallback
+                )
+            )
         })
         .await
     }
 
     async fn check_with_catalogs<F: Future<Output = StableCatalogs> + Send>(
         &self,
-        load: impl Fn(DownloadSettings) -> F + Sync,
+        load: impl Fn(CheckRequest) -> F + Sync,
     ) -> bool {
         let detected = self
             .detect_updates(async |current, journal, downloaded| {
@@ -567,21 +588,30 @@ impl Manager {
                     }
                     _ => false,
                 };
-                let mut settings = self.settings.subscribe();
-                let (bamboo, lotus) = loop {
-                    let selected = settings.borrow_and_update().clone();
-                    if let Some(result) =
-                        while_selected(&mut settings, &selected, load(selected.clone())).await
-                    {
-                        break result;
-                    }
-                };
                 let catalog_download =
                     downloaded.filter(|pair| pair.producer_release && !downloaded_local);
                 let bamboo_download = catalog_download
                     .filter(|pair| pair.update_kind(current) == Some(UpdateKind::Bamboo));
                 let lotus_download = catalog_download
                     .filter(|pair| pair.update_kind(current) == Some(UpdateKind::Lotus));
+                let mut settings = self.settings.subscribe();
+                let (bamboo, lotus) = loop {
+                    let selected = settings.borrow_and_update().clone();
+                    if let Some(result) = while_selected(
+                        &mut settings,
+                        &selected,
+                        load(CheckRequest {
+                            settings: selected.clone(),
+                            active_lotus: current.lotus.version.clone(),
+                            staged_bamboo: bamboo_download.map(|p| p.bamboo.version.clone()),
+                            staged_lotus: lotus_download.map(|p| p.lotus.version.clone()),
+                        }),
+                    )
+                    .await
+                    {
+                        break result;
+                    }
+                };
                 let bamboo = bamboo.and_then(|catalog| {
                     self.record_catalog(UpdateKind::Bamboo, catalog, current, bamboo_download)
                 });
@@ -1285,12 +1315,21 @@ impl Manager {
             active,
             locale,
             |settings| async move {
-                stable::load_bamboo(&settings, |notice| self.updates.report_npm_fallback(notice))
-                    .await
+                discovery::bamboo(
+                    &settings,
+                    Some(&update.candidate.bamboo.version),
+                    |notice| self.updates.report_npm_fallback(notice),
+                )
+                .await
             },
             |settings| async move {
-                stable::load_lotus(&settings, |notice| self.updates.report_npm_fallback(notice))
-                    .await
+                discovery::lotus(
+                    &settings,
+                    &active.lotus.version,
+                    Some(&update.candidate.lotus.version),
+                    |notice| self.updates.report_npm_fallback(notice),
+                )
+                .await
             },
         )
         .await

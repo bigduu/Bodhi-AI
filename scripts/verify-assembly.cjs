@@ -208,7 +208,25 @@ function verifyDebugAssembly(root, target, receipt) {
   return { binary, staticDirectory: path.join(directory, "frontend", "dist"), runtime };
 }
 
-module.exports = { verifySidecar, expectedArchitecture, elfCpuType, peCpuType, verifyFrontendDirectory,
+// Part of the mandatory debug assembly step. Never run feature tests in packaging.
+function verifyAppKit(target, run = execFileSync) {
+  if (target !== "aarch64-apple-darwin") return;
+  const options = {
+    cwd: path.join(ROOT, "native-macos"),
+    env: { ...process.env, PATH: "/usr/bin:/bin:/usr/sbin:/sbin" },
+    stdio: "inherit",
+  };
+  console.log("Check Bamboo AppKit helpers and assembly policy");
+  run("python3", ["-B", "-m", "unittest", "test_assembly.InputTests", "test_desktop"], options);
+  run("python3", ["-B", "browser-tools/tests/test_browser_tools.py"], options);
+  const swift = fs.readdirSync(path.join(options.cwd, "browser-host"))
+    .filter(name => name.endsWith(".swift")).sort().map(name => "browser-host/" + name);
+  if (!swift.length) throw new Error("Missing AppKit browser host sources");
+  run("swiftc", ["-warnings-as-errors", "-typecheck", ...swift,
+    "browser-tools/ExtensionStore.swift", "browser-tools/Policy.swift"], options);
+}
+
+module.exports = { verifyAppKit, verifySidecar, expectedArchitecture, elfCpuType, peCpuType, verifyFrontendDirectory,
   verifyBundledFrontend, verifyBundledRuntime, verifyMacosBundle, verifyDebugAssembly };
 
 if (require.main === module) {
@@ -225,6 +243,7 @@ if (require.main === module) {
     }
     if (mode === "--assembly=debug") {
       if (process.argv.length !== 4) throw new Error("Debug assembly does not accept a release app path.");
+      verifyAppKit(target);
       verifyDebugAssembly(ROOT, target, receipt);
     } else if (target.endsWith("-apple-darwin")) {
       verifyMacosBundle(ROOT, target, receipt, process.argv[3]);

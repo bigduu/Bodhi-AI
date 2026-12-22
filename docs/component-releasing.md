@@ -59,10 +59,10 @@ advance, review Bamboo first and let the next run test Lotus with the new peer.
 Closing an automated proposal leaves it closed for that same snapshot and version.
 The workflow never merges a catalog.
 
-## Maintaining the installed-client stable catalogs
+## Maintaining the legacy and fallback catalogs
 
 The protected `components-stable` branch serves one static file per component.
-These are the URLs checked by installed Bodhi clients.
+Older clients and explicit GitHub sources use these URLs.
 
 - [bamboo-v1.json](https://raw.githubusercontent.com/bigduu/Bodhi-AI/components-stable/bamboo-v1.json)
 - [lotus-v1.json](https://raw.githubusercontent.com/bigduu/Bodhi-AI/components-stable/lotus-v1.json)
@@ -125,8 +125,8 @@ The `@bigduu/bodhi-stable-catalog` package carries the original reviewed
 `channel-v1.json`, `bamboo-v1.json`, and `lotus-v1.json` from the protected
 `components-stable` branch. Each npm version is tied to one exact source
 revision and keeps the catalog revisions and digests intact. The `latest` tag
-selects the current mirror snapshot. The catalogs still decide which Bamboo
-and Lotus Next versions clients may install.
+selects the current mirror snapshot. Fresh installs still use the reviewed bootstrap pair. Older shells and
+launchers without a runtime manifest continue to need the reviewed catalog.
 
 Once the publisher is admitted to Dev and the controller reaches Main,
 **Reconcile the reviewed npm catalog** checks every 15 minutes. It requests
@@ -186,14 +186,32 @@ and SHA-256 are accepted. The selected transport is shown for each download.
 Select **npm Registry** in **Download settings** to use an optional HTTPS npm
 mirror, including a registry under a path such as `https://example.org/npm/`.
 Use **Use official registry** and save to clear the override. The official
-registry still supplies the stable catalog version and integrity. The mirror
+registry supplies the version and SHA-512 for producer discovery. The mirror
 transports the catalog archive, Bamboo launcher and platform packages, browser
 runtime and Lotus tarball. A custom file mirror and a proxy are separate settings.
 Never put credentials, query parameters or fragments in the registry URL.
 
-Automatic and manual checks read the two Bodhi stable catalogs. Each offer
-retains the current build of the other component. An unavailable or invalid
-catalog leaves the peer component's offers usable.
+For installed profiles, automatic and manual checks in Automatic and npm modes
+resolve each producer independently. Bamboo follows `@bigduu/bamboo-agent@latest`.
+The launcher must carry the original `bamboo-sidecars-v3.json` and
+`bamboo-desktop-browser-runtimes-v1.json` alongside the npm transport index.
+Bodhi checks all five targets and their receipts. A launcher missing the
+runtime manifest uses the reviewed Bamboo catalog. A malformed runtime
+manifest fails verification.
+
+Lotus follows `@bigduu/lotus-next@latest`. If the active version is already
+ahead of latest and has its exact `chat-cutover-Y-M-N` tag, Bodhi selects
+the highest numeric release whose tag matches its value on that track.
+It ignores unrelated tags and prereleases. The verified resource inventory
+is reused in memory only when both version and official integrity match.
+These paths require no catalog PR for each new self-contained release.
+Catalog withdrawal alone does not withdraw a direct npm release. Move the
+producer tag and deprecate a withdrawn npm version as well.
+
+Each offer retains the current build of the other component. A failed check
+for one producer leaves the other usable. The shell records exact identities
+across both sources and preserves the last reviewed catalog revision.
+Explicit GitHub and custom file sources continue to use the reviewed catalogs.
 
 Bodhi checks for component updates automatically every three hours by default.
 In **Versions and Updates**, set the automatic interval in hours. Set it to
@@ -216,7 +234,7 @@ paused offers and a different staged download take precedence. Automatic Lotus
 updates never request a restart or change the Bamboo kernel.
 
 In **Versions and Updates**, each component panel shows its running version, the
-eligible published version, release notes, and update controls. A verified
+eligible published version, release notes when supplied, and update controls. A verified
 download is still available after Bodhi recommends a newer release while the
 downloaded version remains listed and compatible with the running pair.
 The profile minimum Bamboo version applies at startup and during updates.

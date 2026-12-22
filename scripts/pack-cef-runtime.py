@@ -13,7 +13,10 @@ RUNTIME = 'Contents/Resources/browser-runtime/'
 
 
 def component(name):
-    if name.startswith(('Contents/Frameworks/', 'Contents/Resources/CEF/')):
+    # Bodhi builds the helpers, so a helper update should only change the
+    # shell archive. Preserve the original signed paths inside each archive.
+    if name.startswith(('Contents/Frameworks/Chromium Embedded Framework.framework/',
+                        'Contents/Resources/CEF/')):
         return 'cef'
     if name.startswith(RUNTIME + 'node/'):
         return 'node'
@@ -47,6 +50,15 @@ def pack(app, feed):
         if not path.is_file() or not name.startswith('Contents/'):
             raise ValueError('Unexpected file type or location')
         groups[component(name)].append(name)
+    # The enclosing bundle can have a valid signature even if a later
+    # signing pass changed Node after the shell embedded its receipt.
+    if 'nodeArchiveSha256' in receipt:
+        lock = json.loads(Path(__file__).with_name('browser-runtime.lock.json').read_bytes())
+        node = lock['targets'][receipt['target']]
+        with (app / RUNTIME / 'node/node').open('rb') as f:
+            if (receipt['nodeArchiveSha256'] != node['nodeSha256']
+                    or sha(f) != node['nodeExecutableSha256']):
+                raise ValueError('Sealed Node differs from the pinned upstream executable')
     feed.mkdir(parents=True, exist_ok=True)
     manifest = dict(schema=1, identifier=ident, parts={})
     for key, names in groups.items():

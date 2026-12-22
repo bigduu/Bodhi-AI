@@ -13,7 +13,7 @@ fn identity(bytes: &[u8]) -> Asset {
     }
 }
 
-fn package(files: &[(&str, &[u8])]) -> Vec<u8> {
+pub(super) fn package(files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut builder = tar::Builder::new(GzEncoder::new(Vec::new(), Compression::fast()));
     for (name, data) in files {
         let mut header = tar::Header::new_gnu();

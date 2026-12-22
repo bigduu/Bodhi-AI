@@ -1,5 +1,7 @@
 # Bodhi AI
 
+[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/bodhi-ai/)
+
 [Download Bodhi](https://github.com/bigduu/Bodhi-AI/releases/latest) · [简体中文](README.zh-CN.md)
 
 Bodhi is an open-source desktop agent for your projects. Pick a folder and a model, then ask it to read files, run commands, or make changes. Review its tool calls and approvals in the chat.

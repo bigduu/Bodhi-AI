@@ -6,13 +6,15 @@ const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
 const { test } = require("node:test");
 const { admitFeature, verifyAcceptedDev, requireController, requireProduct, sourceFromLog, contextFromLog,
-  executionOrigin, FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, MAIN_GATE,
+  executionOrigin, FEATURE_WORKFLOW_BLOB, ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB, CONTEXT_WORKFLOW_BLOB, MAIN_GATE,
   LEGACY_FEATURE_WORKFLOW_BLOB, FEATURE_PRODUCERS, featureTargets, FEATURE_CONTEXT_SCHEMA, ADMISSION_SCHEMA, ADMISSION_KIND } = require("./release-source.cjs");
 const { NATIVE_TARGETS, REPOSITORY } = require("./release-finalizer.cjs");
 const S = "1".repeat(40), B = "2".repeat(40), F = "3".repeat(40), M = "4".repeat(40), T = "5".repeat(40), C = "6".repeat(40);
 const D = "7".repeat(40), D2 = "8".repeat(40);
 const sourceGate = "Require the exact feature merge source";
 const architectureGate = "Verify native runner architecture";
+const appKitGate = "Check Bamboo AppKit helpers and assembly policy";
+const appleJob = "Unit and E2E (aarch64-apple-darwin)";
 const armTargets = ["aarch64-unknown-linux-gnu", "aarch64-pc-windows-msvc"];
 const fiveTargets = [...NATIVE_TARGETS, ...armTargets];
 const input = { source: S, pullRequest: 17, runId: 42, attempt: 1 };
@@ -25,7 +27,7 @@ function contextLog(value = originalContext()) {
     `2026-10-26T17:25:40.0280000Z Feature context: ${Buffer.from(JSON.stringify(value)).toString("base64")}\n`;
 }
 function fixture(workflowBlob = FEATURE_WORKFLOW_BLOB) {
-  const arm64 = [ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB].includes(workflowBlob);
+  const arm64 = [ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB].includes(workflowBlob);
   const targets = arm64 ? fiveTargets : NATIVE_TARGETS;
   const nativeGates = [sourceGate, ...(arm64 ? [architectureGate] : []), "Stage accepted inputs for debug assembly", "Run native shell unit tests",
     "Verify debug assembly inputs", "Run native actor and static frontend E2E", "Run native browser E2E"];
@@ -46,6 +48,14 @@ function fixture(workflowBlob = FEATURE_WORKFLOW_BLOB) {
     frozen: S, ancestor: S, workflowBlob, total: undefined,
     logs: Object.fromEntries(gates.flatMap(([, steps], i) => steps.includes(sourceGate) ? [[100 + i, contextLog()]] : [])),
   };
+  if (workflowBlob === APPKIT_FEATURE_WORKFLOW_BLOB) {
+    for (const job of f.jobs.filter(job => job.name.startsWith("Unit and E2E ("))) {
+      const apple = job.name === appleJob;
+      job.steps.splice(1, 0, { name: appKitGate, status: "completed", conclusion: apple ? "success" : "skipped" });
+      timed(job, (job.id - 100) * 60);
+      if (!apple) job.steps[1].started_at = job.steps[1].completed_at = null;
+    }
+  }
   f.jobs.push({ id: 100 + gates.length, name: MAIN_GATE, run_id: 42, run_attempt: 1, head_sha: F, status: "completed", conclusion: "skipped", steps: [] });
   f.request = endpoint => {
     const replies = { "pulls/17": f.pr, [`git/commits/${S}`]: f.accepted, [`git/commits/${M}`]: f.snapshot,
@@ -84,12 +94,14 @@ test("the original context producer has six actual jobs and no Main skip", () =>
 test("the producer registry keeps both historical graphs and requires five immutable native targets for ARM64", () => {
   assert.equal(FEATURE_PRODUCERS.get(CONTEXT_WORKFLOW_BLOB), false);
   assert.equal(FEATURE_PRODUCERS.get(FEATURE_WORKFLOW_BLOB), true);
-  assert.equal(FEATURE_PRODUCERS.get(ARM64_FEATURE_WORKFLOW_BLOB), true);
   for (const blob of [CONTEXT_WORKFLOW_BLOB, FEATURE_WORKFLOW_BLOB]) {
     assert.deepEqual(featureTargets(blob), NATIVE_TARGETS);
   }
-  assert.deepEqual(featureTargets(ARM64_FEATURE_WORKFLOW_BLOB), fiveTargets);
-  assert.ok(Object.isFrozen(featureTargets(ARM64_FEATURE_WORKFLOW_BLOB)));
+  for (const blob of [ARM64_FEATURE_WORKFLOW_BLOB, FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB]) {
+    assert.equal(FEATURE_PRODUCERS.get(blob), true);
+    assert.deepEqual(featureTargets(blob), fiveTargets);
+    assert.ok(Object.isFrozen(featureTargets(blob)));
+  }
   assert.throws(() => featureTargets(B), /Unreviewed feature workflow/);
   assert.throws(() => featureTargets(LEGACY_FEATURE_WORKFLOW_BLOB), /Legacy feature producer/);
 });
@@ -122,21 +134,58 @@ test("approved fork runs keep the five-target protected Dev evidence contract", 
     f.run.pull_requests = [];
     return f;
   };
-  const actual = fromFork().verify();
-  assert.equal(actual.workflowBlob, FORK_FEATURE_WORKFLOW_BLOB);
-  assert.equal(actual.jobs.length, 8);
-  assert.equal(fixture(FORK_FEATURE_WORKFLOW_BLOB).verify().jobs.length, 8);
   assert.throws(() => fromFork(ARM64_FEATURE_WORKFLOW_BLOB).verify(), /reviewed fork feature producer/);
-  const other = fromFork();
-  other.run.head_repository = { ...fork, id: 102 };
-  assert.throws(() => other.verify(), /another repository/);
-  const stale = fromFork();
-  let reads = 0;
-  assert.throws(() => verifyAcceptedDev(input, endpoint => {
-    const value = stale.request(endpoint);
-    if (endpoint === "pulls/17" && ++reads === 2) value.head.repo.id = 102;
-    return value;
-  }, job => stale.logs[job]), /Feature fork changed/);
+  for (const blob of [FORK_FEATURE_WORKFLOW_BLOB, APPKIT_FEATURE_WORKFLOW_BLOB]) {
+    const actual = fromFork(blob).verify();
+    assert.equal(actual.workflowBlob, blob);
+    assert.equal(actual.jobs.length, 8);
+    assert.equal(fixture(blob).verify().jobs.length, 8);
+    const other = fromFork(blob);
+    other.run.head_repository = { ...fork, id: 102 };
+    assert.throws(() => other.verify(), /another repository/);
+    const stale = fromFork(blob);
+    let reads = 0;
+    assert.throws(() => verifyAcceptedDev(input, endpoint => {
+      const value = stale.request(endpoint);
+      if (endpoint === "pulls/17" && ++reads === 2) value.head.repo.id = 102;
+      return value;
+    }, job => stale.logs[job]), /Feature fork changed/);
+  }
+});
+
+test("the AppKit producer cannot reuse a pre-AppKit receipt or skip the Apple Silicon gate", () => {
+  const old = fixture(FORK_FEATURE_WORKFLOW_BLOB);
+  old.workflowBlob = APPKIT_FEATURE_WORKFLOW_BLOB;
+  assert.throws(() => old.verify(), /Missing or ambiguous gate: Check Bamboo AppKit/);
+  for (const status of ["failure", "cancelled", "skipped", "neutral", "in_progress", "duplicate"]) {
+    const f = fixture(APPKIT_FEATURE_WORKFLOW_BLOB);
+    const job = f.jobs.find(job => job.name === appleJob);
+    const gate = job.steps.find(step => step.name === appKitGate);
+    if (status === "duplicate") job.steps.push({ ...gate, number: 99 });
+    else if (status === "in_progress") gate.status = status;
+    else gate.conclusion = status;
+    assert.throws(() => f.verify(), /gate: Check Bamboo AppKit/, status);
+  }
+});
+test("only the Apple Silicon job can execute the AppKit gate", () => {
+  for (const target of fiveTargets.filter(target => target !== "aarch64-apple-darwin")) {
+    const f = fixture(APPKIT_FEATURE_WORKFLOW_BLOB);
+    const job = f.jobs.find(job => job.name === `Unit and E2E (${target})`);
+    job.steps.find(step => step.name === appKitGate).conclusion = "success";
+    timed(job);
+    assert.throws(() => f.verify(), /AppKit gate/, target);
+  }
+});
+test("a copied AppKit job retains the original execution and cannot mask a later skipped gate", () => {
+  const f = fixture(APPKIT_FEATURE_WORKFLOW_BLOB);
+  f.run.run_attempt = 2;
+  const original = f.jobs.find(job => job.name === appleJob);
+  const logical = { ...structuredClone(original), id: 501, run_attempt: 2 };
+  f.jobs.push(logical);
+  const proof = f.verify({ attempt: 2 }).jobs.find(job => job.name === appleJob);
+  assert.deepEqual(proof, { id: original.id, name: appleJob, attempt: 1, logical: { id: 501, attempt: 2 } });
+  logical.steps.find(step => step.name === appKitGate).conclusion = "skipped";
+  assert.throws(() => f.verify({ attempt: 2 }), /Unsuccessful gate: Check Bamboo AppKit/);
 });
 
 test("job names cannot select a different feature workflow contract", () => {
