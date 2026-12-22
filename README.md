@@ -1,37 +1,54 @@
 # Bodhi AI
 
-[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/bodhi-ai/)
+[Download](https://github.com/bigduu/Bodhi-AI/releases/latest) · [First task](#run-your-first-task) · [Updates](#update-your-workspace) · [Build from source](docs/development.md) · [简体中文](README.zh-CN.md)
 
-[Download Bodhi](https://github.com/bigduu/Bodhi-AI/releases/latest) · [简体中文](README.zh-CN.md)
+Bodhi is an open-source desktop app for working with an AI agent in a project folder. Choose your model, ask the agent to read or change files, and inspect the commands it runs. Review approval requests right in the conversation.
 
-Bodhi is an open-source desktop agent for your projects. Pick a folder and a model, then ask it to read files, run commands, or make changes. Review its tool calls and approvals in the chat.
+![Bodhi reads a project README and shows the test command along with the source file.](docs/demos/first-task-en.gif)
 
-![Bodhi's English interface showing a file read and the test command it found.](docs/demos/first-task-en.gif)
-
-Recorded in Bodhi 2026.11.39 on macOS with a local model and a sample project.
+In this sample project, Bodhi finds `python3 -m unittest discover -s tests` without running it. Recorded in the Lotus Next web interface with simulated Bamboo events and no model call.
 
 ## Install
 
-The release has installers for Apple Silicon Macs (macOS 13.5+), Windows x64 and ARM64, and Linux x64 and ARM64.
+[Choose an installer](https://github.com/bigduu/Bodhi-AI/releases/latest) for macOS 13.5+ on Apple Silicon, Windows (x64 or ARM64), or Linux (x64 or ARM64).
 
-On Apple Silicon Macs or APT-based Linux x64, you can also install from the terminal.
+On first launch, Bodhi downloads and starts the [Bamboo engine](https://github.com/bigduu/Bamboo-agent) and loads the [Lotus Next interface](https://github.com/bigduu/lotus-next). You can manage both components from the app.
+
+<details>
+<summary>Terminal installation, Homebrew and download settings</summary>
+
+The [terminal installer](https://bigduu.github.io/Pavilion/install.sh) supports Apple Silicon Macs and APT-based Linux x64.
 
 ```sh
 curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://bigduu.github.io/Pavilion/install.sh | sh
 ```
 
-Bodhi is also available through the [Homebrew tap](https://github.com/bigduu/homebrew-tap). Open **Download settings** during startup or in **Versions and Updates** to change the download source or proxy, then retry. See the [settings implementation](src-tauri/src/component_download/settings.rs) and [download tests](src-tauri/src/component_download/tests.rs) for URL validation, fallback and integrity checks.
+On Apple Silicon Macs you can also use the [Homebrew tap](https://github.com/bigduu/homebrew-tap).
+
+If a component download stalls, open **Download settings** at startup or in **Help → Versions and Updates**. Change the source or proxy, save, and retry. [Source selection and fallback](docs/component-releasing.md#applying-an-update-in-bodhi) · [Settings implementation](src-tauri/src/component_download/settings.rs) · [Download tests](src-tauri/src/component_download/tests.rs)
+
+</details>
 
 ## Run your first task
 
-1. Open Bodhi and wait for the components to download.
-2. Open **Settings → Provider**. Add a provider, enter its key, add a model, and save. Under **Default model preferences**, choose it for **Chat**, then select **Verify and use model** or **Save preferences**, as shown.
-3. Open a conversation and pick a project folder. Try this with a project that documents its test command.
+1. In **Settings → Provider**, add your provider, API key and model, then save.
+2. In **Default model preferences**, choose the model for **Chat**. Select **Verify and use model** or **Save preferences**, as shown.
+3. Start a chat and select a project whose README documents how to run tests. Try this request.
 
-   > Read this project's README and tell me the command to run its tests. Leave the files unchanged.
+> Read the README and show me the test command. Don't run it or edit any files.
 
-Sessions are saved on your computer. The model provider and remote tools you set up may receive task data.
+Expand the file read to check the result. If you've cloned this repository, the command for Bodhi's build scripts is `npm run test:build`. When you're ready, ask the agent to run it and explain any failures.
 
-## Docs
+Sessions are stored on your computer. Your model provider and any remote tools you configure may receive file contents and command output.
 
-[Updates and rollback](docs/component-releasing.md#applying-an-update-in-bodhi) · [Build from source](docs/development.md) · [Bamboo runtime](https://github.com/bigduu/Bamboo-agent) · [MIT](LICENSE)
+## Update your workspace
+
+Open **Help → Versions and Updates** and select **Check for updates**. If a separate Lotus Next update is available, expand **Release notes** to see what changed, then choose **Download update**. Once verified, select **Refresh and update Lotus**. The workspace refreshes while Bodhi and Bamboo keep running.
+
+![Bodhi checks for updates and shows the new Lotus Next version while the Bamboo version stays the same.](docs/demos/update-lotus-en.gif)
+
+*Bodhi's update window recorded in a browser with simulated download and version data. No update was installed.*
+
+[Updates and rollback](docs/component-releasing.md#applying-an-update-in-bodhi) · [Desktop development](docs/development.md) · [Project overview](https://github.com/bigduu/Zenith) · [MIT license](LICENSE)
+
+[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/bodhi-ai/)
