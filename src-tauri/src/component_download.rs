@@ -5,7 +5,7 @@ mod pinned;
 mod settings;
 
 pub use pinned::download_pinned;
-pub(crate) use settings::{npm_cdn_redirect, DownloadSettings, DownloadSource};
+pub(crate) use settings::{npm_cdn_redirect, DownloadSettings, DownloadSource, NPM_MIRROR};
 
 use crate::bamboo_profile::{create_directory, is_link, open_state_file, Profile};
 use crate::component_channel::Asset;

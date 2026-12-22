@@ -174,6 +174,7 @@ fn auto_is_only_the_unsaved_default_and_never_changes_a_saved_source() {
     for source in [
         DownloadSource::GitHub,
         DownloadSource::Npm,
+        DownloadSource::NpmMirror,
         DownloadSource::Auto,
     ] {
         let saved = DownloadSettings {
