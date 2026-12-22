@@ -97,22 +97,37 @@ test("fork feature CI stays on GitHub-hosted read-only PR jobs without shared ca
   }
 });
 
-test("the AppKit producer adds only the Apple Silicon helper checks to the reviewed fork workflow", () => {
-  if (workflowBlob !== APPKIT_FEATURE_WORKFLOW_BLOB) return;
-  const step = `      - name: Check Bamboo AppKit helpers and assembly policy
-        if: matrix.target == 'aarch64-apple-darwin'
-        working-directory: native-macos
-        env:
-          PATH: /usr/bin:/bin:/usr/sbin:/sbin
-        run: |
-          python3 -B -m unittest test_assembly.InputTests test_desktop
-          python3 -B browser-tools/tests/test_browser_tools.py
-          swiftc -warnings-as-errors -typecheck browser-host/*.swift browser-tools/ExtensionStore.swift browser-tools/Policy.swift
-
-`;
-  const native = job("native-tests");
-  assert.ok(native.includes("          NODE\n\n" + step));
-  assert.equal(blobOf(workflow.replace(step, "")), FORK_FEATURE_WORKFLOW_BLOB);
+test("the reviewed five-target producer runs every AppKit check in Apple Silicon debug verification", () => {
+  assert.equal(workflowBlob, FORK_FEATURE_WORKFLOW_BLOB);
+  assert.ok(job("native-tests").includes('run: npm run verify:assembly -- "${{ matrix.target }}" --assembly=debug'));
+  assert.equal(require("../package.json").scripts["verify:assembly"], "node scripts/verify-assembly.cjs");
+  const entrypoint = fs.readFileSync(path.join(__dirname, "verify-assembly.cjs"), "utf8");
+  assert.match(entrypoint, /if \(mode === "--assembly=debug"\) \{[^}]*verifyAppKit\(target\);\s+verifyDebugAssembly\(ROOT, target, receipt\);/);
+  const { verifyAppKit } = require("./verify-assembly.cjs");
+  const target = "aarch64-apple-darwin";
+  const calls = [];
+  const record = (cmd, args, options) => {
+    assert.equal(options.cwd, path.resolve(__dirname, "../native-macos"));
+    assert.equal(options.env.PATH, "/usr/bin:/bin:/usr/sbin:/sbin");
+    calls.push([cmd, ...args]);
+  };
+  for (const other of featureTargets(workflowBlob).filter(t => t !== target)) verifyAppKit(other, record);
+  assert.deepEqual(calls, []);
+  verifyAppKit(target, record);
+  const swift = fs.readdirSync(path.resolve(__dirname, "../native-macos/browser-host"))
+    .filter(name => name.endsWith(".swift")).sort().map(name => "browser-host/" + name);
+  assert.deepEqual(calls, [
+    ["python3", "-B", "-m", "unittest", "test_assembly.InputTests", "test_desktop"],
+    ["python3", "-B", "browser-tools/tests/test_browser_tools.py"],
+    ["swiftc", "-warnings-as-errors", "-typecheck", ...swift, "browser-tools/ExtensionStore.swift", "browser-tools/Policy.swift"],
+  ]);
+  for (let stop = 0; stop < calls.length; stop++) {
+    let index = 0;
+    assert.throws(() => verifyAppKit(target, () => {
+      if (index++ === stop) throw new Error("failed AppKit check");
+    }), /failed AppKit check/);
+    assert.equal(index, stop + 1);
+  }
 });
 
 test("Main executes only the base controller verifier, and all feature jobs skip on Main", () => {

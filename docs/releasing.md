@@ -65,6 +65,12 @@ node scripts/sidecar-bundle-smoke.cjs "$native_target" --assembly=debug
 node scripts/browser-bundle-smoke.cjs "$native_target" "target/$native_target/debug/browser-runtime"
 ```
 
+On Apple Silicon, the required debug assembly verification also runs the
+AppKit assembly, desktop and browser-tool Python tests and typechecks the
+Swift browser host with warnings treated as errors. A failure stops the native
+job. This keeps the feature workflow recognized by the Main controller.
+Historical AppKit workflow receipts still require their standalone step.
+
 The debug checks require the actual sidecar, frontend and browser files copied by
 that Cargo invocation. Missing or changed debug output fails; a staged input or
 an old release bundle is not a fallback. These tests exercise the real actor,
