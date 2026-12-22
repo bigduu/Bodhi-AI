@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 34,
-  "recommendedVersion": "2026.12.30",
+  "revision": 35,
+  "recommendedVersion": "2026.12.31",
   "releases": [
     {
       "release": {
@@ -1378,6 +1378,56 @@
         "Keep the original single-column breakpoint for narrow phones",
         "Merge pull request #1466 from bigduu/codex/ticket-board-resize",
         "另有 45 条提交，完整记录 https://github.com/bigduu/lotus-next/compare/1d60640f5312d37bf67d26fc7fc9656e4b9879a5...d08d078346431f835040fee9c7f301e4492fd236"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.31",
+        "sourceRevision": "01c78b1e8a68b97b7723808316f2a11bc62699a7",
+        "manifestSha256": "b6ceca994ed83571b4099dadd271a4b9dbdd80291d2dfdd8adfdbee5b3367ded",
+        "resourcesSha256": "369e5d02176bf1dec7986333a34f5083dda9f6f6b8e2b7aba7126afbe02ab493",
+        "tarball": {
+          "sha256": "67058530092b6eab7a12a91ccc97c3a89e9667c78a4298bfffaedb12b9a27d4b",
+          "sizeBytes": 4705593
+        }
+      },
+      "changes": [
+        "Track active sibling tools separately from pending results (#1445)",
+        "Show concurrent execution count on collapsed progress rows (#1445)",
+        "feat(project-work): show the saved patrol incident scope",
+        "Merge branch 'dev' into codex/lotus-1467-patrol-incident-fields",
+        "Compose fifteen interactive answer families from typed host and model sources",
+        "Track passive command completions and keep authoring guidance in the root READMEs",
+        "Recognize both Node test summaries and refine board and patch presentation",
+        "Merge pull request #1468 from bigduu/codex/lotus-1467-patrol-incident-fields",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-ui-library",
+        "fix(project-work): localize runtime observations and patrol diagnoses",
+        "Merge pull request #1471 from bigduu/codex/lotus-ui-library",
+        "Merge branch 'dev' into codex/lotus-1472-patrol-locales",
+        "Restore group boundaries and align controls across Lotus surfaces",
+        "Compose streaming Lotus v4 answers with linked numeric controls and compact review",
+        "Size each responsive grid from its allocated slot",
+        "Locate the work review screenshot by purpose and provider control",
+        "Merge pull request #1473 from bigduu/codex/lotus-1472-patrol-locales",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-settings-hierarchy",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-ui-v4",
+        "perf(chat): defer the home task template catalog until the dashboard loads",
+        "Merge pull request #1475 from bigduu/codex/lotus-settings-hierarchy",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-ui-v4",
+        "Merge branch 'dev' into codex/lotus-1478-defer-home-templates",
+        "Load inline diff highlights with the review stylesheet",
+        "Merge pull request #1479 from bigduu/codex/lotus-1478-defer-home-templates",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-ui-v4",
+        "feat: show recorded patrol decisions separately from delivery (#1480)",
+        "Merge pull request #1477 from bigduu/codex/lotus-ui-v4",
+        "Merge remote-tracking branch 'origin/dev' into codex/lotus-1480-saved-patrol-timeline",
+        "test and localize the assignment authority epoch across patrol views",
+        "Merge pull request #1481 from bigduu/codex/lotus-1480-saved-patrol-timeline",
+        "Merge branch 'dev' into codex/lotus-1445-status-integration",
+        "fix(chat): keep concurrent progress through interleaved output",
+        "Merge pull request #1447 from bigduu/codex/1445-concurrent-tool-status",
+        "feat(inspector): show recorded merge and issue closure times",
+        "Merge pull request #1483 from bigduu/codex/lotus-1482-delivery-event-times"
       ]
     }
   ]
