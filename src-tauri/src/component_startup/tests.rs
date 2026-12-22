@@ -69,6 +69,20 @@ struct Bootstrap {
 
 #[tokio::test]
 async fn published_thin_bootstrap_is_bootable_on_native_target() {
+    verify_published_bootstrap(None).await;
+}
+
+#[tokio::test]
+#[ignore = "downloads published components via the Alibaba Cloud mirror"]
+async fn published_thin_bootstrap_via_npmmirror() {
+    verify_published_bootstrap(Some(DownloadSettings {
+        source: crate::component_download::DownloadSource::NpmMirror,
+        ..Default::default()
+    }))
+    .await;
+}
+
+async fn verify_published_bootstrap(settings: Option<DownloadSettings>) {
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let path = source.join("component-bootstrap.json");
     let bytes = match fs::read(path) {
@@ -84,6 +98,9 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
     let profile_path = dir.path().join("component-profile");
     fs::create_dir(&profile_path).unwrap();
     let profile = Profile::open(&profile_path).unwrap();
+    if let Some(settings) = settings {
+        journal::save_settings(&profile, &settings).unwrap();
+    }
     let manager = Manager::new(profile.clone()).unwrap();
     let pair = manager.choose().await.unwrap();
     let identity = pair.identity();

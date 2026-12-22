@@ -2,14 +2,15 @@ use reqwest::{redirect::Policy, Client, ClientBuilder, Proxy, Url};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
+pub(crate) const NPM_MIRROR: &str = "https://registry.npmmirror.com";
+
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum DownloadSource {
     Auto,
-    // Actual transport labels for progress only, never saved preferences.
+    // Tencent is only a progress label, never a saved preference.
     #[serde(skip_deserializing)]
     Tencent,
-    #[serde(skip_deserializing)]
     NpmMirror,
     #[default]
     #[serde(rename = "github")]
@@ -32,13 +33,18 @@ pub(crate) struct DownloadSettings {
 
 impl DownloadSettings {
     pub fn uses_npm(&self) -> bool {
-        matches!(self.source, DownloadSource::Auto | DownloadSource::Npm)
+        matches!(
+            self.source,
+            DownloadSource::Auto | DownloadSource::Npm | DownloadSource::NpmMirror
+        )
     }
 
     pub fn registry_override(&self) -> Option<&str> {
-        self.npm_registry_url
-            .as_deref()
-            .filter(|_| self.source == DownloadSource::Npm)
+        match self.source {
+            DownloadSource::NpmMirror => Some(NPM_MIRROR),
+            DownloadSource::Npm => self.npm_registry_url.as_deref(),
+            _ => None,
+        }
     }
 
     pub fn validated(mut self) -> Result<Self, String> {
@@ -79,7 +85,7 @@ impl DownloadSettings {
         use DownloadSource::*;
         let github = official.host_str() == Some("github.com");
         match (self.source, github) {
-            (Auto | Npm, _) if official.host_str() == Some("registry.npmjs.org") => {
+            (Auto | Npm | NpmMirror, _) if official.host_str() == Some("registry.npmjs.org") => {
                 let selected = match self.registry_override() {
                     Some(base) => {
                         let mut url = mirror(base)?;
@@ -92,9 +98,14 @@ impl DownloadSettings {
                     }
                     None => official.clone(),
                 };
-                Ok((selected, Some(Npm)))
+                let label = if self.source == NpmMirror {
+                    NpmMirror
+                } else {
+                    Npm
+                };
+                Ok((selected, Some(label)))
             }
-            (Npm, false) => {
+            (Npm | NpmMirror, false) => {
                 Err("The selected component is not available through npm Registry.".into())
             }
             (Custom, _) => {

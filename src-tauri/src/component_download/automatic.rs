@@ -13,7 +13,7 @@ const MIRRORS: [(DownloadSource, &str); 2] = [
         DownloadSource::Tencent,
         "https://mirrors.cloud.tencent.com/npm",
     ),
-    (DownloadSource::NpmMirror, "https://registry.npmmirror.com"),
+    (DownloadSource::NpmMirror, super::NPM_MIRROR),
 ];
 const WINDOW: Duration = Duration::from_millis(1250);
 const SAMPLE: u64 = 8192;
@@ -146,6 +146,17 @@ pub(super) async fn plan(
 ) -> Result<Vec<Route>, String> {
     let (url, source) = settings.route(official)?;
     let mut routes = vec![Route::new(settings, official, url, source)?];
+    // A new platform tarball may reach npm before the mirror CDN. Keep
+    // the same approved archive identity and retry directly without probing.
+    if !complete && source == Some(DownloadSource::NpmMirror) {
+        routes.push(Route::new(
+            settings,
+            official,
+            official.clone(),
+            Some(DownloadSource::Npm),
+        )?);
+        return Ok(routes);
+    }
     if complete
         || settings.source != DownloadSource::Auto
         || source != Some(DownloadSource::Npm)
@@ -280,6 +291,32 @@ mod tests {
             ],
             target
         ));
+    }
+
+    #[tokio::test]
+    async fn pinned_npmmirror_uses_the_same_official_archive_as_fallback() {
+        let settings: DownloadSettings = serde_json::from_str(
+            r#"{"source":"npm-mirror","npmRegistryUrl":"https://custom.example/npm"}"#,
+        )
+        .unwrap();
+        assert!(settings.uses_npm());
+        assert_eq!(settings.registry_override(), Some(super::super::NPM_MIRROR));
+        let official =
+            Url::parse("https://registry.npmjs.org/@bigduu/lotus-next/-/lotus-next-1.2.3.tgz")
+                .unwrap();
+        let routes = plan(&settings, &official, 1234, false).await.unwrap();
+        assert_eq!(routes.len(), 2);
+        assert_eq!(routes[0].source, Some(DownloadSource::NpmMirror));
+        assert_eq!(routes[0].url.host_str(), Some("registry.npmmirror.com"));
+        assert_eq!(routes[0].url.path(), official.path());
+        assert_eq!(routes[1].source, Some(DownloadSource::Npm));
+        assert_eq!(routes[1].url, official);
+        let github =
+            Url::parse("https://github.com/bigduu/Bamboo-agent/releases/download/v1/foo").unwrap();
+        assert_eq!(
+            settings.route(&github).unwrap(),
+            (github, Some(DownloadSource::GitHub))
+        );
     }
 
     #[tokio::test]
