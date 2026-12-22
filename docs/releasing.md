@@ -145,9 +145,12 @@ normal Bodhi feature and release process.
 Distribute the receipt from a trusted project source. It supplies the compatibility
 decision and a digest that selects the exact published `bamboo-sidecars-v2.json`
 or `bamboo-sidecars-v3.json` asset. The manifest's schema must match its filename.
-Both use the same receipt format. Bodhi verifies the selected binary's size and
-hash, checks its version, and verifies the managed process and Lotus index on
-startup. A failed download leaves the current selection in place. Bodhi keeps
+Both use the same receipt format. During staging, Bodhi verifies the executable's
+size, SHA-256 and native header without running it. After the owned Bamboo
+process binds its port, Bodhi checks `/api/v1/health`, requires `/readyz` to
+report `ok` and the exact selected or bundled version, and verifies the Lotus
+index before opening the workspace. A failed download leaves the current
+selection in place. Bodhi keeps
 the selection and minimum started Bamboo version with the data profile. Keep
 its `.bodhi-kernel` directory when moving or restoring a profile. If the
 selected artifact is missing, import the same receipt to repair it, or use a
@@ -160,8 +163,8 @@ For GitHub downloads, Bodhi checks the selected release's
 `bamboo-executable-downloads-v1.json` for a native `.gz` asset. The
 manifest identifies the approved Bamboo source, version and executable
 manifest. Bodhi verifies the archive's size and hash, then limits expansion to
-the approved executable size and checks the expanded SHA-256 before the normal
-native and version checks. Missing or unavailable companion metadata and HTTP
+the approved executable size and checks the expanded SHA-256 before the
+native header check. Missing or unavailable companion metadata and HTTP
 404 from a compressed asset fall back to the raw GitHub executable. Invalid
 metadata or archive bytes stop staging. Selecting npm continues to try the npm
 package first.

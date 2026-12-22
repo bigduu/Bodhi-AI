@@ -93,13 +93,13 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
         .local_addr()
         .unwrap()
         .port();
-    let mut child = std::process::Command::new(prepared.kernel.executable);
+    let mut child = std::process::Command::new(&prepared.kernel.executable);
     child.env_clear().envs(
         ["PATH", "SystemRoot", "SYSTEMROOT", "TEMP", "TMP", "LANG"]
             .into_iter()
             .filter_map(|name| std::env::var_os(name).map(|value| (name, value))),
     );
-    if let Some([node, host, browser]) = prepared.browser {
+    if let Some([node, host, browser]) = prepared.browser.clone() {
         child
             .env("BAMBOO_BROWSER_NODE", node)
             .env("BAMBOO_BROWSER_HOST_SCRIPT", host)
@@ -122,7 +122,7 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
         ])
         .arg(&profile.data)
         .arg("--static-dir")
-        .arg(prepared.frontend.static_dir.unwrap());
+        .arg(prepared.frontend.static_dir.as_ref().unwrap());
     let runtime = crate::sidecar::SidecarState::default();
     let writer = profile.writer().unwrap();
     let _lease = writer.try_clone().unwrap();
@@ -130,18 +130,7 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
     let status = runtime
         .start(child, writer, port, Some(&profile.state_dir))
         .unwrap();
-    let readiness = crate::sidecar::wait_for_health(
-        port,
-        60,
-        Some(&status),
-        prepared.frontend.index_hash.as_deref(),
-    )
-    .await;
-    let version = if readiness.is_ok() {
-        crate::sidecar::owned_version(port, &status).await
-    } else {
-        Err("Cannot start the published pair".into())
-    };
+    let readiness = verify_owned_component(port, &status, &pair, &prepared, 60).await;
     #[cfg(unix)]
     runtime
         .stop_for_update(Duration::from_secs(90))
@@ -150,7 +139,6 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
     #[cfg(not(unix))]
     runtime.stop().await.unwrap();
     readiness.unwrap();
-    assert_eq!(version.unwrap(), pair.bamboo.version);
     drop(_lease);
     assert!(profile.writer().is_ok());
     crate::sidecar::require_available_port(port).unwrap();

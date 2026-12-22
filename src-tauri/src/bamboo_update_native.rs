@@ -87,6 +87,66 @@ fn bamboo_command(
     command
 }
 
+// Run explicitly on the staged native assembly. Each copy has a fresh file
+// identity, so an earlier version probe cannot warm the platform's launch cache.
+#[cfg(target_os = "macos")]
+#[tokio::test]
+#[ignore = "starts four cold copies of the real bundled sidecar in isolated profiles"]
+async fn concurrent_cold_starts_validate_the_serving_process() {
+    let executable = std::env::current_exe().unwrap();
+    let assembly = executable.parent().unwrap().parent().unwrap();
+    let receipt = fs::read(assembly.join("frontend/receipt.json")).unwrap();
+    let lock: Value = serde_json::from_str(BUNDLED_LOCK.unwrap()).unwrap();
+    let expected = lock["version"].as_str().unwrap();
+    let mut starts = Vec::new();
+    for _ in 0..4 {
+        let scratch = tempfile::tempdir().unwrap();
+        let profile = Profile::open(scratch.path()).unwrap();
+        let frontend = crate::frontend::resolve_profile(assembly, &receipt, &profile).unwrap();
+        let binary = scratch.path().join("bamboo");
+        let mut input = fs::File::open(assembly.join("bamboo")).unwrap();
+        let mut output = fs::File::create(&binary).unwrap();
+        std::io::copy(&mut input, &mut output).unwrap();
+        output
+            .set_permissions(input.metadata().unwrap().permissions())
+            .unwrap();
+        drop(output);
+        starts.push(async move {
+            let port = TcpListener::bind(("127.0.0.1", 0))
+                .unwrap()
+                .local_addr()
+                .unwrap()
+                .port();
+            let runtime = DesktopRuntime(SidecarState::default());
+            let command = bamboo_command(
+                &profile,
+                &binary,
+                frontend.static_dir.as_ref().unwrap(),
+                scratch.path(),
+                port,
+            );
+            let start = std::time::Instant::now();
+            let owner = runtime
+                .0
+                .start(command, profile.writer().unwrap(), port, None)
+                .unwrap();
+            sidecar::wait_for_owned_health(
+                port,
+                60,
+                frontend.index_hash.as_deref(),
+                &owner,
+                expected,
+            )
+            .await
+            .unwrap();
+            eprintln!("Cold Bamboo {expected} ready after {:?}", start.elapsed());
+            runtime.0.stop().await.unwrap();
+            assert!(profile.writer().is_ok());
+        });
+    }
+    futures_util::future::join_all(starts).await;
+}
+
 #[tokio::test]
 async fn signed_lotus_update_reuses_the_same_owned_bamboo_and_profile() {
     let native_assembly = std::env::var("BAMBOO_SIDECAR_SOURCE").as_deref() == Ok("release")
@@ -241,15 +301,9 @@ async fn published_kernel_update_preserves_profile_on_native_assembly() {
     assert!(artifacts.next().is_none());
     check_artifact(&artifact).unwrap();
     let baseline = scratch.path().join(binary_asset());
-    install_binary(
-        &client,
-        &base,
-        &baseline,
-        &artifact,
-        baseline_release.version,
-    )
-    .await
-    .unwrap();
+    install_binary(&client, &base, &baseline, &artifact)
+        .await
+        .unwrap();
 
     let port = TcpListener::bind(("127.0.0.1", 0))
         .unwrap()
@@ -300,7 +354,6 @@ async fn published_kernel_update_preserves_profile_on_native_assembly() {
         bodhi_version: "0.0.0".into(),
         lotus_manifest_sha256: lotus.clone(),
         bundled_version: old_version.clone(),
-        bundled_binary: baseline,
         running_version: Mutex::new(None),
     };
     updates.mark_ready(old_version, old_status);
@@ -330,7 +383,7 @@ async fn published_kernel_update_preserves_profile_on_native_assembly() {
     let staged = ProfileState::read(&profile).unwrap();
     assert!(staged.selection.is_none() && staged.started_version.is_none());
     assert!(
-        updates.prepare_launch().await.unwrap().is_none(),
+        updates.prepare_launch().unwrap().is_none(),
         "staging alone must not activate even on relaunch"
     );
     let context = ActivationContext {
@@ -400,6 +453,38 @@ async fn published_kernel_update_preserves_profile_on_native_assembly() {
     assert!(retry.pending.as_ref() == Some(candidate) && retry.started_version.is_none());
     assert!(updates.verify_running(port, Some(&index)).await.is_err());
     drop(surviving_writer);
+
+    // Emulate a release that passes artifact checks but serves an unexpected
+    // runtime. Stopping it must release the profile for a retry of the same pin.
+    let wrong_version = updates
+        .activate(
+            candidate,
+            &runtime.0,
+            context,
+            async |_| {
+                Ok(bamboo_command(
+                    &profile,
+                    &baseline,
+                    &frontend,
+                    scratch.path(),
+                    port,
+                ))
+            },
+            |_| panic!("wrong version reached page restore"),
+        )
+        .await
+        .unwrap_err();
+    assert!(
+        wrong_version.contains(baseline_release.version),
+        "{wrong_version}"
+    );
+    assert!(wrong_version.contains(candidate_version), "{wrong_version}");
+    assert!(profile.writer().is_ok());
+    assert!(sidecar::require_available_port(port).is_ok());
+    assert!(updates.verify_running(port, Some(&index)).await.is_err());
+    let retry = ProfileState::read(&profile).unwrap();
+    assert!(updates.activation_target(&retry, context.locale).unwrap() == candidate);
+    assert!(retry.require_kernel(baseline_release.version).is_err());
 
     let active = updates
         .activate(
