@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 39,
-  "recommendedVersion": "2026.12.30",
+  "revision": 40,
+  "recommendedVersion": "2026.12.31",
   "releases": [
     {
       "release": {
@@ -5466,6 +5466,168 @@
         "perf(engine): back off repeated lesson lookup timeouts (#4585)",
         "Merge pull request #4586 from bigduu/codex/bamboo-4585-repeated-lesson-timeout",
         "另有 78 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/2c825a23296367ffd1c794b3fdf04bebeb5a8dd7...9b85b6b65c0d0d5416d4bc937138af46ab5a230f"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.31",
+        "sourceRevision": "48a3e7bb84eca213ac03ef9c85c0ba7a77edf1c0",
+        "manifest": {
+          "sha256": "924defb34ab3a1243b84891c3db69ef8eaf042f8c3d9691294b4dbd9e16107e4",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "faa20da9402c0bc999dd7084c9673f012c2d094459d9db8a564d5f5cd9e7f730",
+          "sizeBytes": 57307
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "5a2dd77f9954c269fca01e5d84291db51691c6232ee9ab6b426c0956616557dd",
+              "sizeBytes": 312116640
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "afaac7d86f43b7e0e1360f3d11af9f97cb1ca6a246a195d8021993778703c755",
+                "sizeBytes": 135221966
+              },
+              "receiptSha256": "eafff6c2d53203c3a6dbc19909ee73e45d8b02a4ae03098cce56686896584d18"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "418d4cd71c87680b3bd1556c4453e846465f980daa9609a1a9d9d51fc295b6c8",
+              "sizeBytes": 192109568
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "a2541b285c62de354ef2ee5354b084f3723764f4b9b7c703641a98de9672fe6d",
+                "sizeBytes": 154104524
+              },
+              "receiptSha256": "8f7888b78bf680dc3248d0d45e70f816133f8161d9b611e2cb919302af79e142"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "0cffe7eecad19c89e695dbf3da2ed1c9feb22e2f2286e2415b157b9024e22dc9",
+              "sizeBytes": 305544176
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "0f41fe48484c416b1211725b6c81ce12da890514e090bd15be3567fb8a72c919",
+                "sizeBytes": 163876168
+              },
+              "receiptSha256": "90dbb1088b51fb8938daf169b610758ec493a23e0574ea9b7bc6f61a0997f03b"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "ec0860b3d93acffcce2b767d5ba22fc031381e13fde5aa60c2d7fc4fe58d94d7",
+              "sizeBytes": 218257920
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "b018bde3c6ba7ebb159fcfff79333dbeedbf86e8a440d39e19e014eda0ffac76",
+                "sizeBytes": 158167222
+              },
+              "receiptSha256": "35855a4d3cb0be31119375849bf5ce776d404e5e9c417f7a32443c8a7ee19e3f"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "5300ea9e426da264f46f10b57b85a497224230f715910c104dd35bc216a0f39e",
+              "sizeBytes": 317646312
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "d7cb141eb14ae4d8b48d503b3f66df7c210fcabad68738c95c0aaa5a5e4b54bb",
+                "sizeBytes": 156692594
+              },
+              "receiptSha256": "04bb6b582019cb210fbbc1e7d302c7bdb2068cbb6493c099a1de472006c9afff"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "Carry terminal check facts through ACP errors and align optional prediction guidance",
+        "Exercise live evidence without inferring transformations and bind contrasts to tracked outputs",
+        "Distinguish checkpoint remeasurement from shell replay",
+        "Merge branch 'dev' into fix/1800-cookie-transport-authority",
+        "Merge branch 'dev' into dependabot/cargo/quick_cache-0.8.0",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Remove redundant unit expression in CLI diagnostic branch",
+        "Merge pull request #4593 from bigduu/bamboo/fix/4592-macos-process-fixture",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1836-actor-host-readiness",
+        "Merge commit '880d3eba95a301c6d86a1d6cd0e0149e82ee2239' into codex/verification-boundaries-ci",
+        "Merge remote-tracking branch 'origin/dev' into bamboo/fix/4594-recover-2026-12-30",
+        "Merge branch 'dev' into fix/1800-cookie-transport-authority",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "Merge branch 'dev' into dependabot/cargo/quick_cache-0.8.0",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge pull request #4595 from bigduu/bamboo/fix/4594-recover-2026-12-30",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-1836-actor-host-readiness",
+        "Merge commit '182de5a3fa5000daa7ad9bcdf6824ffdce5feb21' into codex/verification-boundaries-ci",
+        "Merge branch 'dev' into fix/1800-cookie-transport-authority",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "Merge pull request #4589 from bigduu/codex/bamboo-1836-actor-host-readiness",
+        "Merge commit '20d44cfff43c8f4909fb96f63fe528781a880d1f' into codex/verification-boundaries-ci",
+        "test: let Actor recovery and MVP Hosts bind their own listeners (#4599)",
+        "Merge branch 'dev' into dependabot/cargo/quick_cache-0.8.0",
+        "Merge branch 'dev' into fix/1800-cookie-transport-authority",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "Merge pull request #4597 from bigduu/codex/verification-boundaries",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4599-actor-owned-listeners",
+        "Merge branch 'dev' into fix/1800-cookie-transport-authority",
+        "Merge branch 'dev' into dependabot/cargo/quick_cache-0.8.0",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "Merge pull request #4600 from bigduu/codex/bamboo-4599-actor-owned-listeners",
+        "feat: expose saved patrol timeline and diagnostic advice to the owner (#4602)",
+        "Merge branch 'dev' into fix/1800-cookie-transport-authority",
+        "Merge branch 'dev' into dependabot/cargo/quick_cache-0.8.0",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "test: preserve event ordering in the saved diagnosis fixture",
+        "Merge pull request #4578 from xiaowen3168/fix/1800-cookie-transport-authority",
+        "Merge branch 'dev' into dependabot/cargo/quick_cache-0.8.0",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4602-patrol-incident-timeline",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge pull request #4031 from bigduu/dependabot/cargo/quick_cache-0.8.0",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4602-patrol-incident-timeline",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge pull request #4603 from bigduu/codex/bamboo-4602-patrol-incident-timeline",
+        "Merge branch 'dev' into dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge pull request #4569 from bigduu/dependabot/cargo/cargo-minor-patch-28ea54bfda",
+        "fix(storage): start native Child input leases under the writer and Inbox guards (#4605)",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge pull request #4606 from bigduu/codex/bamboo-4559-external-inbox-admission",
+        "Merge branch 'dev' into dependabot/cargo/jsonschema-0.66.1",
+        "Merge pull request #4573 from bigduu/dependabot/cargo/jsonschema-0.66.1",
+        "Restore lightweight headless acceptance and bound review to observed failures (#4607)",
+        "Limit acceptance checks to native foreground commands and preserve reminders in previews",
+        "Keep headless comparison guidance in one provider message",
+        "Merge pull request #4608 from bigduu/codex/ship-lightweight-acceptance",
+        "另有 30 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/9b85b6b65c0d0d5416d4bc937138af46ab5a230f...48a3e7bb84eca213ac03ef9c85c0ba7a77edf1c0"
       ]
     }
   ]
