@@ -1,4 +1,4 @@
-//! Independent, Bodhi-managed stable component approvals.
+//! Verified recommendations from the producers or the legacy reviewed catalogs.
 use super::{
     bamboo_version, notes, producer_client, read_bounded_body, read_error, validate_bamboo_release,
     validate_lotus_release, BambooRelease, LotusRelease, ReleaseCheckError, MAX_CHANNEL_BYTES,
@@ -27,8 +27,7 @@ pub(crate) struct StableEntry<T> {
 
 #[derive(Debug)]
 pub(crate) struct StableCatalog<T> {
-    pub(crate) revision: u64,
-    pub(crate) digest: String,
+    pub(crate) checkpoint: Option<(u64, String)>,
     recommended_version: Option<Version>,
     releases: BTreeMap<Version, StableEntry<T>>,
     release_digests: BTreeMap<String, String>,
@@ -111,19 +110,32 @@ async fn download(
     fetch(&client, url, label).await
 }
 
-type CatalogPair = (
-    Result<StableCatalog<BambooRelease>, ReleaseCheckError>,
-    Result<StableCatalog<LotusRelease>, ReleaseCheckError>,
-);
-
-pub(crate) async fn load_pair(
-    settings: &DownloadSettings,
-    on_fallback: impl FnOnce(NpmFallback) + Send,
-) -> CatalogPair {
-    match super::npm::load_catalog_files(settings, [NPM_BAMBOO, NPM_LOTUS], on_fallback).await {
-        Ok(Some([bamboo, lotus])) => (parse_bamboo(&bamboo), parse_lotus(&lotus)),
-        Ok(None) => tokio::join!(download_bamboo(settings), download_lotus(settings)),
-        Err(error) => (Err(error.clone()), Err(error)),
+impl<T: Serialize> StableCatalog<T> {
+    // An npm tag is mutable and has no Bodhi revision. Keep the exact release
+    // digests in the same journal without synthesizing a catalog sequence.
+    pub(crate) fn from_npm(
+        recommended: (Version, T),
+        retained: Option<(Version, T)>,
+    ) -> Result<Self, ReleaseCheckError> {
+        let recommended_version = Some(recommended.0.clone());
+        let mut releases = BTreeMap::new();
+        let mut release_digests = BTreeMap::new();
+        for (version, release) in std::iter::once(recommended).chain(retained) {
+            release_digests.insert(version.to_string(), release_digest(&release)?);
+            releases.insert(
+                version,
+                StableEntry {
+                    release,
+                    changes: Vec::new(),
+                },
+            );
+        }
+        Ok(Self {
+            checkpoint: None,
+            recommended_version,
+            releases,
+            release_digests,
+        })
     }
 }
 
@@ -225,8 +237,7 @@ fn parse<T: DeserializeOwned + Serialize>(
         .transpose()?;
 
     Ok(StableCatalog {
-        revision: document.revision,
-        digest: format!("{:x}", Sha256::digest(bytes)),
+        checkpoint: Some((document.revision, format!("{:x}", Sha256::digest(bytes)))),
         recommended_version,
         releases,
         release_digests,
@@ -257,8 +268,10 @@ mod tests {
         });
         let bytes = serde_json::to_vec(&document).unwrap();
         let catalog = parse_lotus(&bytes).unwrap();
-        assert_eq!(catalog.revision, 3);
-        assert_eq!(catalog.digest, format!("{:x}", Sha256::digest(&bytes)));
+        assert_eq!(
+            catalog.checkpoint,
+            Some((3, format!("{:x}", Sha256::digest(&bytes))))
+        );
         assert_eq!(catalog.recommended().unwrap().release, recommended);
         assert_eq!(catalog.recommended().unwrap().changes, ["Reviewed update"]);
         assert_eq!(catalog.find(&retained.version).unwrap().release, retained);
@@ -268,7 +281,7 @@ mod tests {
         revised["revision"] = 4.into();
         revised["releases"][0]["changes"] = json!(["Edited release notes"]);
         let edited = parse_lotus(&serde_json::to_vec(&revised).unwrap()).unwrap();
-        assert_ne!(catalog.digest, edited.digest);
+        assert_ne!(catalog.checkpoint, edited.checkpoint);
         assert_eq!(catalog.release_digests(), edited.release_digests());
         revised["releases"][0]["release"]["manifestSha256"] = "f".repeat(64).into();
         let changed = parse_lotus(&serde_json::to_vec(&revised).unwrap()).unwrap();
@@ -374,7 +387,10 @@ mod tests {
             fetch(&client, lotus, "test Lotus catalog"),
         );
         assert!(matches!(bamboo, Err(ReleaseCheckError::Unavailable(_))));
-        assert_eq!(parse_lotus(&lotus.unwrap()).unwrap().revision, 1);
+        assert_eq!(
+            parse_lotus(&lotus.unwrap()).unwrap().checkpoint.unwrap().0,
+            1
+        );
 
         let refused = serve("403 Forbidden", "").await;
         assert!(matches!(

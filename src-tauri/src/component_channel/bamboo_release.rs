@@ -261,7 +261,7 @@ fn verify_manifests(
     })
 }
 
-fn verify_manual_manifests(
+pub(super) fn verify_manual_manifests(
     version: &str,
     sidecar_bytes: &[u8],
     runtime_bytes: &[u8],
@@ -319,7 +319,7 @@ pub(crate) fn read_local_bamboo_manifest(path: &Path) -> Result<(String, Asset),
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use serde_json::{json, Value};
 
@@ -327,7 +327,7 @@ mod tests {
     const SOURCE: &str = "f8f9b0bc98025ae3acd0c771dc98b96e33c1bfba";
     const SHA: &str = "0e9e01b2d19cae262b4171d24bc9a24f297351e9a37c98c27817ac5f1a6de462";
 
-    fn fixture() -> (Value, Value) {
+    pub(in crate::component_channel) fn fixture() -> (Value, Value) {
         let mut sidecars = Vec::new();
         let mut browsers = Vec::new();
         for target in NATIVE_TARGETS {
