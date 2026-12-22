@@ -3,7 +3,7 @@ mod github;
 mod native;
 
 use crate::bamboo_profile::{create_directory, is_link, persist, Profile};
-use crate::bamboo_update::{check_executable_version, RELEASES};
+use crate::bamboo_update::{check_staged_executable_version, RELEASES};
 use crate::component_channel::{npm, Asset, Candidate, NativeArtifact};
 use crate::component_download::{
     copy_local_asset, while_selected, AssetDownloadError, DownloadSettings, DownloadSource,
@@ -165,7 +165,7 @@ async fn install_kernel(
             .map_err(|error| error.to_string())?;
     }
     let file = file.into_temp_path();
-    check_executable_version(&file, version).await?;
+    check_staged_executable_version(&file, version).await?;
     let _update = profile.update_lock()?;
     if verify_cached(&executable, &artifact.executable).is_err() {
         let _writer = match fs::symlink_metadata(&executable) {

@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
@@ -17,6 +17,9 @@ use crate::bamboo_profile::{create_directory, persist, Profile};
 use crate::bamboo_update_page::UpdatePage;
 use crate::i18n::{self, Locale};
 use crate::sidecar::{self, SidecarState, StartupStatus};
+
+mod version_probe;
+pub(crate) use version_probe::check_staged_executable_version;
 
 pub const MENU_ID: &str = "install-bamboo-update";
 pub const APPLY_MENU_ID: &str = "apply-bamboo-update";
@@ -486,7 +489,7 @@ impl Updates {
         state.require_kernel(chosen)?;
         if state.selection.is_some() || state.started_version.is_some() {
             if selected.is_none() {
-                check_executable_version(&self.bundled_binary, chosen).await?;
+                version_probe::check_bundled(&self.bundled_binary, chosen).await?;
             }
             if state.started_version.as_deref() != Some(chosen) {
                 // Commit before the process can open or migrate the profile.
@@ -730,25 +733,8 @@ async fn install_binary(
     // Close the writable handle before executing (Linux rejects an open
     // writable executable). The temp path is removed on unsuccessful probes.
     let file = file.into_temp_path();
-    check_executable_version(&file, version).await?;
+    check_staged_executable_version(&file, version).await?;
     persist(file, destination).map_err(|e| e.to_string())
-}
-
-pub(crate) async fn check_executable_version(path: &Path, expected: &str) -> Result<(), String> {
-    let mut cmd = tokio::process::Command::new(path);
-    cmd.arg("--version").stdin(Stdio::null()).kill_on_drop(true);
-    #[cfg(windows)]
-    cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
-    let output = tokio::time::timeout(Duration::from_secs(10), cmd.output())
-        .await
-        .map_err(|_| "The Bamboo version check timed out.")?
-        .map_err(|e| format!("Cannot execute the Bamboo update: {e}"))?;
-    if !output.status.success()
-        || String::from_utf8_lossy(&output.stdout).trim() != format!("bamboo {expected}")
-    {
-        return Err("The downloaded Bamboo executable reports an unexpected version.".into());
-    }
-    Ok(())
 }
 
 async fn download(
