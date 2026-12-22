@@ -14,7 +14,13 @@
 //!    is the half a naive sidecar misses — the reason a backend can outlive a
 //!    force-quit.
 
+mod health;
 pub(crate) mod planned_update;
+
+#[cfg(test)]
+pub(crate) use health::reported_version;
+pub use health::wait_for_health;
+pub(crate) use health::{owned_version, wait_for_owned_health, ReadinessError};
 
 use std::ffi::OsStr;
 use std::fs::{self, File};
@@ -488,99 +494,6 @@ pub async fn backend_already_running(port: u16) -> bool {
         client.get(&url).timeout(Duration::from_secs(1)).send().await,
         Ok(resp) if resp.status().is_success()
     )
-}
-
-/// Poll the backend health endpoint until it returns success or `max_secs`
-/// elapses. Local builds additionally require this child's bound signal and the
-/// exact verified production index; health from another listener is insufficient.
-pub async fn wait_for_health(
-    port: u16,
-    max_secs: u64,
-    owned: Option<&StartupStatus>,
-    index_hash: Option<&str>,
-) -> Result<(), String> {
-    let url = format!("http://127.0.0.1:{port}/api/v1/health");
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(2))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let poll = async {
-        loop {
-            let state = owned
-                .map(|status| status.0.load(Ordering::SeqCst))
-                .unwrap_or(1);
-            if state == 2 {
-                return Err("The managed Bamboo process exited before startup completed.".into());
-            }
-            if state == 1 {
-                if let Ok(resp) = client.get(&url).send().await {
-                    if resp.status().is_success() {
-                        if let Some(expected) = index_hash {
-                            let response = client
-                                .get(format!("http://127.0.0.1:{port}/index.html"))
-                                .send()
-                                .await
-                                .map_err(|e| e.to_string())?;
-                            if !response.status().is_success()
-                                || crate::frontend::hash_bytes(
-                                    &response.bytes().await.map_err(|e| e.to_string())?,
-                                ) != expected
-                            {
-                                return Err("The managed backend did not serve this app's verified Lotus Next index. Startup stopped.".into());
-                            }
-                        }
-                        if owned.is_some_and(|status| status.0.load(Ordering::SeqCst) != 1) {
-                            continue;
-                        }
-                        return Ok(());
-                    }
-                }
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
-    };
-    tokio::time::timeout(Duration::from_secs(max_secs), poll)
-        .await
-        .map_err(|_| {
-            format!("The local engine did not become ready on port {port} within {max_secs}s.")
-        })?
-}
-
-pub(crate) async fn reported_version(port: u16) -> Result<String, String> {
-    #[derive(serde::Deserialize)]
-    struct Ready {
-        status: String,
-        version: String,
-    }
-
-    let ready = reqwest::Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(2))
-        .build()
-        .map_err(|e| e.to_string())?
-        .get(format!("http://127.0.0.1:{port}/readyz"))
-        .send()
-        .await
-        .and_then(reqwest::Response::error_for_status)
-        .map_err(|e| e.to_string())?
-        .json::<Ready>()
-        .await
-        .map_err(|e| e.to_string())?;
-    if ready.status != "ok" {
-        return Err("Bamboo did not report a ready runtime.".into());
-    }
-    Ok(ready.version)
-}
-
-pub(crate) async fn owned_version(port: u16, owner: &StartupStatus) -> Result<String, String> {
-    let version = reported_version(port).await?;
-    if !owner.is_ready() {
-        return Err("The managed Bamboo exited while checking its version.".into());
-    }
-    Ok(version)
 }
 
 #[derive(serde::Deserialize)]

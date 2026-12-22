@@ -460,16 +460,17 @@ async fn verify_owned_component(
     prepared: &Prepared,
     timeout_secs: u64,
 ) -> Result<(), String> {
-    crate::sidecar::wait_for_health(
+    if prepared.kernel.version != pair.bamboo.version {
+        return Err("The prepared Bamboo differs from the approved component release".into());
+    }
+    crate::sidecar::wait_for_owned_health(
         port,
         timeout_secs,
-        Some(owner),
         prepared.frontend.index_hash.as_deref(),
+        owner,
+        &pair.bamboo.version,
     )
     .await?;
-    if crate::sidecar::owned_version(port, owner).await? != prepared.kernel.version {
-        return Err("The running Bamboo differs from the approved component release".into());
-    }
     if pair.producer_release {
         producer_compatibility::prove_live_pair(
             port,

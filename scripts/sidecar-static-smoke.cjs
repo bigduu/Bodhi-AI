@@ -1,6 +1,6 @@
 // Check the real full Bamboo executable against Bodhi's external frontend.
 const assert = require("node:assert/strict");
-const { execFileSync, spawn } = require("node:child_process");
+const { spawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -13,7 +13,7 @@ const {
 } = require("./managed-restart-contract.cjs");
 
 async function smokeStaticOverride({ binary, version, staticDirectory, signal, launch = spawn,
-  readVersion = (file, options) => execFileSync(file, ["--version"], options), timeoutMs = 30000 }) {
+  timeoutMs = 60000 }) {
   assert.match(version, /^[1-9][0-9]*\.[0-9]+\.[0-9]+$/);
   const files = inventory(staticDirectory);
   const asset = Object.keys(files).find((name) => /^assets\/.+\.(?:js|css)$/.test(name));
@@ -42,8 +42,6 @@ async function smokeStaticOverride({ binary, version, staticDirectory, signal, l
       XDG_DATA_HOME: data,
       RUST_LOG: "warn,bamboo_server::server::entrypoints=info",
     });
-    const actualVersion = readVersion(binary, { cwd: workspace, env: environment, encoding: "utf8", timeout: 10000, maxBuffer: 65536 }).trim();
-    assert.equal(actualVersion, `bamboo ${version}`, "Bamboo CLI version differs from the accepted release");
     const port = await allocateLoopbackPort({ signal });
     child = launch(binary, ["serve", "--parent-pid", String(process.pid), "--bind", "127.0.0.1",
       "--port", String(port), "--data-dir", data, "--static-dir", external], {
@@ -73,6 +71,9 @@ async function smokeStaticOverride({ binary, version, staticDirectory, signal, l
       assert.equal(response.status, 200, `Full Bamboo HTTP ${route} failed`);
       return Buffer.from(await response.arrayBuffer());
     };
+    const ready = JSON.parse(await request("/readyz"));
+    assert.equal(ready.status, "ok", "Bamboo is not ready");
+    assert.equal(ready.version, version, "Bamboo ready version differs from the accepted release");
     const health = JSON.parse(await request("/healthz"));
     assert.equal(health.status, "ok");
     assert.equal(health.version, version, "Bamboo server version differs from the accepted release");
@@ -81,7 +82,7 @@ async function smokeStaticOverride({ binary, version, staticDirectory, signal, l
     assert.equal(sha256(await request(`/bodhi-static-smoke/${randomUUID()}`)), files["index.html"], "Bodhi SPA fallback changed");
     assert.equal(sha256(await request(`/${asset}`)), files[asset], "Bodhi frontend asset changed");
     assert.equal((await request(`/${challengeName}`)).toString(), challenge, "Explicit --static-dir did not override the embedded frontend");
-    return { version, mode: "embedded", embeddedFrontend: true, cliVersion: actualVersion,
+    return { version, mode: "embedded", embeddedFrontend: true, readyVersion: ready.version,
       httpVersion: health.version, frontendIndexSha256: files["index.html"], asset,
       externalDirectoryOverride: true, spaFallback: true, legacyHealthApi: true,
       providerCredentials: false };

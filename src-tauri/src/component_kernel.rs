@@ -1,9 +1,10 @@
 //! Stage an authenticated Bamboo executable for the current desktop target.
 mod github;
 mod native;
+pub(crate) use native::verify as verify_native;
 
 use crate::bamboo_profile::{create_directory, is_link, persist, Profile};
-use crate::bamboo_update::{check_staged_executable_version, RELEASES};
+use crate::bamboo_update::RELEASES;
 use crate::component_channel::{npm, Asset, Candidate, NativeArtifact};
 use crate::component_download::{
     copy_local_asset, while_selected, AssetDownloadError, DownloadSettings, DownloadSource,
@@ -124,7 +125,7 @@ pub(crate) async fn prepare_kernel(
             break download;
         }
     };
-    install_kernel(&profile, artifact, version, executable, download.file).await
+    install_kernel(&profile, artifact, version, executable, download.file)
 }
 
 pub(crate) async fn prepare_local_kernel(
@@ -146,10 +147,10 @@ pub(crate) async fn prepare_local_kernel(
         tokio::task::spawn_blocking(move || copy_local_asset(&staging_profile, &path, &expected))
             .await
             .map_err(|error| error.to_string())??;
-    install_kernel(&profile, artifact, version, executable_in(&root), file).await
+    install_kernel(&profile, artifact, version, executable_in(&root), file)
 }
 
-async fn install_kernel(
+fn install_kernel(
     profile: &Profile,
     artifact: &NativeArtifact,
     version: &str,
@@ -165,7 +166,6 @@ async fn install_kernel(
             .map_err(|error| error.to_string())?;
     }
     let file = file.into_temp_path();
-    check_staged_executable_version(&file, version).await?;
     let _update = profile.update_lock()?;
     if verify_cached(&executable, &artifact.executable).is_err() {
         let _writer = match fs::symlink_metadata(&executable) {
@@ -224,6 +224,45 @@ fn verify_cached(path: &Path, expected: &Asset) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn staging_and_reopening_verify_bytes_without_executing_them() {
+        let channel = crate::component_channel::tests::fixture_channel().await;
+        let mut pair = channel.select(None).unwrap().unwrap().combination.clone();
+        // Valid native header, but no runnable program or version command.
+        let mut bytes = native::tests::fixture(TARGET).to_vec();
+        bytes.resize(65_536, 0);
+        let artifact = pair
+            .bamboo
+            .artifacts
+            .iter_mut()
+            .find(|a| a.target == TARGET)
+            .unwrap();
+        artifact.executable = Asset {
+            size_bytes: bytes.len() as u64,
+            sha256: crate::frontend::hash_bytes(&bytes),
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let profile = Profile::open(scratch.path()).unwrap();
+        let source = scratch.path().join(&artifact.asset_name);
+        fs::write(&source, &bytes).unwrap();
+        let candidate = pair.candidate().unwrap();
+        let kernel = prepare_local_kernel(&profile.data, &candidate, scratch.path())
+            .await
+            .unwrap();
+        let cached = reopen_kernel(&profile, &candidate).await.unwrap();
+        assert_eq!(cached.executable, kernel.executable);
+        assert_eq!(cached.version, pair.bamboo.version);
+        bytes[1024] ^= 1;
+        fs::write(&kernel.executable, &bytes).unwrap();
+        assert!(reopen_kernel(&profile, &candidate).await.is_err());
+        fs::write(source, &bytes).unwrap();
+        assert!(
+            prepare_local_kernel(&profile.data, &candidate, scratch.path())
+                .await
+                .is_err()
+        );
+    }
 
     #[tokio::test]
     #[ignore = "downloads a historical public executable for the running platform"]

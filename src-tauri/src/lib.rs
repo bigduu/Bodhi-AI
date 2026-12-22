@@ -322,7 +322,7 @@ fn setup<R: Runtime>(app: &mut App<R>) -> std::result::Result<(), Box<dyn std::e
             let runtime = sidecar_app.state::<sidecar::SidecarState>();
             let writer = profile.writer()?;
             let selected = match &updates {
-                Some(updates) => updates.prepare_launch().await?,
+                Some(updates) => updates.prepare_launch()?,
                 None => {
                     bamboo_update::check_unmanaged_profile(&profile)?;
                     None
@@ -350,40 +350,40 @@ fn setup<R: Runtime>(app: &mut App<R>) -> std::result::Result<(), Box<dyn std::e
         // The initial development URL is a module-free startup page. Release
         // starts at its bundled splash. Both enter Lotus only after this same
         // owned-sidecar readiness boundary, so bootstrap cannot race startup.
-        if let Err(error) = sidecar::wait_for_health(
-            port,
-            60,
-            if owns_frontend { owned.as_ref() } else { None },
-            frontend.index_hash.as_deref(),
-        )
-        .await
-        {
-            sidecar::kill(&sidecar_app);
-            show_startup_failure(
-                &sidecar_app,
-                &format!(
-                    "{error}\n\n{}",
-                    i18n::active(&sidecar_app).text("startup.logsHint")
-                ),
-            );
-            return;
-        }
-        let reported = if let (Some(_), Some(status)) = (&updates, &owned) {
-            let reported = sidecar::owned_version(port, status).await;
-            if let Some(kernel) = &selected {
-                if reported.as_deref() != Ok(kernel.version.as_str()) {
-                    sidecar::kill(&sidecar_app);
-                    show_startup_failure(
-                        &sidecar_app,
-                        &i18n::active(&sidecar_app)
-                            .format("startup.wrongVersion", &[("version", &kernel.version)]),
-                    );
-                    return;
-                }
+        let index = frontend.index_hash.as_deref();
+        let readiness = match (&updates, &owned) {
+            (Some(updates), Some(owner)) => {
+                let expected = updates.expected_version(selected.as_ref());
+                sidecar::wait_for_owned_health(port, 60, index, owner, expected)
+                    .await
+                    .map(|()| Some(expected.to_owned()))
+                    .map_err(|error| match error {
+                        sidecar::ReadinessError::WrongVersion { .. } => i18n::active(&sidecar_app)
+                            .format("startup.wrongVersion", &[("version", expected)]),
+                        sidecar::ReadinessError::Unavailable(message) => message,
+                    })
             }
-            reported.ok()
-        } else {
-            None
+            (Some(_), None) => Err("Missing managed Bamboo process.".into()),
+            (None, _) => {
+                let owner = if owns_frontend { owned.as_ref() } else { None };
+                sidecar::wait_for_health(port, 60, owner, index)
+                    .await
+                    .map(|()| None)
+            }
+        };
+        let reported = match readiness {
+            Ok(version) => version,
+            Err(error) => {
+                sidecar::kill(&sidecar_app);
+                show_startup_failure(
+                    &sidecar_app,
+                    &format!(
+                        "{error}\n\n{}",
+                        i18n::active(&sidecar_app).text("startup.logsHint")
+                    ),
+                );
+                return;
+            }
         };
         if let Some(win) = sidecar_app.get_webview_window("main") {
             let result = ready_frontend_url(
