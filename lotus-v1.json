@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 35,
-  "recommendedVersion": "2026.12.31",
+  "revision": 36,
+  "recommendedVersion": "2026.12.32",
   "releases": [
     {
       "release": {
@@ -1428,6 +1428,37 @@
         "Merge pull request #1447 from bigduu/codex/1445-concurrent-tool-status",
         "feat(inspector): show recorded merge and issue closure times",
         "Merge pull request #1483 from bigduu/codex/lotus-1482-delivery-event-times"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.32",
+        "sourceRevision": "0fc2e21ff52b6900b473c848aa373555d9ede1ac",
+        "manifestSha256": "9a1eb50b2ff83640ded7980806d0db195588478c48df3e6ffacc9a76ab6e628d",
+        "resourcesSha256": "f2ba01cd8a2d1adf778446c4f07dade1bcc18f853728f81df28ddf6d7f0105d7",
+        "tarball": {
+          "sha256": "fe638a51a1452ff2efefabbbde24a52f17419d7e9528fd50c5c10133e15c8928",
+          "sizeBytes": 4712922
+        }
+      },
+      "changes": [
+        "perf(shell): defer the floating Supervisor work overview (#1484)",
+        "fix(shell): keep the page open on a failed overview import (#1484)",
+        "Merge pull request #1485 from bigduu/codex/lotus-1484-supervisor-overview",
+        "Page summary history in the Inspector and fetch source excerpts on demand",
+        "feat(work): compare effective progress with the patrol incident (#1487)",
+        "Merge pull request #1488 from bigduu/codex/lotus-1487-patrol-progress",
+        "Merge remote-tracking branch 'origin/dev' into codex/summary-history-pages",
+        "Match the paged history request in the background review fixture (#1489)",
+        "Merge pull request #1490 from bigduu/codex/summary-history-pages",
+        "feat(work): explain pending patrol usage (#1491)",
+        "Merge pull request #1492 from bigduu/codex/lotus-1491-patrol-usage-detail",
+        "feat(inspector): show a delivery handoff checklist (#1493)",
+        "Merge pull request #1494 from bigduu/codex/lotus-1493-delivery-handoff",
+        "Mark all unread sidebar completions as read in one action (#1495)",
+        "Fit mixed activity counts using the sidebar compact layout",
+        "Reuse sidebar touch target styling within the startup CSS budget",
+        "Merge pull request #1496 from bigduu/codex/sidebar-mark-all-read"
       ]
     }
   ]
