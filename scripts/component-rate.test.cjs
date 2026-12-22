@@ -60,3 +60,17 @@ test("each language renders a localized estimate for long transfers", async () =
     assert.doesNotMatch(value, /progress\.remaining|\{time\}/);
   }
 });
+
+test("the Alibaba Cloud preset and transfer label agree in every locale", async () => {
+  const html = fs.readFileSync(path.join(splash, "component-updates.html"), "utf8");
+  assert.match(html, /value="npm-mirror" data-i18n="source\.npm-mirror"/);
+  for (const name of fs.readdirSync(path.join(splash, "locales")).filter(n => n.endsWith(".json"))) {
+    const messages = JSON.parse(fs.readFileSync(path.join(splash, "locales", name)));
+    const label = messages["source.npm-mirror"];
+    assert.match(label, /npmmirror/);
+    assert.ok(messages["source.autoHint"].includes(label));
+    const render = await meter(name.slice(0, -5));
+    assert.ok(render(0, 1, { source: "npm-mirror" }).includes(label));
+    assert.match(render(1000, 2, { source: "npm" }), / · npm · /);
+  }
+});

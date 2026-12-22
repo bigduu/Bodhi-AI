@@ -5,13 +5,12 @@ use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_fs::FsExt;
-use tauri_plugin_shell::ShellExt;
 
 use crate::bamboo_profile::{create_directory, persist, Profile};
 use crate::bamboo_update_page::UpdatePage;
@@ -180,7 +179,6 @@ pub struct Updates {
     bodhi_version: String,
     lotus_manifest_sha256: String,
     bundled_version: String,
-    bundled_binary: PathBuf,
     running_version: Mutex<Option<(String, StartupStatus)>>,
 }
 
@@ -346,18 +344,12 @@ impl Updates {
             .forbid_directory(&store, true)
             .map_err(|e| e.to_string())?;
         let key = crate::frontend::hash_bytes(profile.data.as_os_str().as_encoded_bytes());
-        let bundled: std::process::Command = app
-            .shell()
-            .sidecar("bamboo")
-            .map_err(|error| error.to_string())?
-            .into();
         Ok(Self {
             profile,
             root: store.join(key),
             bodhi_version: app.package_info().version.to_string(),
             lotus_manifest_sha256,
             bundled_version: bundled_version.into(),
-            bundled_binary: PathBuf::from(bundled.get_program()),
             running_version: Mutex::new(None),
         })
     }
@@ -378,7 +370,7 @@ impl Updates {
 
     async fn verify_running(&self, port: u16, index_hash: Option<&str>) -> Result<String, String> {
         let (version, owner) = self.running()?.ok_or("Bamboo is not ready")?;
-        verify_ready_kernel(port, 3, index_hash, &owner, &version).await?;
+        sidecar::wait_for_owned_health(port, 3, index_hash, &owner, &version).await?;
         Ok(version)
     }
 
@@ -474,25 +466,23 @@ impl Updates {
         })
     }
 
-    pub async fn prepare_launch(&self) -> Result<Option<Kernel>, String> {
+    pub fn expected_version<'a>(&'a self, selected: Option<&'a Kernel>) -> &'a str {
+        selected.map_or(&self.bundled_version, |kernel| &kernel.version)
+    }
+
+    pub fn prepare_launch(&self) -> Result<Option<Kernel>, String> {
         let _lock = self.profile.update_lock()?;
         let mut state = ProfileState::read(&self.profile)?;
         let selected = self.selected_kernel(&state)?;
-        let chosen = selected
-            .as_ref()
-            .map_or(self.bundled_version.as_str(), |kernel| {
-                kernel.version.as_str()
-            });
+        let chosen = self.expected_version(selected.as_ref());
         state.require_kernel(chosen)?;
-        if state.selection.is_some() || state.started_version.is_some() {
-            if selected.is_none() {
-                check_executable_version(&self.bundled_binary, chosen).await?;
-            }
-            if state.started_version.as_deref() != Some(chosen) {
-                // Commit before the process can open or migrate the profile.
-                state.started_version = Some(chosen.into());
-                state.save(&self.profile)?;
-            }
+        if (state.selection.is_some() || state.started_version.is_some())
+            && state.started_version.as_deref() != Some(chosen)
+        {
+            // Retain the downgrade fence before the child can migrate the profile.
+            // Only the owned server's readiness response can authorize the UI.
+            state.started_version = Some(chosen.into());
+            state.save(&self.profile)?;
         }
         Ok(selected)
     }
@@ -515,14 +505,7 @@ impl Updates {
         let artifact = verify_manifest(&manifest, schema, &upgrade, [&host[0], &host[1]])?;
         let destination = self.artifact_path(&upgrade, &artifact);
         if !matches!(matches_binary(&destination, &artifact), Ok(true)) {
-            install_binary(
-                &client,
-                &base,
-                &destination,
-                &artifact,
-                &upgrade.bamboo_version,
-            )
-            .await?;
+            install_binary(&client, &base, &destination, &artifact).await?;
         }
 
         let version = upgrade.bamboo_version.clone();
@@ -608,7 +591,7 @@ impl Updates {
 
         let startup = runtime.start(command, writer, port, None)?;
         if let Err(error) =
-            verify_ready_kernel(port, 60, index_hash, &startup, &kernel.version).await
+            sidecar::wait_for_owned_health(port, 60, index_hash, &startup, &kernel.version).await
         {
             runtime.stop().await?;
             return Err(format!("{error}\n\n{}", locale.text("kernel.retryLogs")));
@@ -625,20 +608,6 @@ struct ActivationContext<'a> {
     port: u16,
     index_hash: Option<&'a str>,
     locale: Locale,
-}
-
-async fn verify_ready_kernel(
-    port: u16,
-    timeout: u64,
-    index_hash: Option<&str>,
-    owner: &StartupStatus,
-    version: &str,
-) -> Result<(), String> {
-    sidecar::wait_for_health(port, timeout, Some(owner), index_hash).await?;
-    if sidecar::owned_version(port, owner).await? != version {
-        return Err("The managed Bamboo reported the wrong version.".into());
-    }
-    Ok(())
 }
 
 fn release_client() -> Result<reqwest::Client, String> {
@@ -702,7 +671,6 @@ async fn install_binary(
     base: &str,
     destination: &Path,
     artifact: &Artifact,
-    version: &str,
 ) -> Result<(), String> {
     let root = destination.parent().expect("kernel directory");
     let mut file = tempfile::Builder::new()
@@ -727,28 +695,9 @@ async fn install_binary(
             .map_err(|e| e.to_string())?;
     }
     file.as_file().sync_all().map_err(|e| e.to_string())?;
-    // Close the writable handle before executing (Linux rejects an open
-    // writable executable). The temp path is removed on unsuccessful probes.
-    let file = file.into_temp_path();
-    check_executable_version(&file, version).await?;
-    persist(file, destination).map_err(|e| e.to_string())
-}
-
-pub(crate) async fn check_executable_version(path: &Path, expected: &str) -> Result<(), String> {
-    let mut cmd = tokio::process::Command::new(path);
-    cmd.arg("--version").stdin(Stdio::null()).kill_on_drop(true);
-    #[cfg(windows)]
-    cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
-    let output = tokio::time::timeout(Duration::from_secs(10), cmd.output())
-        .await
-        .map_err(|_| "The Bamboo version check timed out.")?
-        .map_err(|e| format!("Cannot execute the Bamboo update: {e}"))?;
-    if !output.status.success()
-        || String::from_utf8_lossy(&output.stdout).trim() != format!("bamboo {expected}")
-    {
-        return Err("The downloaded Bamboo executable reports an unexpected version.".into());
-    }
-    Ok(())
+    std::io::Seek::rewind(file.as_file_mut()).map_err(|e| e.to_string())?;
+    crate::component_kernel::verify_native(file.as_file_mut(), TARGET)?;
+    persist(file.into_temp_path(), destination).map_err(|e| e.to_string())
 }
 
 async fn download(
@@ -1041,7 +990,6 @@ mod tests {
             bodhi_version: "2026.11.16".into(),
             lotus_manifest_sha256: "a".repeat(64),
             bundled_version: "2026.11.18".into(),
-            bundled_binary: PathBuf::new(),
             running_version: Mutex::new(None),
         }
     }
@@ -1152,14 +1100,16 @@ mod tests {
         assert!(updates.check_transition(&renewed).is_err());
     }
 
-    #[tokio::test]
-    async fn the_version_floor_moves_with_the_profile_and_blocks_older_launches() {
+    #[test]
+    fn the_version_floor_moves_with_the_profile_and_blocks_older_launches() {
         let temp = tempfile::tempdir().unwrap();
         let mut updates = updates(temp.path());
         let binary = vec![0; MIN_BINARY as usize];
         write_selection(&updates, receipt("2026.11.18", "2026.11.19"), &binary);
-        let kernel = updates.prepare_launch().await.unwrap().unwrap();
+        let kernel = updates.prepare_launch().unwrap().unwrap();
         assert_eq!(kernel.version, "2026.11.19");
+        assert_eq!(updates.expected_version(Some(&kernel)), "2026.11.19");
+        assert_eq!(updates.expected_version(None), "2026.11.18");
 
         let moved = temp.path().join("moved");
         fs::rename(&updates.profile.data, &moved).unwrap();
@@ -1168,11 +1118,7 @@ mod tests {
         assert_eq!(state.started_version.as_deref(), Some("2026.11.19"));
         state.started_version = Some("2026.11.20".into());
         state.save(&updates.profile).unwrap();
-        assert!(updates
-            .prepare_launch()
-            .await
-            .unwrap_err()
-            .contains("2026.11.20"));
+        assert!(updates.prepare_launch().unwrap_err().contains("2026.11.20"));
         assert!(updates
             .check_transition(&receipt("2026.11.18", "2026.11.19"))
             .is_err());

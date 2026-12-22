@@ -69,6 +69,20 @@ struct Bootstrap {
 
 #[tokio::test]
 async fn published_thin_bootstrap_is_bootable_on_native_target() {
+    verify_published_bootstrap(None).await;
+}
+
+#[tokio::test]
+#[ignore = "downloads published components via the Alibaba Cloud mirror"]
+async fn published_thin_bootstrap_via_npmmirror() {
+    verify_published_bootstrap(Some(DownloadSettings {
+        source: crate::component_download::DownloadSource::NpmMirror,
+        ..Default::default()
+    }))
+    .await;
+}
+
+async fn verify_published_bootstrap(settings: Option<DownloadSettings>) {
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let path = source.join("component-bootstrap.json");
     let bytes = match fs::read(path) {
@@ -84,6 +98,9 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
     let profile_path = dir.path().join("component-profile");
     fs::create_dir(&profile_path).unwrap();
     let profile = Profile::open(&profile_path).unwrap();
+    if let Some(settings) = settings {
+        journal::save_settings(&profile, &settings).unwrap();
+    }
     let manager = Manager::new(profile.clone()).unwrap();
     let pair = manager.choose().await.unwrap();
     let identity = pair.identity();
@@ -93,13 +110,13 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
         .local_addr()
         .unwrap()
         .port();
-    let mut child = std::process::Command::new(prepared.kernel.executable);
+    let mut child = std::process::Command::new(&prepared.kernel.executable);
     child.env_clear().envs(
         ["PATH", "SystemRoot", "SYSTEMROOT", "TEMP", "TMP", "LANG"]
             .into_iter()
             .filter_map(|name| std::env::var_os(name).map(|value| (name, value))),
     );
-    if let Some([node, host, browser]) = prepared.browser {
+    if let Some([node, host, browser]) = prepared.browser.clone() {
         child
             .env("BAMBOO_BROWSER_NODE", node)
             .env("BAMBOO_BROWSER_HOST_SCRIPT", host)
@@ -122,7 +139,7 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
         ])
         .arg(&profile.data)
         .arg("--static-dir")
-        .arg(prepared.frontend.static_dir.unwrap());
+        .arg(prepared.frontend.static_dir.as_ref().unwrap());
     let runtime = crate::sidecar::SidecarState::default();
     let writer = profile.writer().unwrap();
     let _lease = writer.try_clone().unwrap();
@@ -130,18 +147,7 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
     let status = runtime
         .start(child, writer, port, Some(&profile.state_dir))
         .unwrap();
-    let readiness = crate::sidecar::wait_for_health(
-        port,
-        60,
-        Some(&status),
-        prepared.frontend.index_hash.as_deref(),
-    )
-    .await;
-    let version = if readiness.is_ok() {
-        crate::sidecar::owned_version(port, &status).await
-    } else {
-        Err("Cannot start the published pair".into())
-    };
+    let readiness = verify_owned_component(port, &status, &pair, &prepared, 60).await;
     #[cfg(unix)]
     runtime
         .stop_for_update(Duration::from_secs(90))
@@ -150,7 +156,6 @@ async fn published_thin_bootstrap_is_bootable_on_native_target() {
     #[cfg(not(unix))]
     runtime.stop().await.unwrap();
     readiness.unwrap();
-    assert_eq!(version.unwrap(), pair.bamboo.version);
     drop(_lease);
     assert!(profile.writer().is_ok());
     crate::sidecar::require_available_port(port).unwrap();

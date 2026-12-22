@@ -483,10 +483,14 @@ pub(super) async fn prove_pair(
         .0
         .start(command, profile.writer()?, port, Some(&profile.state_dir))?;
     let proof = async {
-        sidecar::wait_for_health(port, 30, Some(&owner), frontend.index_hash.as_deref()).await?;
-        if sidecar::owned_version(port, &owner).await? != kernel.version {
-            return Err("The isolated Bamboo version differs from the verified release.".into());
-        }
+        sidecar::wait_for_owned_health(
+            port,
+            60,
+            frontend.index_hash.as_deref(),
+            &owner,
+            &kernel.version,
+        )
+        .await?;
         probe_bootstrap(
             port,
             &owner,

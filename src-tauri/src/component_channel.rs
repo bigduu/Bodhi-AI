@@ -300,7 +300,7 @@ pub(crate) async fn load_stable(
 }
 
 fn producer_client(settings: &DownloadSettings, label: &str) -> Result<Client, String> {
-    let redirects = if settings.registry_override() == Some("https://registry.npmmirror.com") {
+    let redirects = if settings.registry_override() == Some(crate::component_download::NPM_MIRROR) {
         Policy::custom(|attempt| {
             if crate::component_download::npm_cdn_redirect(attempt.previous(), attempt.url()) {
                 attempt.follow()

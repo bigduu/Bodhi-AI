@@ -24,6 +24,7 @@ const port=Number(option('--port')),staticDir=option('--static-dir'),data=option
 if(!path.isAbsolute(data)||!path.isAbsolute(staticDir)||process.env.BAMBOO_DATA_DIR!==data||!process.env.BAMBOO_JIANDU_DATA_DIR.startsWith(path.dirname(data)))throw Error('unisolated data');
 if(process.env.BAMBOO_FRONTEND_BUILD_MODE||process.env.BAMBOO_LOCAL_PATH||process.env.OPENAI_API_KEY||process.env.GITHUB_TOKEN)throw Error('inherited runtime controls or credentials');
 const server=http.createServer((req,res)=>{
+ if(req.url==='/readyz')return res.end(JSON.stringify({status:mode==='starting'?'starting':'ok',version:mode==='ready-version'?'2026.10.17':'2026.10.18'}));
  if(req.url==='/healthz'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({status:'ok',version:mode==='server-version'?'2026.10.17':'2026.10.18'}));}
  if(req.url==='/api/v1/health')return res.end(mode==='api'?'changed':'OK');
  if(mode==='embedded')return res.end('embedded index instead of Bodhi resource');
@@ -38,9 +39,11 @@ server.listen(port,'127.0.0.1',()=>{if(mode!=='no-bind-signal')console.log('Unif
 `);
   let child;
   let generatedRoot;
-  const options = { binary: process.execPath, version: "2026.10.18", staticDirectory: frontend, timeoutMs: 500,
-    readVersion() { return mode === "cli-version" ? "bamboo 2026.10.17\n" : "bamboo 2026.10.18\n"; },
+  const options = { binary: process.execPath, version: "2026.10.18", staticDirectory: frontend,
+    timeoutMs: mode === "no-bind-signal" ? 500 : 5000,
     launch(binary, args, settings) {
+      assert.equal(args[0], "serve");
+      assert.equal(child, undefined);
       generatedRoot = path.dirname(settings.env.BAMBOO_DATA_DIR);
       child = spawn(binary, [server, ...args], settings);
       return child;
@@ -54,6 +57,7 @@ test("static smoke verifies full-binary version, API, Bodhi index/assets and ext
   assert.equal(receipt.mode, "embedded");
   assert.equal(receipt.embeddedFrontend, true);
   assert.equal(receipt.externalDirectoryOverride, true);
+  assert.equal(receipt.readyVersion, "2026.10.18");
   assert.equal(receipt.httpVersion, "2026.10.18");
   assert.equal(receipt.spaFallback, true);
   assert.equal(fs.existsSync(f.state().generatedRoot), false);
@@ -61,7 +65,8 @@ test("static smoke verifies full-binary version, API, Bodhi index/assets and ext
 });
 
 for (const [mode, pattern] of [
-  ["cli-version", /CLI version differs/],
+  ["ready-version", /ready version differs/],
+  ["starting", /Bamboo is not ready/],
   ["server-version", /server version differs/],
   ["embedded", /Embedded frontend replaced/],
   ["ignore-static", /HTTP.*failed/],

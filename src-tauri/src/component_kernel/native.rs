@@ -1,6 +1,6 @@
 use std::io::{Read, Seek, SeekFrom};
 
-pub(super) fn verify(file: &mut (impl Read + Seek), target: &str) -> Result<(), String> {
+pub(crate) fn verify(file: &mut (impl Read + Seek), target: &str) -> Result<(), String> {
     let mut header = [0u8; 64];
     file.read_exact(&mut header)
         .map_err(|error| error.to_string())?;
@@ -49,12 +49,12 @@ fn pe(file: &mut (impl Read + Seek), header: &[u8; 64], machine: u16) -> Result<
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::component_channel::NATIVE_TARGETS;
     use std::io::Cursor;
 
-    fn fixture(target: &str) -> [u8; 128] {
+    pub(in crate::component_kernel) fn fixture(target: &str) -> [u8; 128] {
         let mut header = [0u8; 128];
         if target.ends_with("-windows-msvc") {
             let machine: u16 = if target.starts_with("aarch64-") {

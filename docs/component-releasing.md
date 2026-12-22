@@ -176,12 +176,18 @@ contacting the built-in mirrors.
 Automatic mode reads version information from the official npm registry and
 can use the official GitHub records when npm is unavailable. Before transferring
 Bamboo, its browser runtime or Lotus, Bodhi requests the first 8 KiB of the
-same archive from npm, Tencent Cloud and npmmirror in parallel. Each round
+same archive from npm, Tencent Cloud and Alibaba Cloud (npmmirror) in parallel. Each round
 has a 1.25 second limit. A mirror needs two consistent wins by at least 80 ms
 and 25% over npm, or two unavailable npm samples. Close mirror results,
 inconsistent measurements and missing evidence favor npm. Unavailable or
 stalled transfers can switch sources. Only files matching the approved size
 and SHA-256 are accepted. The selected transport is shown for each download.
+
+Select **Alibaba Cloud (npmmirror)** to download npm archives from
+`https://registry.npmmirror.com` without speed tests. Bodhi still obtains
+version metadata from the official registry and verifies the archive against
+the approved digest. If the mirror lacks an archive, Bodhi tries the same
+version from npm. Switching sources preserves your custom npm URL and proxy.
 
 Select **npm Registry** in **Download settings** to use an optional HTTPS npm
 mirror, including a registry under a path such as `https://example.org/npm/`.
