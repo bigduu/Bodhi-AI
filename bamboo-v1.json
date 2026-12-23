@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 40,
-  "recommendedVersion": "2026.12.31",
+  "revision": 41,
+  "recommendedVersion": "2026.12.32",
   "releases": [
     {
       "release": {
@@ -5628,6 +5628,126 @@
         "Keep headless comparison guidance in one provider message",
         "Merge pull request #4608 from bigduu/codex/ship-lightweight-acceptance",
         "另有 30 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/9b85b6b65c0d0d5416d4bc937138af46ab5a230f...48a3e7bb84eca213ac03ef9c85c0ba7a77edf1c0"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.32",
+        "sourceRevision": "a906590919c3507eab8cf8bf5f2b09c6808d3ef6",
+        "manifest": {
+          "sha256": "5f22178436c0675432f1c605f40cbb54d375603ed6b3efec6eeda682e8deb667",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "faa20da9402c0bc999dd7084c9673f012c2d094459d9db8a564d5f5cd9e7f730",
+          "sizeBytes": 57307
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "5e185a8ea7b3fa344c18194461aa54bf7cfda0ff67e9ba12d0a587d78933cec1",
+              "sizeBytes": 311678448
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "6bf2485e1b28517fadacc72ae1f2daf72c412a29a56dfbbedd03a56eb240fec9",
+                "sizeBytes": 135222023
+              },
+              "receiptSha256": "5ef250b2756909af31bc13a139be93544f90354c2d8f5294745eb528dd960a6e"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "1eebf16f2f535f6bd9640bd226faf225312bf4d843bd4d115d708816ec59dcb8",
+              "sizeBytes": 192255488
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "69e17292359cf2f4618a722c166a293c74dd898e20af812c687c0e3daf261928",
+                "sizeBytes": 154104650
+              },
+              "receiptSha256": "1acaf50c08acddb506616dc63abc8a8f4aebedc0cdeb65eb46c545ff22b4d046"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "10e5c8925959b8f9cb52df365c87c8d16fdc3e5da617e19af7b4b88867fc803c",
+              "sizeBytes": 305567192
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "729bfea2ba1ed9ddf8f1e4bb6fb623f5fd9057287d5bc8e369b7ca94c3054914",
+                "sizeBytes": 163875194
+              },
+              "receiptSha256": "366982bf9c762dfcd9c1012f3d64dc01f8ec8d653da41fa2c7c07f2fbf490d44"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "3d6ced0a6dcaa9044bec950c23395d1f3beedcc902140ca59ce43c066a9bd24b",
+              "sizeBytes": 218317824
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "72ba33233b939e0a2e7e5dc4041e7de2b49338ed61887e7defaaa55b02d4b0a3",
+                "sizeBytes": 158167236
+              },
+              "receiptSha256": "61faf68c706916fe06076d32f00860d8c71295333d8472ac224252275906ebee"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "1e87e72ca8077ffe2586aa1f3820bdb2532ae9c6eb7bf1945e238094180e1216",
+              "sizeBytes": 317553920
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "7cda92fee6818edb8f3cf36378a60e2ad2c748cc4feafbb678834973e35f51d4",
+                "sizeBytes": 156692099
+              },
+              "receiptSha256": "2b93ab83a1a309051591240963a70a4f293d23837e3cca42b28164dcfe5c0d85"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "test(actor): bind ephemeral Broker and Host listeners for remote dispatch (#4609)",
+        "test(ci): record shared listener parser in feature source catalog (#4609)",
+        "Page compaction events and source excerpts against a session revision",
+        "test(actor): separate macOS CLI first launch from Broker TLS readiness (#4609)",
+        "fix(release): recover retained Bamboo 2026.12.31 crate publication (#4611)",
+        "Merge pull request #4612 from bigduu/bamboo/fix/4611-recover-2026-12-31",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4609-remote-actor-readiness",
+        "Keep State First command arguments visible until message pressure reaches the trigger",
+        "Stream startup session reconciliation and reduce nested runtime stack use",
+        "Merge pull request #4610 from bigduu/codex/bamboo-4609-remote-actor-readiness",
+        "Merge commit '215ad19aeabca9fdf5b1337db80cd1aaa4110b4a' into HEAD",
+        "Merge remote-tracking branch 'origin/dev' into codex/bounded-runtime-stack",
+        "Return only the worker setup error text until the run exits (#4617)",
+        "Merge pull request #4615 from bigduu/codex/state-first-defer-argument-archive",
+        "Merge remote-tracking branch 'origin/dev' into codex/bounded-runtime-stack",
+        "Adapt State First command previews to cumulative verified argument bytes",
+        "feat(npm): retain the verified browser manifest in the launcher (#4620)",
+        "Merge pull request #4618 from bigduu/codex/bounded-runtime-stack",
+        "Merge remote-tracking branch 'origin/dev' into HEAD",
+        "Merge pull request #4621 from bigduu/codex/state-first-adaptive-arguments",
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4620-npm-browser-manifest",
+        "Merge pull request #4622 from bigduu/codex/bamboo-4620-npm-browser-manifest"
       ]
     }
   ]
