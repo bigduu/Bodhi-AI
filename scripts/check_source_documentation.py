@@ -34,9 +34,7 @@ ROOT_CONTROLS = frozenset({
 GITHUB_TEMPLATE = re.compile(r"\.github/(?:ISSUE_TEMPLATE|PULL_REQUEST_TEMPLATE)/[^/]+\.md")
 # The retained operational guides own current build and delivery contracts.
 OWNED_DOCUMENTS = (
-    "docs/ci-workflow-audit.md",
     "docs/component-releasing.md",
-    "docs/delivery-workflow.md",
     "docs/development.md",
     "docs/development.zh-CN.md",
     "docs/releasing.md",
