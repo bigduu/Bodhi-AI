@@ -6,13 +6,10 @@ an accepted, frozen dev merge `S`. Bamboo and Lotus Next remain independent
 producers; Bodhi consumes their exact committed artifact locks. Zenith is not a
 release prerequisite.
 
-The trusted Main dispatcher currently publishes the three-target v2 contract.
-Issue #225 tracks the five-target v3 transition. First admit the compatible
-controller through a normally published v2 source and its complete Main
-promotion. After Bamboo publishes the exact five-target release and Bodhi
-accepts its lock and five native CI lanes on Dev, the dispatcher can reserve
-the first v3 version from that accepted source. Historical v1 runs, including
-#116, keep their original workflow snapshots, source locks and recovery contract.
+For the original migration decisions, see the archived
+[delivery plan](https://github.com/bigduu/Bodhi-AI/blob/7bfd15e29b179713a46cc708feb67b1e23ac92d0/docs/delivery-workflow.md)
+and [workflow audit](https://github.com/bigduu/Bodhi-AI/blob/7bfd15e29b179713a46cc708feb67b1e23ac92d0/docs/ci-workflow-audit.md).
+For component updates, use the [component release guide](component-releasing.md).
 
 ## Thin installer contract
 
@@ -22,7 +19,8 @@ A thin cut requires a complete published component catalog and a native bootstra
 
 The v4 native builders use `--features thin-shell --config src-tauri/tauri.thin.conf.json`. Reservations bind the bootstrap record and configuration bytes. Each native builder verifies the installed shell and records its original payload and architecture. Finalization retains those receipts and publishes `bodhi-release-v4.json`. Recovery selects the original evidence schema and reuses its bytes. Main promotion verifies the original outputs and bootstrap witnesses with read-only access.
 
-After the reviewed controller reaches protected Main, a normal bundled release source still uses the v3 contract. The thin contract becomes usable once the production component channel and all native bootstrap witnesses are in place. Historical controller and artifact identities remain attached to their releases.
+Bundled five-target releases use the v3 contract. Recover older releases with
+their original controller, workflow snapshot and evidence schema.
 
 ## Feature Unit and E2E
 
@@ -267,15 +265,9 @@ The selected source owns both upstream identities:
 
 There are no upstream version overrides, moving `latest`, source rebuild
 fallbacks or Zenith tag requirements. Accept updated artifacts in a separate
-reviewed lock change. The original-output implementation (#122) kept its locks
-unchanged; the separate stable integration (#125) carries the exact identities
-already accepted by main `aef64d4a` in #120 and published with Bodhi27:
-Bamboo `2026.10.18` / `d6325a73` and Lotus Next `2026.10.29` / `9446b8d3`.
-The lockfiles remain authoritative for every full source and digest. This normal
-main-to-dev integration selects no new artifact and activates no publication;
-the controller bootstrap and completed-release main gate remain separate work.
+reviewed lock change.
 
-After the trusted-main cutover is activated, use an unused numeric `YYYY.M.N`
+Use an unused numeric `YYYY.M.N`
 (month 1–12, counter 1–65535) and the actual confirmed PR/run/attempt:
 
 ```sh
@@ -296,53 +288,8 @@ response is resolved by readback, without a second reservation request. If a
 reservation exists but its original admission artifact was never retained,
 stop rather than inventing admission or replacing the reservation.
 
-The following two sections retain historical consumer evidence; their versions
-are not overrides for the current source's committed locks.
-
-## First package using the published Bamboo 14 baseline
-
-The first package in this two-release delivery consumes the unchanged, published
-Bamboo `2026.10.14`, source `0120712b2a509b955f45f3bf903bdb1f1a5f8186`,
-and Lotus Next `2026.10.19` from the committed locks. It does not contain later
-Bamboo work in #2092, #2107, #2108 or #2061, or the unfinished company Retry and
-text-summary changes. Those belong to a separate later package.
-
-This upstream Bamboo version has known TLS findings
-[RUSTSEC-2026-0381](https://rustsec.org/advisories/RUSTSEC-2026-0381.html) and
-[RUSTSEC-2026-0382](https://rustsec.org/advisories/RUSTSEC-2026-0382.html).
-Its exact source lock fails the current audit; this package does not claim those
-findings are repaired or that the upstream security audit passes. Reuse was
-explicitly accepted after disclosure. No security check, repository protection
-or certificate-verification rule is disabled. Asset integrity, architecture,
-version, native/static-dir compatibility and all existing Bodhi assembly gates
-remain required. The later package delivers the TLS repair separately without
-changing any published Bamboo 14 asset or tag.
-
-## Second package using the published Bamboo 15 repairs
-
-The second package selects [Bamboo `2026.10.15`](https://github.com/bigduu/Bamboo-agent/releases/tag/v2026.10.15),
-source `d4e79947805957418b0ed18d4b05ac7bcbb1dc2d`, with manifest SHA-256
-`d4886964a66a483afd42294668fcfce965c2c5a3aa1f29e526fea7141bbbdd5c`.
-The Lotus Next `2026.10.19` lock remains unchanged. The upstream original F2,
-normal release/main promotion, main-push CI and four-platform executable
-publication all passed their respective source-bound gates.
-
-This runtime contains the accepted TLS dependency/default-trust repair, versioned
-Root/exact-owner/Ask handling, Child finalization, bounded connector recovery,
-Project/Sprint planning and RootActor/history-writer/retained-output repairs.
-Configuration sharing, unpublished summary changes and unfinished automation
-are excluded. It does not certify the user's deployed company Retry/source/endpoint
-case or compression efficiency.
-
-The real consumer verified all four published executable architectures,
-checksums/sizes and offline installs. The actual ARM executable passed exact
-CLI/HTTP version, health/API, index/asset/SPA and external-only `--static-dir`
-checks against the locked Lotus19 resources with isolated data and no provider
-credentials. Bodhi's normal three-platform assembly gates remain required for
-the new app package; earlier Bodhi18 results are not relabeled as this version's
-execution. The separate upstream Docker run failed in its cargo-chef path-patch
-layer; no Docker image is used by these native/Bodhi workflows, and that failure
-is not reported as repaired or passed.
+See the [archived Bamboo 14 and 15 verification records](https://github.com/bigduu/Bodhi-AI/blob/7bfd15e29b179713a46cc708feb67b1e23ac92d0/docs/releasing.md#first-package-using-the-published-bamboo-14-baseline)
+for the October 2026 TLS findings and the subsequent repair.
 
 ## Original target outputs and publication
 
@@ -573,43 +520,8 @@ PR head/base and locator, Main protection, original/recovery run identities,
 Release/reservation/manifest/assets, frozen ref, tag and protected Dev history
 are re-read before success.
 
-The one-time bootstrap proof accepts only legacy Main
-`aef64d4adce7296086a71b1a6c82fa65c7ccf42d`, tree
-`41baf69faf3b4c3da5f649a80b58b7283ed90400`, and actually accepted new-context
-Dev D from the Main-capable producer. Its locator is
-`{"mode":"bootstrap","source":"<D>","feature":{"pullRequest":123,"runId":456,"attempt":1}}`
-inside the same marker. The exact expected Main postimage overlays these regular
-files from D onto the legacy base:
-
-```text
-.github/workflows/ci.yml
-.github/workflows/release.yml
-.github/workflows/recover-release.yml
-scripts/release-source.cjs
-scripts/release-output.cjs
-scripts/release-finalizer-v2.cjs
-scripts/main-admission.cjs
-scripts/browser-runtime.cjs
-scripts/verify-assembly.cjs
-AGENTS.md
-docs/releasing.md
-```
-
-Every other Git entry, including all product source, both upstream locks and
-placeholder versions, keeps its exact base blob/mode. Another base, an already
-imported helper or a partial/unsupported control state fails. This is a proof
-component, not automatic permission to execute a D selected by PR text. The
-ordinary CLI refuses bootstrap until a later Ops child establishes a precise
-reviewed trusted-D entrypoint and a real PR check. The legacy Main base has no
-trusted Target definition/verifier; missing admission cannot become a passing
-check. Do not activate
-Main protection or claim bootstrap readiness from these local fixtures.
-
-Root/Ops must separately review and wire that initial anchor, establish the
-required Main PR check, perform the one source-only bootstrap, dispatch the first
-production release, and verify a real completed v2 promotion. This change does
-none of those operations. Historical v1 recovery, frozen fixtures and both
-upstream locks are unchanged.
+The [one-time bootstrap proof](https://github.com/bigduu/Bodhi-AI/blob/7bfd15e29b179713a46cc708feb67b1e23ac92d0/docs/releasing.md#prepared-read-only-main-boundary)
+applies only to the legacy Main base. Use the promotion locator above for releases.
 
 ## Fork PR testing
 
