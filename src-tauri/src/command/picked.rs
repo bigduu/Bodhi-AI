@@ -1,36 +1,46 @@
 //! Read a bounded preview under an existing native file grant. Never grant access here.
-use super::image::{raster_mime, trusted_chat_origin};
+mod formats;
+
+use super::image::trusted_chat_origin;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use cap_fs_ext::{DirExt, FollowSymlinks, MetadataExt, OpenOptionsFollowExt};
 use cap_std::{
     ambient_authority,
     fs::{Dir, OpenOptions},
 };
-use std::io::{Cursor, Read};
+use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use tauri::fs::{Pattern, Scope};
 use tauri_plugin_fs::FsExt;
 
-const FILE_LIMIT: u64 = 12 * 1024 * 1024;
-const TEXT_LIMIT: u64 = 2 * 1024 * 1024;
-const WORD_XML: &str =
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
 const DENIED: &str = "preview_denied";
 const UNSUPPORTED: &str = "preview_unsupported";
 const LARGE: &str = "preview_large";
 const UNAVAILABLE: &str = "preview_unavailable";
 
 #[derive(Debug, serde::Serialize)]
-pub struct Preview {
+struct Preview {
     mime: &'static str,
     base64: String,
+}
+
+// Bound concurrent video allocations through the completion of JSON serialization.
+static PREVIEW_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+#[derive(serde::Serialize)]
+pub struct PreviewResponse {
+    #[serde(flatten)]
+    content: Preview,
+    #[serde(skip)]
+    _guard: tokio::sync::MutexGuard<'static, ()>,
 }
 
 #[tauri::command]
 pub async fn read_picked_file_preview(
     window: tauri::WebviewWindow,
     path: String,
-) -> Result<Preview, &'static str> {
+) -> Result<PreviewResponse, &'static str> {
+    let guard = PREVIEW_LOCK.lock().await;
     if window.label() != "main"
         || !trusted_chat_origin(
             &window.url().map_err(|_| DENIED)?,
@@ -41,9 +51,13 @@ pub async fn read_picked_file_preview(
         return Err(DENIED);
     }
     let scope = window.try_fs_scope().ok_or(DENIED)?;
-    tokio::task::spawn_blocking(move || preview(&scope, Path::new(&path)))
+    let content = tokio::task::spawn_blocking(move || preview(&scope, Path::new(&path)))
         .await
-        .map_err(|_| UNAVAILABLE)?
+        .map_err(|_| UNAVAILABLE)??;
+    Ok(PreviewResponse {
+        content,
+        _guard: guard,
+    })
 }
 
 #[cfg(windows)]
@@ -103,7 +117,6 @@ fn check_grant(scope: &Scope, path: &Path) -> Result<(), &'static str> {
         .allowed_patterns()
         .iter()
         .any(|p| p.as_str() == literal)
-        || !scope.is_allowed(path)
     {
         return Err(DENIED);
     }
@@ -118,7 +131,7 @@ fn open_error(error: std::io::Error) -> &'static str {
     }
 }
 
-fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, &'static str> {
+fn read_file(scope: &Scope, path: &Path, limit: u64) -> Result<Vec<u8>, &'static str> {
     // Anchor each step to an open directory to avoid following a swapped link.
     let root = path.ancestors().last().ok_or(DENIED)?;
     let mut dir = Dir::open_ambient_dir(root, ambient_authority()).map_err(open_error)?;
@@ -132,7 +145,8 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, &'static str> {
     }
     let leaf = path.file_name().ok_or(DENIED)?;
     let named = dir.symlink_metadata(leaf).map_err(open_error)?;
-    if !named.is_file() {
+    // Scope checks canonicalize paths. Reject links before that lookup.
+    if !named.is_file() || !scope.is_allowed(path) {
         return Err(DENIED);
     }
     let mut options = OpenOptions::new();
@@ -169,31 +183,6 @@ fn bounded(reader: impl Read, size: u64, limit: u64) -> Result<Vec<u8>, &'static
     Ok(bytes)
 }
 
-fn text(bytes: &[u8]) -> Result<&str, &'static str> {
-    if bytes.contains(&0) {
-        return Err(UNSUPPORTED);
-    }
-    std::str::from_utf8(bytes).map_err(|_| UNSUPPORTED)
-}
-
-fn word_document(bytes: Vec<u8>) -> Result<Vec<u8>, &'static str> {
-    // Do not extract to disk, resolve relationships, or process embedded media.
-    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| UNSUPPORTED)?;
-    let xml = archive
-        .by_name("word/document.xml")
-        .map_err(|_| UNSUPPORTED)?;
-    if !xml.is_file() || xml.encrypted() {
-        return Err(UNSUPPORTED);
-    }
-    let size = xml.size();
-    let bytes = bounded(xml, size, TEXT_LIMIT)?;
-    let body = text(&bytes)?;
-    if body.trim().is_empty() || body.contains("<!DOCTYPE") || body.contains("<!ENTITY") {
-        return Err(UNSUPPORTED);
-    }
-    Ok(bytes)
-}
-
 fn preview(scope: &Scope, path: &Path) -> Result<Preview, &'static str> {
     check_grant(scope, path)?;
     let ext = path
@@ -201,34 +190,12 @@ fn preview(scope: &Scope, path: &Path) -> Result<Preview, &'static str> {
         .and_then(|s| s.to_str())
         .ok_or(UNSUPPORTED)?
         .to_ascii_lowercase();
-    let mime = match ext.as_str() {
-        "txt" | "md" | "markdown" | "csv" | "tsv" | "json" | "jsonl" | "yaml" | "yml" | "xml"
-        | "toml" | "log" | "html" | "css" | "js" | "jsx" | "ts" | "tsx" | "py" | "rs" | "go"
-        | "java" | "c" | "h" | "cpp" | "sh" | "sql" => "text/plain",
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "pdf" => "application/pdf",
-        "docx" => WORD_XML,
-        _ => return Err(UNSUPPORTED),
-    };
-    let limit = if mime == "text/plain" {
-        TEXT_LIMIT
-    } else {
-        FILE_LIMIT
-    };
-    let bytes = read_file(path, limit)?;
-    let content = match mime {
-        WORD_XML => word_document(bytes)?,
-        "text/plain" => {
-            text(&bytes)?;
-            bytes
-        }
-        "application/pdf" if bytes.starts_with(b"%PDF-") => bytes,
-        _ if raster_mime(&bytes) == Some(mime) => bytes,
-        _ => return Err(UNSUPPORTED),
-    };
+    let format = formats::classify(&ext).ok_or(UNSUPPORTED)?;
+    let bytes = read_file(scope, path, format.limit())?;
+    let (mime, content) = format.validate(bytes).map_err(|error| match error {
+        formats::Error::Unsupported => UNSUPPORTED,
+        formats::Error::TooLarge => LARGE,
+    })?;
     Ok(Preview {
         mime,
         base64: STANDARD.encode(content),

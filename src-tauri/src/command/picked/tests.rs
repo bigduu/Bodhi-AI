@@ -1,6 +1,7 @@
 use super::*;
+use formats::{MAX_BINARY, MAX_TEXT};
 use std::fs;
-use std::io::Write;
+use std::io::{Cursor, Write};
 
 fn scope() -> Scope {
     Scope::new(
@@ -84,7 +85,7 @@ fn limits_both_advertised_size_and_actual_read() {
     assert_eq!(bounded(&b"grown"[..], 2, 2), Err(LARGE));
     let (_dir, root) = directory();
     let scope = scope();
-    for (name, size) in [("large.txt", TEXT_LIMIT), ("large.pdf", FILE_LIMIT)] {
+    for (name, size) in [("large.txt", MAX_TEXT), ("large.pdf", MAX_BINARY)] {
         let path = root.join(name);
         fs::File::create(&path).unwrap().set_len(size + 1).unwrap();
         scope.allow_file(&path).unwrap();
@@ -97,6 +98,8 @@ fn validates_format_before_returning_content() {
     let (_dir, root) = directory();
     let scope = scope();
     for (name, bytes, mime) in [
+        ("a.mp4", &b"\0\0\0\x18ftypisom"[..], "video/mp4"),
+        ("a.mp3", &b"ID3"[..], "audio/mpeg"),
         ("a.pdf", &b"%PDF-1.7"[..], "application/pdf"),
         ("a.jpg", &b"\xff\xd8\xff"[..], "image/jpeg"),
         ("a.png", &b"\x89PNG\r\n\x1a\n"[..], "image/png"),
@@ -122,6 +125,8 @@ fn docx(body: &[u8]) -> Vec<u8> {
     use zip::write::SimpleFileOptions;
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    writer.start_file("[Content_Types].xml", opts).unwrap();
+    writer.write_all(b"<Types/>").unwrap();
     writer
         .start_file("word/_rels/document.xml.rels", opts)
         .unwrap();
@@ -136,16 +141,52 @@ fn returns_only_bounded_word_body_and_rejects_entities() {
     let (_dir, root) = directory();
     let scope = scope();
     let path = root.join("proposal.DOCX");
-    let body = b"<w:document><w:t>Draft</w:t></w:document>";
+    let body = br#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:t>Draft</w:t></w:document>"#;
     fs::write(&path, docx(body)).unwrap();
     scope.allow_file(&path).unwrap();
     let result = preview(&scope, &path).unwrap();
-    assert_eq!(result.mime, WORD_XML);
-    assert_eq!(result.base64, STANDARD.encode(body));
-    assert_eq!(word_document(docx(b"<!DOCTYPE foo>")), Err(UNSUPPORTED));
-    assert_eq!(word_document(docx(b"<!ENTITY foo>")), Err(UNSUPPORTED));
     assert_eq!(
-        word_document(docx(&vec![b'a'; TEXT_LIMIT as usize + 1])),
-        Err(LARGE)
+        result.mime,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
     );
+    assert_eq!(result.base64, STANDARD.encode(body));
+    for prefix in [b"<!DOCTYPE foo>".as_slice(), b"<!ENTITY foo>"] {
+        fs::write(&path, docx(&[prefix, body].concat())).unwrap();
+        assert_eq!(preview(&scope, &path).unwrap_err(), UNSUPPORTED);
+    }
+    fs::write(&path, docx(&vec![b'a'; MAX_TEXT as usize + 1])).unwrap();
+    assert_eq!(preview(&scope, &path).unwrap_err(), LARGE);
+}
+
+#[tokio::test]
+async fn serializes_one_ipc_payload_at_a_time_without_extra_fields() {
+    let response = PreviewResponse {
+        content: Preview {
+            mime: "video/mp4",
+            base64: "AQ==".into(),
+        },
+        _guard: PREVIEW_LOCK.lock().await,
+    };
+    assert!(PREVIEW_LOCK.try_lock().is_err());
+    assert_eq!(
+        serde_json::to_value(response).unwrap(),
+        serde_json::json!({"mime": "video/mp4", "base64": "AQ=="})
+    );
+    assert!(PREVIEW_LOCK.try_lock().is_ok());
+}
+
+#[cfg(windows)]
+#[test]
+fn denies_remote_device_and_stream_paths() {
+    for path in [
+        r"\\host\share\movie.mp4",
+        r"\\?\C:\file.txt",
+        r"\\.\NUL",
+        r"C:\aux.txt",
+        r"C:\COM1.pdf",
+        r"C:\music.mp3:zone.txt",
+    ] {
+        assert!(!local_windows_path(Path::new(path)));
+    }
+    assert!(local_windows_path(Path::new(r"C:\docs\business.docx")));
 }
