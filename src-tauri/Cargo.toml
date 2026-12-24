@@ -53,6 +53,9 @@ sys-locale = "0.3"
 regex = { workspace = true }
 sha2 = { workspace = true }
 flate2 = "1"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+cap-std = "4"
+cap-fs-ext = "4"
 tar = { version = "0.4.46", default-features = false }
 semver = "1"
 futures-util = { workspace = true }
@@ -118,4 +121,5 @@ thin-shell = []
 cef-installer = []
 
 [dev-dependencies]
+tauri = { workspace = true, features = ["test"] }
 tokio = { workspace = true, features = ["test-util"] }
