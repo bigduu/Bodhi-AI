@@ -5,7 +5,7 @@ use tauri::{Url, WebviewWindow};
 
 const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
 
-fn trusted_chat_origin(url: &Url, backend_port: u16, debug_build: bool) -> bool {
+pub(super) fn trusted_chat_origin(url: &Url, backend_port: u16, debug_build: bool) -> bool {
     if url.scheme() != "http" {
         return false;
     }
@@ -16,7 +16,7 @@ fn trusted_chat_origin(url: &Url, backend_port: u16, debug_build: bool) -> bool 
         || (debug_build && url.port_or_known_default() == Some(1420))
 }
 
-fn raster_mime(bytes: &[u8]) -> Option<&'static str> {
+pub(super) fn raster_mime(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         Some("image/png")
     } else if bytes.starts_with(b"\xff\xd8\xff") {
