@@ -1528,6 +1528,28 @@ pub(crate) fn component_snapshot<R: Runtime>(
 }
 
 #[tauri::command]
+pub(crate) async fn component_release_notes<R: Runtime>(
+    app: AppHandle<R>,
+    window: WebviewWindow<R>,
+    sequence: u64,
+    identity: String,
+) -> Result<crate::component_channel::release_notes::Notes, String> {
+    authorize(&window, false)?;
+    let manager = running_manager(&app)?;
+    let update = manager
+        .updates
+        .selected(sequence, &identity, i18n::active(&app))?;
+    let journal = Journal::read(&manager.profile)?;
+    let active = update.validate_transition(&journal)?;
+    let mut settings = manager.settings.subscribe();
+    let selected = settings.borrow_and_update().clone();
+    let work = crate::component_channel::release_notes::load(&selected, active, &update.candidate);
+    while_selected(&mut settings, &selected, work)
+        .await
+        .ok_or("Download settings changed")?
+}
+
+#[tauri::command]
 pub(crate) async fn check_components<R: Runtime>(
     app: AppHandle<R>,
     window: WebviewWindow<R>,

@@ -55,6 +55,10 @@
     #source-notice { color: #c4ddff; }
     ol, ul { padding-left: 22px; }
     li { margin: 5px 0; overflow-wrap: anywhere; }
+    [data-part=changes] { max-height: 18rem; overflow: auto; }
+    [data-part=changes]:empty { display: none; }
+    [data-part=notes-status] { display: block; margin-top: 6px; }
+    [data-part=comparison] { box-sizing: border-box; width: 100%; }
     #history li { border-bottom: 1px solid #3a3e46; padding: 7px 0; }
     #history li:last-child { border: 0; }
     @media (max-width: 560px) {
@@ -221,8 +225,11 @@
       <button data-part="skip" class="secondary" type="button" data-i18n="updates.skipVersion" hidden>Skip this version</button>
     </div>
     <details data-part="notes" hidden>
-      <summary data-i18n="updates.changes">Release notes</summary>
+      <summary data-part="notes-label">Release notes</summary>
+      <small data-part="notes-status" role="status"></small>
       <ul data-part="changes"></ul>
+      <button data-part="copy-comparison" type="button" class="tertiary" hidden></button>
+      <input data-part="comparison" readonly hidden>
     </details>
   </template>
 </body>

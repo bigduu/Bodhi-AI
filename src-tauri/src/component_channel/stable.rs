@@ -14,8 +14,8 @@ const BAMBOO_CATALOG_URL: &str =
     "https://raw.githubusercontent.com/bigduu/Bodhi-AI/components-stable/bamboo-v1.json";
 const LOTUS_CATALOG_URL: &str =
     "https://raw.githubusercontent.com/bigduu/Bodhi-AI/components-stable/lotus-v1.json";
-const NPM_BAMBOO: &str = "package/bamboo-v1.json";
-const NPM_LOTUS: &str = "package/lotus-v1.json";
+pub(super) const NPM_BAMBOO: &str = "package/bamboo-v1.json";
+pub(super) const NPM_LOTUS: &str = "package/lotus-v1.json";
 const MAX_RELEASES: usize = 64;
 
 #[derive(Debug, Deserialize)]

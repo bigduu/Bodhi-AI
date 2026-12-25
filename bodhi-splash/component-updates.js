@@ -189,24 +189,64 @@ function renderPanelActions(view, offer, snapshot, phase, busy) {
 }
 
 function renderNotes(view, offer, active) {
+  const details = view.part("notes");
+  const key = offer && offerKey(offer);
+  if (view.notes?.key !== key) {
+    details.open = false;
+    view.notes = { key };
+    view.part("comparison").hidden = true;
+  }
+  details.hidden = !offer;
+  if (!offer) return;
+  const state = view.notes;
+  const remote = view.kind !== "pair" && !offer.changes[view.kind].length;
+  setText(view.part("notes-label"), i18n.text(remote ? "updates.onlineNotes" : "updates.changes"));
+  const result = state.result;
+  const status = state.loading ? i18n.text("updates.loadingNotes")
+    : state.failed ? i18n.text("updates.notesUnavailable")
+    : result?.total ? i18n.text("updates.commitSummary", { count: result.changes.length, total: result.total })
+    : result ? "npm" : "";
+  setText(view.part("notes-status"), status);
+  const copy = view.part("copy-comparison");
+  copy.hidden = !result?.comparison;
+  setText(copy, i18n.text(state.copied ? "updates.copied" : "updates.copyComparison"));
   const lines = [];
-  if (offer) {
-    const kinds = view.kind === "pair" ? Object.keys(componentNames) : [view.kind];
-    for (const kind of kinds) {
-      if (view.kind === "pair") {
-        lines.push(`${componentNames[kind]} ${active?.[kind] || "—"} → ${offer.versions[kind]}`);
-      }
-      const changes = offer.changes[kind];
-      lines.push(...(changes.length ? changes : [i18n.text("updates.noNotes")]));
+  const kinds = view.kind === "pair" ? Object.keys(componentNames) : [view.kind];
+  for (const kind of kinds) {
+    if (view.kind === "pair") {
+      lines.push(`${componentNames[kind]} ${active?.[kind] || "—"} → ${offer.versions[kind]}`);
     }
+    const changes = result?.changes ?? offer.changes[kind];
+    if (changes.length) lines.push(...changes);
+    else if (!remote) lines.push(i18n.text("updates.noNotes"));
   }
   const list = view.part("changes");
   if (lines.length !== list.children.length
       || lines.some((line, index) => line !== list.children[index].textContent)) {
     list.replaceChildren();
     for (const line of lines) append(list, line);
+    list.scrollTop = 0;
   }
-  view.part("notes").hidden = !offer;
+}
+
+// Only an explicit expansion can start a lookup. Snapshot polling must neither
+// repeat requests nor show a late result under another release.
+async function loadNotes(view) {
+  const offer = selectedOffer(view);
+  const state = view.notes;
+  if (!view.part("notes").open || !offer || view.kind === "pair" || offer.changes[view.kind].length
+    || state.loading || state.result?.changes.length) return;
+  state.loading = true;
+  renderNotes(view, offer, currentSnapshot.active);
+  try {
+    state.result = await invoke("component_release_notes", { sequence: offer.sequence, identity: offer.identity });
+    state.failed = !state.result.changes.length;
+  } catch {
+    state.failed = true;
+  } finally {
+    state.loading = false;
+    if (view.notes === state) renderNotes(view, offer, currentSnapshot.active);
+  }
 }
 
 function renderPanel(view, snapshot, busy) {
@@ -411,6 +451,24 @@ get("show-rolled-back-lotus").addEventListener("click", () => {
 });
 
 for (const view of componentViews) {
+  view.part("notes").addEventListener("toggle", () => void loadNotes(view));
+  view.part("copy-comparison").addEventListener("click", async () => {
+    const state = view.notes;
+    const text = state.result?.comparison;
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      state.copied = true;
+      if (view.notes === state) setText(view.part("copy-comparison"), i18n.text("updates.copied"));
+    } catch {
+      if (view.notes !== state) return;
+      const input = view.part("comparison");
+      input.value = text;
+      input.setAttribute("aria-label", i18n.text("updates.copyComparison"));
+      input.hidden = false;
+      input.select();
+    }
+  });
   view.part("offer").addEventListener("change", () => {
     if (currentSnapshot) renderUpdates(currentSnapshot);
   });

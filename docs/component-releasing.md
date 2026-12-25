@@ -245,6 +245,14 @@ download is still available after Bodhi recommends a newer release while the
 downloaded version remains listed and compatible with the running pair.
 The profile minimum Bamboo version applies at startup and during updates.
 
+When an individual offer has no notes, expanding **Release notes (npm / GitHub)**
+checks the npm catalog for that exact release in npm and Automatic modes.
+If there is no match, Bodhi requests a public GitHub comparison of the installed
+and target source revisions without a token. It shows up to 20 recent non-merge
+commit subjects and a link you can copy for the full comparison. Collapse and
+reopen to retry after a network failure. Background checks, downloads and
+activation never wait for this lookup. See the [component panel example](demos/component-release-notes.png).
+
 Choose **Download update** for the selected target. Bodhi downloads its changed
 assets and verifies the cached peer. Large downloads use up to four concurrent
 HTTP ranges and write them in order so they can resume after an interruption.
