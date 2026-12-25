@@ -3,7 +3,7 @@
 use super::*;
 use crate::component_channel::{
     bamboo_release, bamboo_version,
-    stable::{self, StableCatalog},
+    stable::{self, StableCatalog, StableEntry},
     validate_lotus_release, BambooRelease, LotusRelease, MAX_CHANNEL_BYTES,
 };
 use std::sync::Mutex;
@@ -61,9 +61,40 @@ async fn previous(
     }
 }
 
-fn inspect_bamboo(bytes: &[u8], version: &str) -> ResultOf<Option<BambooRelease>> {
-    let [sidecars, runtime, index] =
-        optional_members(bytes, [BAMBOO_MANIFEST, RUNTIMES, NPM_MANIFEST])?;
+const LOTUS_NOTES: &str = "release-notes-v1.json";
+const BAMBOO_NOTES: &str = "package/release-notes-v1.json";
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ReleaseNotes {
+    schema_version: u32,
+    package_name: String,
+    package_version: String,
+    source_revision: String,
+    changes: Vec<String>,
+}
+
+// Display-only data. A legacy or malformed note must not block an update or
+// cause a secondary request. Only the inspected release determines identity.
+fn changes(bytes: Option<&[u8]>, package: &str, version: &str, source: &str) -> Vec<String> {
+    bytes
+        .and_then(|raw| serde_json::from_slice::<ReleaseNotes>(raw).ok())
+        .filter(|notes| {
+            notes.schema_version == 1
+                && notes.package_name == format!("@bigduu/{package}")
+                && notes.package_version == version
+                && notes.source_revision == source
+                && crate::component_channel::notes(&notes.changes)
+        })
+        .map(|notes| notes.changes)
+        .unwrap_or_default()
+}
+
+fn inspect_bamboo(bytes: &[u8], version: &str) -> ResultOf<Option<StableEntry<BambooRelease>>> {
+    let [sidecars, runtime, index, notes] = optional_members(
+        bytes,
+        [BAMBOO_MANIFEST, RUNTIMES, NPM_MANIFEST, BAMBOO_NOTES],
+    )?;
     let sidecars = sidecars.ok_or("Missing Bamboo sidecar manifest")?;
     let index = index.ok_or("Missing Bamboo transport index")?;
     // Old launchers contain only transport hashes. Never substitute those
@@ -79,14 +110,22 @@ fn inspect_bamboo(bytes: &[u8], version: &str) -> ResultOf<Option<BambooRelease>
     if !index.artifacts.is_empty() {
         return Err("Unexpected Bamboo npm target".into());
     }
-    Ok(Some(release))
+    Ok(Some(StableEntry {
+        changes: changes(
+            notes.as_deref(),
+            BAMBOO_PACKAGE,
+            version,
+            &release.source_revision,
+        ),
+        release,
+    }))
 }
 
 async fn bamboo_release(
     client: &Client,
     mirror: &str,
     metadata: &RegistryVersion,
-) -> ResultOf<Option<BambooRelease>> {
+) -> ResultOf<Option<StableEntry<BambooRelease>>> {
     let bytes = fetch_verified(client, REGISTRY, mirror, BAMBOO_PACKAGE, metadata).await?;
     inspect_bamboo(&bytes, &metadata.version)
 }
@@ -94,32 +133,50 @@ async fn bamboo_release(
 // The official version and integrity are read again on every confirmation.
 // Cache only a successfully inspected identity, never a mutable tag or file.
 #[derive(Default)]
-struct VerifiedLotus(Vec<(String, LotusRelease)>);
+struct VerifiedLotus(Vec<(String, StableEntry<LotusRelease>)>);
 
 impl VerifiedLotus {
-    fn get(&self, metadata: &RegistryVersion) -> Option<LotusRelease> {
+    fn get(&self, metadata: &RegistryVersion) -> Option<StableEntry<LotusRelease>> {
         self.0
             .iter()
-            .find(|(integrity, release)| {
-                integrity == &metadata.dist.integrity && release.version == metadata.version
+            .find(|(integrity, entry)| {
+                integrity == &metadata.dist.integrity && entry.release.version == metadata.version
             })
-            .map(|(_, release)| release.clone())
+            .map(|(_, entry)| entry.clone())
     }
 
-    fn remember(&mut self, integrity: String, release: LotusRelease) {
+    fn remember(&mut self, integrity: String, entry: StableEntry<LotusRelease>) {
         // One current recommendation and at most one previously staged release.
-        self.0.retain(|(_, known)| known.version != release.version);
-        self.0.insert(0, (integrity, release));
+        self.0
+            .retain(|(_, known)| known.release.version != entry.release.version);
+        self.0.insert(0, (integrity, entry));
         self.0.truncate(2);
     }
 }
 static VERIFIED_LOTUS: Mutex<VerifiedLotus> = Mutex::new(VerifiedLotus(Vec::new()));
 
+fn inspect_lotus(version: &str, bytes: &[u8]) -> Result<StableEntry<LotusRelease>, String> {
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let release = crate::frontend::inspect_release_archive(version, bytes, dir.path())?;
+    validate_lotus_release(&release)?;
+    let notes = crate::frontend::read_release_resource(
+        &dir.path().join("dist"),
+        &release,
+        LOTUS_NOTES,
+        MAX_CHANNEL_BYTES as u64,
+    )
+    .unwrap_or_default();
+    Ok(StableEntry {
+        changes: changes(notes.as_deref(), LOTUS, version, &release.source_revision),
+        release,
+    })
+}
+
 async fn lotus_release(
     client: &Client,
     mirror: &str,
     metadata: &RegistryVersion,
-) -> ResultOf<LotusRelease> {
+) -> ResultOf<StableEntry<LotusRelease>> {
     if let Some(release) = VERIFIED_LOTUS
         .lock()
         .ok()
@@ -129,14 +186,9 @@ async fn lotus_release(
     }
     let bytes = fetch_verified(client, REGISTRY, mirror, LOTUS, metadata).await?;
     let version = metadata.version.clone();
-    let release = tokio::task::spawn_blocking(move || -> Result<LotusRelease, String> {
-        let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
-        let release = crate::frontend::inspect_release_archive(&version, &bytes, dir.path())?;
-        validate_lotus_release(&release)?;
-        Ok(release)
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    let release = tokio::task::spawn_blocking(move || inspect_lotus(&version, &bytes))
+        .await
+        .map_err(|e| e.to_string())??;
     if let Ok(mut cache) = VERIFIED_LOTUS.lock() {
         cache.remember(metadata.dist.integrity.clone(), release.clone());
     }
@@ -194,7 +246,7 @@ async fn direct_bamboo(
                 None => stable::load_bamboo(settings, |_| {})
                     .await?
                     .find(&version.to_string())
-                    .map(|e| (version, e.release.clone())),
+                    .map(|e| (version, e.clone())),
             };
         }
     }
@@ -240,11 +292,16 @@ mod tests {
 
     #[tokio::test]
     async fn cached_lotus_requires_both_version_and_integrity_and_keeps_the_staged_peer() {
-        let [old, new] = crate::component_channel::tests::lotus_fixtures().await;
+        let [old, new] = crate::component_channel::tests::lotus_fixtures()
+            .await
+            .map(|release| StableEntry {
+                changes: vec![format!("Notes for {}", release.version)],
+                release,
+            });
         let mut cache = VerifiedLotus::default();
         let mut metadata = RegistryVersion {
             name: format!("@bigduu/{LOTUS}"),
-            version: old.version.clone(),
+            version: old.release.version.clone(),
             dist: RegistryArchive {
                 tarball: String::new(),
                 integrity: "original".into(),
@@ -257,10 +314,86 @@ mod tests {
         assert_eq!(cache.get(&metadata), Some(old.clone()));
         metadata.dist.integrity = "new".into();
         assert!(cache.get(&metadata).is_none());
-        metadata.version = new.version.clone();
+        metadata.version = new.release.version.clone();
         assert_eq!(cache.get(&metadata), Some(new));
         metadata.deprecated = Some("withdrawn".into());
         assert!(!available(&metadata));
+    }
+
+    #[test]
+    fn optional_notes_are_bounded_and_match_the_exact_package_and_source() {
+        let source = "d".repeat(40);
+        let mut notes = json!({
+            "schemaVersion":1,"packageName":"@bigduu/lotus-next",
+            "packageVersion":"2026.12.3","sourceRevision":source,
+            "changes":["修复启动"]
+        });
+        let read = |notes: &serde_json::Value| {
+            changes(
+                Some(&serde_json::to_vec(notes).unwrap()),
+                LOTUS,
+                "2026.12.3",
+                &source,
+            )
+        };
+        assert_eq!(read(&notes), ["修复启动"]);
+        for (key, invalid) in [
+            ("packageName", json!("@bigduu/bamboo-agent")),
+            ("packageVersion", json!("2026.12.4")),
+            ("sourceRevision", json!("e".repeat(40))),
+            ("schemaVersion", json!(2)),
+            ("changes", json!(vec!["x"; 65])),
+            ("changes", json!(["x".repeat(2049)])),
+        ] {
+            let mut other = notes.clone();
+            other[key] = invalid;
+            assert!(read(&other).is_empty());
+        }
+        notes["changes"] = json!([" "]);
+        assert!(read(&notes).is_empty());
+        assert!(changes(None, LOTUS, "2026.12.3", &source).is_empty());
+        assert!(changes(Some(b"not json"), LOTUS, "2026.12.3", &source).is_empty());
+    }
+
+    #[test]
+    fn reads_lotus_notes_from_the_verified_resource_inventory_offline() {
+        use crate::frontend::hash_bytes;
+        let version = "2026.12.3";
+        let revision = "a".repeat(40);
+        let notes = serde_json::to_vec(&json!({
+            "schemaVersion": 1, "packageName": "@bigduu/lotus-next",
+            "packageVersion": version, "sourceRevision": revision,
+            "changes": ["Improve search"]
+        }))
+        .unwrap();
+        let html: &[u8] = b"<!doctype html>";
+        let files = [("index.html", html), (LOTUS_NOTES, notes.as_slice())];
+        let inventory = files
+            .iter()
+            .map(|(path, bytes)| format!("{path}\0{}\0{}\n", bytes.len(), hash_bytes(bytes)))
+            .collect::<String>();
+        let manifest = serde_json::to_vec(&json!({
+            "schemaVersion": 1, "packageName": "@bigduu/lotus-next",
+            "packageVersion": version, "sourceRevision": revision, "sourceDirty": false,
+            "entrypoint":"index.html", "resourcesSha256":hash_bytes(inventory.as_bytes()),
+            "resources":files.iter().map(|(path, bytes)| json!({
+                "path":path,"size":bytes.len(),"sha256":hash_bytes(bytes)
+            })).collect::<Vec<_>>()
+        }))
+        .unwrap();
+        let pack = |data: &[u8]| {
+            package(&[
+                ("package/dist/index.html", html),
+                ("package/dist/release-notes-v1.json", data),
+                ("package/dist/lotus-next-manifest.json", &manifest),
+            ])
+        };
+        let entry = inspect_lotus(version, &pack(&notes)).unwrap();
+        assert_eq!(entry.changes, ["Improve search"]);
+        let catalog =
+            StableCatalog::from_npm((stable_version(version).unwrap(), entry), None).unwrap();
+        assert_eq!(catalog.recommended().unwrap().changes, ["Improve search"]);
+        assert!(inspect_lotus(version, &pack(b"changed")).is_err());
     }
 
     #[test]
@@ -307,6 +440,15 @@ mod tests {
                 (BAMBOO_MANIFEST, &manifest),
                 (NPM_MANIFEST, &serde_json::to_vec(index).unwrap()),
                 (RUNTIMES, &serde_json::to_vec(runtime).unwrap()),
+                (
+                    BAMBOO_NOTES,
+                    &serde_json::to_vec(&json!({
+                        "schemaVersion":1, "packageName":"@bigduu/bamboo-agent",
+                        "packageVersion": version, "sourceRevision": sidecars["sourceRevision"],
+                        "changes":["Bamboo update"]
+                    }))
+                    .unwrap(),
+                ),
             ])
         };
         let legacy = package(&[
@@ -317,6 +459,8 @@ mod tests {
         let verified = inspect_bamboo(&pack(&index, &runtime), version)
             .unwrap()
             .unwrap();
+        assert_eq!(verified.changes, ["Bamboo update"]);
+        let verified = verified.release;
         assert_eq!(verified.artifacts.len(), 5);
         assert_ne!(
             verified.artifacts[0]
@@ -373,6 +517,6 @@ mod tests {
                     .unwrap()
             }
         };
-        assert_eq!(release, expected.recommended().unwrap().release);
+        assert_eq!(release.release, expected.recommended().unwrap().release);
     }
 }

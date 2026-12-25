@@ -211,6 +211,12 @@ the highest numeric release whose tag matches its value on that track.
 It ignores unrelated tags and prereleases. The verified resource inventory
 is reused in memory only when both version and official integrity match.
 These paths require no catalog PR for each new self-contained release.
+Bodhi reads release notes directly from the verified npm archive. The Bamboo
+launcher includes `release-notes-v1.json` and Lotus lists `dist/release-notes-v1.json`
+in its resource manifest. Both carry schema version 1, package name, package
+version, source revision and a list of plain-text changes. A package without
+matching notes can still update. Viewing notes makes no network requests.
+
 Catalog withdrawal alone does not withdraw a direct npm release. Move the
 producer tag and deprecate a withdrawn npm version as well.
 
@@ -244,14 +250,6 @@ eligible published version, release notes when supplied, and update controls. A 
 download is still available after Bodhi recommends a newer release while the
 downloaded version remains listed and compatible with the running pair.
 The profile minimum Bamboo version applies at startup and during updates.
-
-When an individual offer has no notes, expanding **Release notes (npm / GitHub)**
-checks the npm catalog for that exact release in npm and Automatic modes.
-If there is no match, Bodhi requests a public GitHub comparison of the installed
-and target source revisions without a token. It shows up to 20 recent non-merge
-commit subjects and a link you can copy for the full comparison. Collapse and
-reopen to retry after a network failure. Background checks, downloads and
-activation never wait for this lookup. See the [component panel example](demos/component-release-notes.png).
 
 Choose **Download update** for the selected target. Bodhi downloads its changed
 assets and verifies the cached peer. Large downloads use up to four concurrent

@@ -8,7 +8,6 @@ pub(crate) mod github_token;
 pub(crate) mod lotus_release;
 pub(crate) mod npm;
 pub(crate) mod producer;
-pub(crate) mod release_notes;
 pub(crate) mod stable;
 
 use crate::bamboo_update::version as bamboo_version;

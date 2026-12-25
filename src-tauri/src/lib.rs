@@ -728,7 +728,6 @@ pub fn run() {
             is_main_window_focused,
             component_startup::updates::shell_translations,
             component_startup::updates::component_snapshot,
-            component_startup::updates::component_release_notes,
             component_startup::updates::check_components,
             component_startup::updates::download_component_update,
             component_startup::updates::import_local_bamboo_update,
