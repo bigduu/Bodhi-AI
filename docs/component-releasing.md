@@ -211,6 +211,12 @@ the highest numeric release whose tag matches its value on that track.
 It ignores unrelated tags and prereleases. The verified resource inventory
 is reused in memory only when both version and official integrity match.
 These paths require no catalog PR for each new self-contained release.
+Bodhi reads release notes directly from the verified npm archive. The Bamboo
+launcher includes `release-notes-v1.json` and Lotus lists `dist/release-notes-v1.json`
+in its resource manifest. Both carry schema version 1, package name, package
+version, source revision and a list of plain-text changes. A package without
+matching notes can still update. Viewing notes makes no network requests.
+
 Catalog withdrawal alone does not withdraw a direct npm release. Move the
 producer tag and deprecate a withdrawn npm version as well.
 

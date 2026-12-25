@@ -18,7 +18,7 @@ const NPM_BAMBOO: &str = "package/bamboo-v1.json";
 const NPM_LOTUS: &str = "package/lotus-v1.json";
 const MAX_RELEASES: usize = 64;
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct StableEntry<T> {
     pub(crate) release: T,
@@ -114,21 +114,15 @@ impl<T: Serialize> StableCatalog<T> {
     // An npm tag is mutable and has no Bodhi revision. Keep the exact release
     // digests in the same journal without synthesizing a catalog sequence.
     pub(crate) fn from_npm(
-        recommended: (Version, T),
-        retained: Option<(Version, T)>,
+        recommended: (Version, StableEntry<T>),
+        retained: Option<(Version, StableEntry<T>)>,
     ) -> Result<Self, ReleaseCheckError> {
         let recommended_version = Some(recommended.0.clone());
         let mut releases = BTreeMap::new();
         let mut release_digests = BTreeMap::new();
-        for (version, release) in std::iter::once(recommended).chain(retained) {
-            release_digests.insert(version.to_string(), release_digest(&release)?);
-            releases.insert(
-                version,
-                StableEntry {
-                    release,
-                    changes: Vec::new(),
-                },
-            );
+        for (version, entry) in std::iter::once(recommended).chain(retained) {
+            release_digests.insert(version.to_string(), release_digest(&entry.release)?);
+            releases.insert(version, entry);
         }
         Ok(Self {
             checkpoint: None,
