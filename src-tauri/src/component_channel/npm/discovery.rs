@@ -91,10 +91,8 @@ fn changes(bytes: Option<&[u8]>, package: &str, version: &str, source: &str) -> 
 }
 
 fn inspect_bamboo(bytes: &[u8], version: &str) -> ResultOf<Option<StableEntry<BambooRelease>>> {
-    let [sidecars, runtime, index, notes] = optional_members(
-        bytes,
-        [BAMBOO_MANIFEST, RUNTIMES, NPM_MANIFEST, BAMBOO_NOTES],
-    )?;
+    let [sidecars, runtime, index] =
+        optional_members(bytes, [BAMBOO_MANIFEST, RUNTIMES, NPM_MANIFEST])?;
     let sidecars = sidecars.ok_or("Missing Bamboo sidecar manifest")?;
     let index = index.ok_or("Missing Bamboo transport index")?;
     // Old launchers contain only transport hashes. Never substitute those
@@ -110,6 +108,9 @@ fn inspect_bamboo(bytes: &[u8], version: &str) -> ResultOf<Option<StableEntry<Ba
     if !index.artifacts.is_empty() {
         return Err("Unexpected Bamboo npm target".into());
     }
+    // Keep optional display data outside the strict manifest pass. Duplicate,
+    // empty or oversized note members invalidate only the notes.
+    let [notes] = optional_members(bytes, [BAMBOO_NOTES]).unwrap_or_default();
     Ok(Some(StableEntry {
         changes: changes(
             notes.as_deref(),
@@ -462,6 +463,29 @@ mod tests {
         assert_eq!(verified.changes, ["Bamboo update"]);
         let verified = verified.release;
         assert_eq!(verified.artifacts.len(), 5);
+        let index_bytes = serde_json::to_vec(&index).unwrap();
+        let runtime_bytes = serde_json::to_vec(&runtime).unwrap();
+        let oversized = vec![b'x'; MAX_CHANNEL_BYTES + 1];
+        for notes in [
+            vec![],
+            vec![b"".as_slice()],
+            vec![oversized.as_slice()],
+            vec![b"{}".as_slice(), b"{}".as_slice()],
+        ] {
+            let mut members = vec![
+                (BAMBOO_MANIFEST, manifest.as_slice()),
+                (NPM_MANIFEST, &index_bytes),
+                (RUNTIMES, &runtime_bytes),
+            ];
+            members.extend(notes.into_iter().map(|data| (BAMBOO_NOTES, data)));
+            let entry = inspect_bamboo(&package(&members), version)
+                .unwrap()
+                .unwrap();
+            assert!(entry.changes.is_empty());
+            assert_eq!(entry.release, verified);
+            members.push((BAMBOO_MANIFEST, &manifest));
+            assert!(inspect_bamboo(&package(&members), version).is_err());
+        }
         assert_ne!(
             verified.artifacts[0]
                 .browser_runtime
