@@ -1,5 +1,6 @@
 //! Read a bounded preview under an existing native file grant. Never grant access here.
 mod formats;
+mod text_zip;
 
 use super::image::trusted_chat_origin;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -41,6 +42,17 @@ pub async fn read_picked_file_preview(
     path: String,
 ) -> Result<PreviewResponse, &'static str> {
     let guard = PREVIEW_LOCK.lock().await;
+    let scope = trusted_scope(&window)?;
+    let content = tokio::task::spawn_blocking(move || preview(&scope, Path::new(&path)))
+        .await
+        .map_err(|_| UNAVAILABLE)??;
+    Ok(PreviewResponse {
+        content,
+        _guard: guard,
+    })
+}
+
+fn trusted_scope(window: &tauri::WebviewWindow) -> Result<Scope, &'static str> {
     if window.label() != "main"
         || !trusted_chat_origin(
             &window.url().map_err(|_| DENIED)?,
@@ -50,14 +62,20 @@ pub async fn read_picked_file_preview(
     {
         return Err(DENIED);
     }
-    let scope = window.try_fs_scope().ok_or(DENIED)?;
-    let content = tokio::task::spawn_blocking(move || preview(&scope, Path::new(&path)))
+    window.try_fs_scope().ok_or(DENIED)
+}
+
+#[tauri::command]
+pub async fn read_picked_zip_text(
+    window: tauri::WebviewWindow,
+    path: String,
+    entries: Vec<String>,
+) -> Result<text_zip::Selection, &'static str> {
+    let _guard = PREVIEW_LOCK.lock().await;
+    let scope = trusted_scope(&window)?;
+    tokio::task::spawn_blocking(move || text_zip::select(&scope, Path::new(&path), &entries))
         .await
-        .map_err(|_| UNAVAILABLE)??;
-    Ok(PreviewResponse {
-        content,
-        _guard: guard,
-    })
+        .map_err(|_| UNAVAILABLE)?
 }
 
 #[cfg(windows)]

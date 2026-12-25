@@ -1,7 +1,7 @@
 use crate::command::copy::copy_to_clipboard;
 use crate::command::image::read_local_image;
 use crate::command::notification::show_desktop_notification;
-use crate::command::picked::read_picked_file_preview;
+use crate::command::picked::{read_picked_file_preview, read_picked_zip_text};
 use crate::command::window::{is_main_window_focused, set_window_theme};
 use crate::i18n::{Language, Locale};
 use std::time::Duration;
@@ -682,6 +682,7 @@ pub fn run() {
             copy_to_clipboard,
             read_local_image,
             read_picked_file_preview,
+            read_picked_zip_text,
             set_window_theme,
             show_desktop_notification,
             is_main_window_focused,
