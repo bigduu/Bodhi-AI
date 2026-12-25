@@ -5,9 +5,10 @@ use crate::command::picked::{read_picked_file_preview, read_picked_zip_text};
 use crate::command::window::{is_main_window_focused, set_window_theme};
 use crate::i18n::{Language, Locale};
 use std::time::Duration;
-#[cfg(target_os = "macos")]
-use tauri::menu::WINDOW_SUBMENU_ID;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, Submenu, HELP_SUBMENU_ID};
+use tauri::menu::{
+    AboutMetadata, CheckMenuItem, Menu, MenuItem, Submenu, SubmenuBuilder, HELP_SUBMENU_ID,
+    WINDOW_SUBMENU_ID,
+};
 use tauri::Manager;
 use tauri::{App, Runtime};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
@@ -417,42 +418,86 @@ fn setup<R: Runtime>(app: &mut App<R>) -> std::result::Result<(), Box<dyn std::e
     Ok(())
 }
 
-/// Build the app menu: the platform default menu (keeps the standard Edit
-/// clipboard roles, which macOS needs for Cmd+C/V in the webview) with the
-/// shell's own menu items.
 fn build_app_menu<R: Runtime>(
     handle: &tauri::AppHandle<R>,
     locale: Locale,
     preference: Option<Locale>,
 ) -> std::result::Result<Menu<R>, tauri::Error> {
-    let menu = Menu::default(handle)?;
-    for item in menu.items()? {
-        if let Some(submenu) = item.as_submenu() {
-            let key = match submenu.text()?.as_str() {
-                "File" => "menu.file",
-                "Edit" => "menu.edit",
-                "View" => "menu.view",
-                "Window" => "menu.window",
-                "Help" => "menu.help",
-                _ => continue,
-            };
-            submenu.set_text(locale.text(key))?;
-        }
-    }
+    let menu = Menu::new(handle)?;
+    let package = handle.package_info();
+    let bundle = &handle.config().bundle;
+    let about = AboutMetadata {
+        name: Some(package.name.clone()),
+        version: Some(package.version.to_string()),
+        copyright: bundle.copyright.clone(),
+        authors: bundle.publisher.clone().map(|publisher| vec![publisher]),
+        ..Default::default()
+    };
+
     #[cfg(target_os = "macos")]
-    if let Some(window_menu) = menu
-        .get(WINDOW_SUBMENU_ID)
-        .as_ref()
-        .and_then(|item| item.as_submenu())
+    menu.append(
+        &SubmenuBuilder::new(handle, &package.name)
+            .about(Some(about))
+            .separator()
+            .services()
+            .separator()
+            .hide()
+            .hide_others()
+            .separator()
+            .quit()
+            .build()?,
+    )?;
+
+    let close = locale.text(if cfg!(windows) {
+        "menu.close"
+    } else {
+        "menu.closeWindow"
+    });
+    #[cfg(any(windows, target_os = "macos"))]
     {
-        window_menu.append(&MenuItem::with_id(
-            handle,
-            webview_recovery::RELOAD_MENU_ID,
-            locale.text("menu.reload"),
-            true,
-            Some("Cmd+R"),
-        )?)?;
+        let file =
+            SubmenuBuilder::new(handle, locale.text("menu.file")).close_window_with_text(close);
+        #[cfg(windows)]
+        let file = file.quit_with_text(locale.text("menu.exit"));
+        menu.append(&file.build()?)?;
     }
+
+    menu.append(
+        &SubmenuBuilder::new(handle, locale.text("menu.edit"))
+            .undo_with_text(locale.text("menu.undo"))
+            .redo_with_text(locale.text("menu.redo"))
+            .separator()
+            .cut_with_text(locale.text("menu.cut"))
+            .copy_with_text(locale.text("menu.copy"))
+            .paste_with_text(locale.text("menu.paste"))
+            .select_all_with_text(locale.text("menu.selectAll"))
+            .build()?,
+    )?;
+    #[cfg(target_os = "macos")]
+    menu.append(
+        &SubmenuBuilder::new(handle, locale.text("menu.view"))
+            .fullscreen_with_text(locale.text("menu.fullscreen"))
+            .build()?,
+    )?;
+
+    let window = SubmenuBuilder::with_id(handle, WINDOW_SUBMENU_ID, locale.text("menu.window"))
+        .minimize_with_text(locale.text("menu.minimize"));
+    #[cfg(target_os = "macos")]
+    let window = window
+        .maximize_with_text(locale.text("menu.zoom"))
+        .separator();
+    #[cfg(not(target_os = "macos"))]
+    let window = window.maximize_with_text(locale.text("menu.maximize"));
+    let window = window.close_window_with_text(close).build()?;
+    #[cfg(target_os = "macos")]
+    window.append(&MenuItem::with_id(
+        handle,
+        webview_recovery::RELOAD_MENU_ID,
+        locale.text("menu.reload"),
+        true,
+        Some("Cmd+R"),
+    )?)?;
+    menu.append(&window)?;
 
     let install_item = MenuItem::with_id(
         handle,
@@ -488,16 +533,10 @@ fn build_app_menu<R: Runtime>(
         vec![&install_item, &update_kernel, &apply_kernel]
     };
 
-    let help = menu
-        .get(HELP_SUBMENU_ID)
-        .and_then(|item| item.as_submenu().cloned());
-    let help = if let Some(help) = help {
-        help
-    } else {
-        let help = Submenu::with_id(handle, HELP_SUBMENU_ID, locale.text("menu.help"), true)?;
-        menu.append(&help)?;
-        help
-    };
+    let help = SubmenuBuilder::with_id(handle, HELP_SUBMENU_ID, locale.text("menu.help"));
+    #[cfg(not(target_os = "macos"))]
+    let help = help.about_with_text(locale.text("menu.about"), Some(about));
+    let help = help.build()?;
     for item in items {
         help.append(item)?;
     }
@@ -525,6 +564,7 @@ fn build_app_menu<R: Runtime>(
         Some(DEVTOOLS_SHORTCUT),
     )?)?;
 
+    menu.append(&help)?;
     Ok(menu)
 }
 
@@ -767,6 +807,65 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(windows)]
+    #[test]
+    fn windows_native_commands_follow_the_menu_language() {
+        use super::{build_app_menu, Locale, HELP_SUBMENU_ID, WINDOW_SUBMENU_ID};
+
+        let app = tauri::test::mock_app();
+        for locale in Locale::ALL {
+            let menu = build_app_menu(app.handle(), locale, Some(locale)).unwrap();
+            let items = menu.items().unwrap();
+            let [file, edit, window, help] = items.as_slice() else {
+                panic!("Expected File, Edit, Window, Help");
+            };
+            assert_eq!(window.id().as_ref(), WINDOW_SUBMENU_ID);
+            assert_eq!(help.id().as_ref(), HELP_SUBMENU_ID);
+            for (item, heading, commands) in [
+                (file, "menu.file", &["menu.close", "menu.exit"][..]),
+                (
+                    edit,
+                    "menu.edit",
+                    &[
+                        "menu.undo",
+                        "menu.redo",
+                        "",
+                        "menu.cut",
+                        "menu.copy",
+                        "menu.paste",
+                        "menu.selectAll",
+                    ],
+                ),
+                (
+                    window,
+                    "menu.window",
+                    &["menu.minimize", "menu.maximize", "menu.close"],
+                ),
+                (help, "menu.help", &["menu.about"]),
+            ] {
+                let submenu = item.as_submenu().unwrap();
+                assert_eq!(submenu.text().unwrap(), locale.text(heading));
+                let labels = submenu
+                    .items()
+                    .unwrap()
+                    .into_iter()
+                    .filter_map(|item| {
+                        item.as_predefined_menuitem()
+                            .map(|role| role.text().unwrap())
+                    })
+                    .collect::<Vec<_>>();
+                let expected = commands
+                    .iter()
+                    .map(|key| locale.text(key))
+                    .collect::<Vec<_>>();
+                assert_eq!(labels, expected, "{locale:?} {heading}");
+                if locale == Locale::SimplifiedChinese && heading == "menu.window" {
+                    assert_eq!(labels, ["最小化", "最大化", "关闭"]);
+                }
+            }
+        }
+    }
+
     #[test]
     fn web_content_cannot_toggle_the_native_inspector() {
         // Tauri includes the internal toggle in core:default when devtools is enabled.
