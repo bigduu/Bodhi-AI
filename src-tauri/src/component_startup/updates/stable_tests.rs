@@ -777,7 +777,19 @@ async fn npm_offers_pin_identities_across_restarts_without_advancing_legacy_revi
         .unwrap()
     };
     record(&manager, legacy(7)).unwrap();
-    let npm = |release| StableCatalog::from_npm((version.clone(), release), None).unwrap();
+    let npm = |release| {
+        StableCatalog::from_npm(
+            (
+                version.clone(),
+                stable::StableEntry {
+                    release,
+                    changes: vec!["From npm".into()],
+                },
+            ),
+            None,
+        )
+        .unwrap()
+    };
     record(&manager, npm(lotus.clone())).unwrap();
     let reopened = Manager::new(profile).unwrap();
     assert!(record(&reopened, legacy(6)).is_err());
