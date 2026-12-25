@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 40,
-  "recommendedVersion": "2026.12.31",
+  "revision": 41,
+  "recommendedVersion": "2026.12.35",
   "releases": [
     {
       "release": {
@@ -5628,6 +5628,168 @@
         "Keep headless comparison guidance in one provider message",
         "Merge pull request #4608 from bigduu/codex/ship-lightweight-acceptance",
         "另有 30 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/9b85b6b65c0d0d5416d4bc937138af46ab5a230f...48a3e7bb84eca213ac03ef9c85c0ba7a77edf1c0"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.35",
+        "sourceRevision": "d1b6af09c28d7504a792e4a75969c3e55656d302",
+        "manifest": {
+          "sha256": "6bb25eab1c5aa97a74f9aaaef3a8548a567ba9cbf11e7583924e87d35e618416",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "faa20da9402c0bc999dd7084c9673f012c2d094459d9db8a564d5f5cd9e7f730",
+          "sizeBytes": 57307
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "6d987f3a4ba295f28f49114b18c4f55f345fb9498cd34505eb33b036e0079923",
+              "sizeBytes": 317112304
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "d09ff10936d7e22a53eebef70e7efba06faf101fbaf0968f30be619348ddc183",
+                "sizeBytes": 135222003
+              },
+              "receiptSha256": "af5e353995d09ff51d70e18b5d5f1a897da8c2a002297d4d75e7b84d71490bf8"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "ff9a2eb053a8585c068f357edfbcac6072d4c5b3b90297060462487025ac7685",
+              "sizeBytes": 195901952
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "b3596c6186a8b1cc1fab4e63e23d010ebe8d9dda7db925de98fb6592bd424499",
+                "sizeBytes": 154104587
+              },
+              "receiptSha256": "1d0ed0dcd19708761972dd8d249371d825f2f7e168a5bf935687087ec2ce641f"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "27e54f4d46cfe9e034e18eb4070ff18913f75b975b4090ca5473333e8733aa8c",
+              "sizeBytes": 311025904
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "827ce37dfd3579c1a97b9ddf645154a017a21b08704d40e98caf23cd6d88f545",
+                "sizeBytes": 163872273
+              },
+              "receiptSha256": "69ae07b069500174de1822a85e1cd3a3e2a51f8f9db21f0c91615a0c0352f205"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "33dffaa8c50ce089d484637d3a225249694fa5f6f7e35e58067ada71adecdff8",
+              "sizeBytes": 221967872
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "366a643a724756613557e2a148a27eda464f07c84fc4026f9edae840f7eef6ff",
+                "sizeBytes": 158167505
+              },
+              "receiptSha256": "36f5c80041cf6df3a80dd60f6452c986db8f710aeaf85df127ee00f78ff7f02c"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "d8a895fcb53798176e814d6a64835fb5905bea3825dc71abd7e01f1d6f315975",
+              "sizeBytes": 323679904
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "8f273aadfeffc931b92e42ac72af765b76e95dd91052b2e02e9aa6480e999ae3",
+                "sizeBytes": 156692699
+              },
+              "receiptSha256": "e0ff00c940a9176dd59e95848ca71ca9ae5e568e1f43fadd34b5f14caf5cb29f"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "Merge remote-tracking branch 'origin/dev' into codex/bamboo-4887-stream-read-timeout",
+        "Merge pull request #4884 from bigduu/codex/bamboo-dev-admission",
+        "Merge branch 'dev' into codex/bamboo-4887-stream-read-timeout",
+        "Guide ordinary roots past redundant completed-child waits (#4895)",
+        "Weigh remaining parallel work before recommending delegation (#4892)",
+        "Merge pull request #4889 from bigduu/codex/bamboo-4887-stream-read-timeout",
+        "fix(team): bind child Read notices to fresh and reused dispatches (#4893)",
+        "Merge branch 'dev' into codex/team-p35",
+        "Keep the ordinary tool prefix across board activation and trim SubAgent guidance (#4894)",
+        "fix(llm): retry gateway overload and DNS 502 before output (#4899)",
+        "test(llm): verify overload status precedence and code-only recovery (#4900)",
+        "fix(llm): retry opening ServiceOverloaded events (#4900)",
+        "Leave overlapping overload coverage with queued PR #4903",
+        "Keep a parallel opportunity when reads cannot establish progress (#4892)",
+        "Scope all-condition delivery guidance to delivery claims (#4894)",
+        "fix(team): accept omitted routing fields in child receipts (#4893)",
+        "Merge pull request #4896 from bigduu/codex/team-p35",
+        "Merge branch 'dev' into codex/team-p34",
+        "Refresh stale pull request base metadata for source admission (#4892)",
+        "Recheck unchanged P33 tree with corrected dev event base (#4892)",
+        "Merge pull request #4898 from bigduu/codex/team-p34",
+        "Merge branch 'dev' into codex/team-p33",
+        "Merge branch 'dev' into codex/gateway-retry-4873",
+        "Preserve the runtime shell permission wording required by local actors (#4894)",
+        "Merge pull request #4897 from bigduu/codex/team-p33",
+        "Merge branch 'dev' into codex/gateway-retry-4873",
+        "Merge pull request #4902 from bigduu/codex/gateway-retry-4873",
+        "Merge branch 'dev' into codex/team-p36",
+        "Merge branch 'dev' into codex/bamboo-4900-opening-overload",
+        "Merge pull request #4903 from bigduu/codex/bamboo-4900-opening-overload",
+        "Merge branch 'dev' into codex/team-p36",
+        "Merge pull request #4901 from bigduu/codex/team-p36",
+        "fix(runtime): distinguish request retries from turn attempts (#4905)",
+        "ci(dev): require a verified dev-queue grant for the reviewed head",
+        "ci(dev): recheck effective rules before merging with or without classic protection",
+        "fix(chat): identify unsupported local text input before admission",
+        "Count a denied replacement at the final send check",
+        "fix(engine): back off scheduled AutoDream after repeated failures (#4904)",
+        "Merge pull request #4906 from bigduu/codex/bamboo-enforce-dev-queue",
+        "docs(ci): route every dev merge through the protected queue",
+        "Merge pull request #4911 from bigduu/codex/bamboo-queue-guide",
+        "Merge branch 'dev' into codex/bodhi-reject-4907",
+        "Merge pull request #4908 from bigduu/codex/bodhi-reject-4907",
+        "Merge branch 'dev' into codex/bamboo-4904-dream-cooldown",
+        "Merge branch 'dev' into codex/retry-counts-4905",
+        "Merge pull request #4909 from bigduu/codex/bamboo-4904-dream-cooldown",
+        "Merge branch 'dev' into codex/retry-counts-4905",
+        "Merge pull request #4910 from bigduu/codex/retry-counts-4905",
+        "test(ci): reproduce the lost dev queue turn during fresh review",
+        "fix(ci): hold the dev queue during review of a fresh sync",
+        "test(ci): cover newly green work overtaking a dev refresh",
+        "fix(ci): preserve the synchronized turn ahead of new admissions",
+        "docs(ci): record the bounded review hold",
+        "Merge pull request #4913 from bigduu/codex/bamboo-keep-review-slot",
+        "feat(ci): validate reviewed PRs together on an immutable dev batch",
+        "test(ci): exercise sync reservation expiry during batch validation",
+        "fix(ci): preserve checked batch members through a queue rank change",
+        "fix(release): verify indirect batch associations against the tested parents",
+        "fix(ci): keep a validated batch intact when a sixth PR moves up",
+        "feat(engine): distinguish deferred Dream passes in scheduled outcomes (#4912)",
+        "Merge pull request #4914 from bigduu/codex/bamboo-dev-batches",
+        "Merge branch 'dev' into codex/bamboo-4912-dream-outcomes",
+        "Merge pull request #4915 from bigduu/codex/bamboo-4912-dream-outcomes",
+        "另有 849 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/48a3e7bb84eca213ac03ef9c85c0ba7a77edf1c0...d1b6af09c28d7504a792e4a75969c3e55656d302"
       ]
     }
   ]
