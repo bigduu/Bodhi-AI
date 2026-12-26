@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 37,
-  "recommendedVersion": "2026.12.35",
+  "revision": 38,
+  "recommendedVersion": "2026.12.37",
   "releases": [
     {
       "release": {
@@ -1537,6 +1537,37 @@
         "Merge remote-tracking branch 'origin/dev' into codex/bodhi-restore-1558",
         "Merge pull request #1564 from bigduu/codex/bodhi-restore-1558",
         "另有 85 条提交，完整记录 https://github.com/bigduu/lotus-next/compare/0fc2e21ff52b6900b473c848aa373555d9ede1ac...eb5d7d84d19615233c18d9b80bb3b02ba91f0ca0"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.37",
+        "sourceRevision": "88c4d1a97501f0bcfafdf32d0f1d711883a843cc",
+        "manifestSha256": "ffa0eaf2784b1e3ea77c07f9dbc55499eca73b6bbb5ede143725c1dafd66646a",
+        "resourcesSha256": "218b892ea54e0a1905854d5a759c3b0a1871f9ba6cb87f8fd16fca3ec75de580",
+        "tarball": {
+          "sha256": "013952715e8ce95a2ba7ab83a2dc65446eafd7d907ecc21618c4d552641851da",
+          "sizeBytes": 5561284
+        }
+      },
+      "changes": [
+        "Keep sidebar focus on the active page",
+        "Merge remote-tracking branch 'origin/dev' into codex/sidebar-focus-1567",
+        "Merge remote-tracking branch 'origin/dev' into codex/sidebar-focus-1567",
+        "Merge remote-tracking branch 'origin/dev' into codex/sidebar-focus-1567",
+        "Merge pull request #1568 from bigduu/codex/sidebar-focus-1567",
+        "feat(npm): package source-bound Lotus release notes",
+        "Merge pull request #1571 from bigduu/lotus-next/feat/1570-npm-notes",
+        "fix(work): hide future patrol delivery after the last attempt (#1572)",
+        "feat(supervisor): show session access and project changes at a glance",
+        "feat(supervisor): put questions and approvals before execution records",
+        "perf(supervisor): load work and access styles with their panels",
+        "Merge pull request #1576 from bigduu/codex/supervisor-redesign-1226",
+        "Merge branch 'dev' into codex/lotus-next-1572-patrol-delivery-limit",
+        "feat(supervisor): group tickets by stage and handle decisions inline",
+        "Merge pull request #1573 from bigduu/codex/lotus-next-1572-patrol-delivery-limit",
+        "Merge remote-tracking branch 'origin/dev' into codex/supervisor-timeline-1226",
+        "Merge pull request #1578 from bigduu/codex/supervisor-timeline-1226"
       ]
     }
   ]
