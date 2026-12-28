@@ -8334,6 +8334,249 @@
       "sequence": 52,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.39",
+        "sourceRevision": "2cdd51bee5b17cda9da126ac9cb6d13a78ed26bb",
+        "manifest": {
+          "sha256": "bad042dd8fee68c741b524fd37ac4b2e35ebad3a925dde19b48ffb61a56e7c01",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "3b00a6a9519910baa95f13cc2c86e723c415bbd16126bd5fc2e34ce9b8d1a250",
+          "sizeBytes": 57510
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "012fc50bedf4ed569fb26336efe5750e96610c193878f30865bae9b2600b7d5f",
+              "sizeBytes": 319760352
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "398ba659431f7a01ed28c739d642e75312c6253329d188bb9c661abc91a74664",
+                "sizeBytes": 135222465
+              },
+              "receiptSha256": "d31068001f4b02d105c2e54f3b4b852d0185f4fb6046086e933597305ef6d815"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "0d03f5b561c632ed34cbca838389f92119f227dfdfd7566607eb5c85a1a08d5c",
+              "sizeBytes": 197836288
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "2135f960a8e2a8177cc133ed671cf2c0058598e3eaba5d16468f6bc8f1157468",
+                "sizeBytes": 154104364
+              },
+              "receiptSha256": "cdc93630af78f4a11dffd2fd2b9cc8691043bd80ea4be00c9dbc54b7eb0592ee"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "32684c231984dbeb8db10e786cc833bddaac868146490212f19875bf65747aa9",
+              "sizeBytes": 313939064
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "e726244353180ec91e19538b64273f1e5acd95ef3d88d3efdf5be2d1a08f7880",
+                "sizeBytes": 163871795
+              },
+              "receiptSha256": "c50234b9e6bc8ab6d2cd6b14f96b09a65363f0f6a7a2dd9ae2d093abe3271bbb"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "75cba3cdfbc42d6e8e05fc0900ebb2d12aff7492914f5538366c508fe4be53fa",
+              "sizeBytes": 224101376
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "5a18ac96ca8d20d204b7e7cd76c06b8089af1efdb3cae6e9ef26b44c000acc3d",
+                "sizeBytes": 158167573
+              },
+              "receiptSha256": "0b86c77b675936878aaa12e6c47de50c63d9815dc6a2402a6242a4947a39934c"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "fbdc4dea028a51a2955f05be63dbed1b5eb4b80ae5a3affd56f055ae40b86da8",
+              "sizeBytes": 326836904
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "ddbfd3884032b792661b35be02216399d0fe54e18fb4020e8fe6644ea273d2a6",
+                "sizeBytes": 156688765
+              },
+              "receiptSha256": "2d71c9bdf7bfcb85d846e4dd0d36cdbe8ae15d344d154e67a30bc0742198f7d1"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.38",
+        "sourceRevision": "bc91ee7e395f220edf1986b923d505fa1b96eb2d",
+        "manifestSha256": "d391778c17fdc3cd6aa7cdbfefbb4994d4ac959f79111686b3e41567303ffe50",
+        "resourcesSha256": "a36fac891d86efb193b5e99d5b40b8df7b2a4522114270e18a49a68046c4f7f1",
+        "tarball": {
+          "sha256": "c406084c2f9d6e615d524e31a77b3c3b8185a0befde3c5ff7beb6efcbf2464ac",
+          "sizeBytes": 5708204
+        }
+      },
+      "changes": {
+        "bamboo": [
+          "test(server): verify shared asset and API quotas across Actix apps",
+          "refactor(server): share the rate limiter configuration across Actix layers",
+          "refactor(server): build the asset quota without cloning the key extractor",
+          "refactor(server): match CORS bind hosts and allowlist entries with one origin parse",
+          "Recover Bamboo 2026.12.38 after Cargo saw a stale dependency index",
+          "refactor(server): keep local CORS origins in one scheme and host check",
+          "refactor(server): split the CSP connect-src directive without byte offsets",
+          "refactor(server): read the trusted forwarded address without collecting headers",
+          "refactor(server): represent trusted forwarding with an optional nonzero hop count",
+          "test(server): pin Codex access scope and public route bypass",
+          "refactor(server): separate access checks from Actix dispatch",
+          "refactor(server): select provider access error formats at the route boundary",
+          "refactor(server): wrap provider scopes with one middleware stack",
+          "refactor(server): use one route registration function across bind modes",
+          "refactor(server): preserve IPv4-mapped IPv6 spelling in normalized origins",
+          "fix(engine): compare completed command results across alternating checks (#5132)",
+          "Merge pull request #5133 from bigduu/codex/personal-bot-delivery-1227",
+          "Merge branch 'dev' into codex/recover-bamboo-2026-12-38",
+          "Bamboo dev batch v1",
+          "Merge pull request #5139 from bigduu/bamboo/batch/f37c80c253ceba535e5bd491a02fe88b6fc390c9cf6e629d5310ae0bee64e72c",
+          "Bamboo dev batch v1",
+          "test(routes): pin methods and Allow headers for all session aliases",
+          "test(routes): reuse the access password configuration fixture",
+          "test(routes): share password-enabled AppState setup",
+          "refactor(routes): mount provider handlers from their existing config functions",
+          "refactor(routes): reuse the tools and workspace registrations under both prefixes",
+          "refactor(routes): register shared v1 routes directly on both parents",
+          "refactor(routes): apply access middleware once per native API prefix",
+          "refactor(routes): bind each session action to both of its paths together",
+          "refactor(routes): keep compression sweep aliases together in the metrics table",
+          "refactor(routes): register permission policy aliases together",
+          "refactor(routes): test dev reset opt-in without changing the process environment",
+          "refactor(routes): group the agent v1 table by feature without new URL scopes",
+          "refactor(routes): group shared v1 registrations by feature on the same scope",
+          "Merge pull request #5140 from bigduu/bamboo/batch/6568d36410844be294dbf07e1d69a6c8b3c242dc5723a8570dfc5db8fe4e1850",
+          "Merge branch 'dev' into codex/recover-bamboo-2026-12-38",
+          "Classify tool failures without recording private payloads",
+          "Merge pull request #5135 from bigduu/codex/recover-bamboo-2026-12-38",
+          "Bamboo dev batch v1",
+          "Merge pull request #5146 from bigduu/bamboo/batch/ab91086a82a586bcb7345f66c158ac308e764941c2557d661f760f54aa31f14a",
+          "Bamboo dev batch v1",
+          "Merge pull request #5149 from bigduu/bamboo/batch/98ba0f8cd5bdd51ad7d6dd00a14d017e000e5b15e8ffa5cee69d2fcdac458889",
+          "perf(storage): share saved history with deferred search (#5148)",
+          "Give Personal Bot owner-approved briefings and follow-ups that stop on exit",
+          "Disarm failed writes and reserve briefing retries before inference",
+          "Merge pull request #5151 from bigduu/bamboo/perf/5148-share-search-snapshot",
+          "Exercise restart with an unexpired grant on the actual Host clock",
+          "Verify that the wire request has zero tools in either supported empty representation",
+          "Retain follow-ups in completion order and share the existing extraction policy through auto_dream",
+          "Bind named terminal waits to an answered worker clarification (#5155)",
+          "Bamboo dev batch v1",
+          "fix(tools): show how to wait for CI on a PR revision (#5152)",
+          "Merge pull request #5157 from bigduu/bamboo/batch/fb98331705048c33f9c3dc2bf050876743312f912423510ec19e70ff3698d185",
+          "Bamboo dev batch v1",
+          "Merge pull request #5159 from bigduu/bamboo/batch/88c725b208c91233a4047b1419b2b5e789a64d6d9bf52104355a328a1940be85",
+          "Bamboo dev batch v1",
+          "Merge pull request #5161 from bigduu/bamboo/batch/5be74ef0fd2d2a0bbe210c1891afaefffa057395bf076f58967e85dfc6c114d8",
+          "Document interrupted Project migration",
+          "Merge pull request #5165 from bigduu/codex/cutover",
+          "Count separate Edit hunks once",
+          "Keep repeated lines in bounded Edit comparisons",
+          "Verify old and split receipts in history and provider requests",
+          "Merge pull request #5167 from bigduu/codex/edit-lines",
+          "另有 367 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/d1b6af09c28d7504a792e4a75969c3e55656d302...2cdd51bee5b17cda9da126ac9cb6d13a78ed26bb"
+        ],
+        "lotus": [
+          "feat(i18n): localize provider setup, task choices and model limits in six languages",
+          "feat(settings): show provider limits and refreshable model pricing with offline references",
+          "feat(chat): replace inline tool previews with an inspectable activity line",
+          "feat(settings): bring provider management and the three-step setup into one workflow",
+          "test(settings): verify provider recovery, per-model limits and catalog refresh",
+          "feat(chat): dock running activity, pending actions and queue controls outside the transcript",
+          "feat(chat): show session goals and loop controls in the header",
+          "fix(chat): keep goal status readable in crowded compact headers",
+          "test(settings): follow provider setup in the embedded and keyboard navigation suites",
+          "fix(chat): pause follow when locating approvals and expose the live follow state",
+          "fix(chat): preserve the current tool label beside compact progress controls",
+          "perf(chat): load streaming styles and session controls with their views",
+          "Merge pull request #1593 from bigduu/codex/lotus-next-1592-defer-board-client",
+          "fix(chat): confirm focus before completing an approval jump",
+          "Merge remote-tracking branch 'origin/dev' into codex/lotus-1594-streaming",
+          "fix(settings): clear staged keys when an empty address restores the vendor origin (#1596)",
+          "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/1596-provider-setup",
+          "fix(settings): retire stale upstream model limits after reconnecting (#1596)",
+          "build: package provider icon and model directory licenses as third-party notices (#1596)",
+          "fix(chat): keep the follow switch in wide conversation headers",
+          "test(settings): use the six translated settings titles in cluster navigation (#1596)",
+          "Merge pull request #1595 from bigduu/codex/lotus-1594-streaming",
+          "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/1596-provider-setup",
+          "Merge pull request #1597 from bigduu/lotus-next/feat/1596-provider-setup",
+          "perf(chat): defer the new chat worktree selector (#1599)",
+          "Merge pull request #1601 from bigduu/lotus-next/perf/1599-defer-draft-worktree",
+          "fix(chat): recover worktree selection after repeated download failures (#1602)",
+          "fix: confirm the verified chat default before returning (#1600)",
+          "Check the active chat model after concurrent provider refreshes",
+          "feat(inspector): show session runtime, tasks and file changes together (#1603)",
+          "fix(chat): retain subagent origins when paginating earlier messages",
+          "feat(i18n): localize subagent navigation, status and approvals in six languages",
+          "feat(subagents): inspect a selected delegation alongside the live tree",
+          "docs(subagents): show the split and compact workbench in Lotus",
+          "fix(subagents): pause team metrics while compact details cover the tree",
+          "feat(chat): offer a personal assistant in the default conversation (#1608)",
+          "Merge pull request #1604 from bigduu/lotus-next/fix/1602-recover-worktree-retry",
+          "fix(chat): preserve recalled drafts and explicit assistant titles (#1608)",
+          "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/1603-inspector-runtime",
+          "Merge remote-tracking branch 'origin/dev' into codex/defaults",
+          "test(chat): include the assistant icon in clear dialog fixtures (#1608)",
+          "Merge remote-tracking branch 'origin/dev' into codex/personal-bot-1227",
+          "test(composer): clear drafts through editor selection when focus returns",
+          "Merge pull request #1606 from bigduu/codex/defaults",
+          "chore: sync dev before subagent workbench acceptance",
+          "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/1603-inspector-runtime",
+          "Merge remote-tracking branch 'origin/dev' into codex/personal-bot-1227",
+          "Merge pull request #1605 from bigduu/lotus-next/feat/1603-inspector-runtime",
+          "Merge remote-tracking branch 'origin/dev' into codex/personal-bot-1227",
+          "chore: sync dev before subagent workbench acceptance",
+          "fix(i18n): reuse shared Inspector status and tree labels",
+          "Merge pull request #1610 from bigduu/codex/personal-bot-1227",
+          "chore: sync dev before subagent workbench acceptance",
+          "Merge pull request #1609 from bigduu/lotus-next/feat/1607-subagent-workbench",
+          "feat(personal bot): review and control briefings and proactive follow-ups",
+          "Keep owner controls usable after source denial or lazy loading failure",
+          "Show the worker process report in Project Work",
+          "Merge pull request #1612 from bigduu/codex/personal-followups-1228",
+          "Merge remote-tracking branch 'origin/dev' into codex/process",
+          "Merge pull request #1614 from bigduu/codex/process",
+          "Load the browser session with its workbench pane",
+          "Discard links dismissed while the browser loads",
+          "Merge pull request #1616 from bigduu/codex/browser-load",
+          "另有 21 条提交，完整记录 https://github.com/bigduu/lotus-next/compare/88c4d1a97501f0bcfafdf32d0f1d711883a843cc...bc91ee7e395f220edf1986b923d505fa1b96eb2d"
+        ]
+      },
+      "sequence": 53,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
