@@ -552,7 +552,7 @@ The older Bodhi and standalone packages keep their own identities and data.
 ### Local assembly
 
 Use trusted checkouts of Lotus Next and Bamboo-agent with the managed browser
-changes, NSH 0.10.1 with its matching Mac runtime, Rust and the Xcode tools.
+changes, NSH 0.11.1 with its matching Mac runtime, Rust and the Xcode tools.
 The following commands use separate new output paths. Build the local engine
 in its own repository.
 
@@ -580,8 +580,11 @@ python3 desktop.py --client /tmp/BambooClient.app --chromium /tmp/chrome-mac.zip
 
 The preview uses an ad hoc signature and a development snapshot of Chromium.
 Use disposable test accounts. The desktop has its own data under
-`~/Library/Application Support/com.bamboo.desktop`. It does not copy existing
-accounts, conversations or extensions. Keep the previous app and its data.
+`~/Library/Application Support/com.bamboo.desktop`. Choose a new profile at
+first launch, or [inspect the stopped Bodhi profile](native-handoff.md)
+before starting the local engine. The handoff requires the exact same
+published Bamboo input on both sides. A source build with the same version
+will usually have different bytes. Keep the previous app and its data.
 
 ### Profile and controls
 
@@ -634,7 +637,8 @@ extension loading and removal across restarts,
 and the physical close receipt. It never selects files in a personal profile.
 
 ```sh
-python3 -B -m unittest test_assembly.InputTests test_desktop
+python3 -B -m unittest test_assembly.InputTests test_desktop test_handoff
+python3 -B test_handoff_live.py "$APP" "$ENGINE"
 python3 -B browser-tools/tests/test_browser_tools.py
 swiftc -warnings-as-errors -typecheck browser-host/*.swift browser-tools/ExtensionStore.swift browser-tools/Policy.swift
 python3 -B test_managed.py "$APP"

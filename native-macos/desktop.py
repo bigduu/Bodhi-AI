@@ -155,9 +155,9 @@ def assemble(client, engine, source_hash, zipped, output, identity="-"):
                       tools=digest(tools/"browser-tools"),chromium=digest(chromium))
         pins = tmp/"Pinned.swift"
         pins.write_text("enum Sidecar {\n"+"".join(f'static let {k} = "{v}"\n'
-                        for k,v in dict(hashes,version=version).items())+"}\n")
+                        for k,v in dict(hashes,version=version,inputSha256=source_hash).items())+"}\n")
         supervisor = [root/"main.swift",root/"VaultChannel.swift",root/"VaultSecret.swift",
-                      root/"browser-host/VaultClient.swift",pins]
+                      root/"browser-host/VaultClient.swift",*sorted((root/"handoff").glob("*.swift")),pins]
         compile_swift(tools/"host",supervisor,identity,"-D","BAMBOO_NATIVE")
         receipt = dict(client=info,engineVersion=version,engineInputSha256=source_hash,
                        engineArtifacts=hashes,chromiumSource=CHROMIUM,chromiumArchiveSha256=CHROMIUM_SHA)
