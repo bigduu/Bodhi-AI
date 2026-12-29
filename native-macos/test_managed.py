@@ -39,8 +39,8 @@ def reserve_port():
 
 
 @contextmanager
-def supervisor(host, cwd, env):
-    with subprocess.Popen([host, "serve"], cwd=cwd, env=env, stdin=subprocess.PIPE,
+def supervisor(host, cwd, env, *selection):
+    with subprocess.Popen([host, "serve", *selection], cwd=cwd, env=env, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0) as child:
         try:
             yield child
@@ -135,7 +135,7 @@ def check_private_files(root, secret):
 def cycle(host, cwd, env, version, previous):
     kernel = cwd / "Bamboo/.bodhi-kernel"
     lock = kernel / "writer.lock"
-    with supervisor(host, cwd, env) as child:
+    with supervisor(host, cwd, env, *([] if previous else ["new"])) as child:
         secret = read_ready(child.stdout, version)
         if previous:
             require(all(old != new for old, new in zip(previous, secret)), "reused browser capability")
@@ -191,7 +191,9 @@ def verify(app):
                    TMPDIR=str(scratch) + "/")
         require(not shutil.which("node", path=env["PATH"]), "test requires a PATH without Node")
         with reserve_port() as held:
-            with supervisor(host, cwd, env) as refused:
+            denied = root / "denied"
+            denied.mkdir(mode=0o700)
+            with supervisor(host, denied, env) as refused:
                 finish(refused, 76, START_SECONDS)
             require(not select.select([held], [], [], 0)[0], "host contacted the existing listener")
         first = cycle(host, cwd, env, version, None)
