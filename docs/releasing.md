@@ -580,11 +580,8 @@ python3 desktop.py --client /tmp/BambooClient.app --chromium /tmp/chrome-mac.zip
 
 The preview uses an ad hoc signature and a development snapshot of Chromium.
 Use disposable test accounts. The desktop has its own data under
-`~/Library/Application Support/com.bamboo.desktop`. Choose a new profile at
-first launch, or [inspect the stopped Bodhi profile](#native-profile-handoff)
-before starting the local engine. The handoff requires the exact same
-published Bamboo input on both sides. A source build with the same version
-will usually have different bytes. Keep the previous app and its data.
+`~/Library/Application Support/com.bamboo.desktop`. The command above builds
+an independent preview for a **new profile**. Keep the previous app and data.
 
 ### Native profile handoff
 
@@ -592,6 +589,30 @@ The AppKit preview can start empty or take an independent copy of supported
 history from **the default Bodhi profile on this Mac**. The older desktop and
 its updater keep their normal defaults. There is no background migration or
 synchronization. Keep both apps, the original profile and a separate backup.
+
+#### Build a preview for a specific release pair
+
+Use the exact public Bamboo executable and the two independently reviewed
+publisher archives for the active releases. Verify the npm registry
+`dist.integrity` SHA-512 values of the original `@bigduu/bamboo-agent`
+launcher and `@bigduu/lotus-next` tarballs before use. Verify the Apple
+Silicon executable against the published Bamboo sidecar manifest.
+Use the unmodified tarballs as `BAMBOO_TGZ` and `LOTUS_TGZ`. Never derive
+the expected release identity from a profile or a local component journal.
+
+```sh
+PAIR=$(python3 -B handoff_pin.py "$BAMBOO_TGZ" "$LOTUS_TGZ")
+python3 desktop.py --client /tmp/BambooClient.app --chromium /tmp/chrome-mac.zip \
+  --engine "$ENGINE" --engine-sha256 "$EXPECTED_ENGINE_SHA256" \
+  --handoff-pair-sha256 "$PAIR" /tmp/BambooHandoffPreview
+```
+
+The helper reads publisher manifests without extracting or running either
+package. The digest covers both public release objects, including the
+runtime and frontend identities. The host embeds this digest at assembly.
+An absent or different pair stops handoff with `version`. Use a preview
+that supports your installed pair. A source build with the same version
+usually has different bytes. The preview flag is unavailable to `--release`.
 
 #### Before starting the preview
 
@@ -607,7 +628,7 @@ synchronization. Keep both apps, the original profile and a separate backup.
    Choosing New reserves the preview profile and prevents a later import into it.
 4. Check the engine version and counts for projects, sessions and attachments.
    The session count includes children. Allow space for **two copies** of
-   the displayed bytes plus working space for new indexes. Review exclusions
+   the displayed history bytes plus working space for new indexes. Review exclusions
    before approving a partial copy. A failed check leaves the original in place.
 5. After transfer sign in again, configure your provider and confirm your
    workspace mappings before sending anything. Review drafts separately.
@@ -638,7 +659,8 @@ journal or damaged input blocks the operation, including on excluded trees.
 
 Account settings, authentication material, keychain items, browser data,
 application preferences, local composer state, project resources, skills,
-executables, schedules, jobs and Work queues are outside the copy. Check them
+user-installed executables, schedules, jobs and Work queues stay outside
+the portable history. Check them
 in the original client. Messages, model context and attachments can themselves
 contain private data. Treat the new copies as sensitive local files.
 
@@ -646,7 +668,9 @@ contain private data. Treat the new copies as sensitive local files.
 
 1. Save new drafts, resolve outstanding actions and stop the preview service.
    Inspect the return. The host rechecks both profiles, the initial snapshot
-   and the original engine. If the original changed, return stops.
+   and the original active pair and files. If the original changed, return stops.
+   Reserve space for **two copies** of the displayed history plus **one**
+   copy of the displayed public components and space for indexes.
    Save excluded items separately before approving a partial return.
 2. Confirm the return of the **latest** preview history. This creates a new,
    private `BodhiReturn` profile. Neither `~/.bamboo` nor the preview profile
@@ -660,9 +684,16 @@ BAMBOO_DATA_DIR="$HOME/Library/Application Support/com.bamboo.desktop/BodhiRetur
   "/Applications/Bodhi AI.app/Contents/MacOS/bodhi"
 ```
 
-Bodhi uses its authenticated component catalog and may need network access to
-prepare the new profile. The returned profile records the minimum Bamboo
-version. Older components cannot open it. Logging in and configuring your
+The returned profile records the same minimum Bamboo version and starts
+with the verified active Bamboo and Lotus releases. It contains the original
+Apple Silicon executable, the manifest and exact Lotus distribution, and the
+verified browser runtime with its current publisher receipt. Bodhi can
+revalidate this pair offline on first launch. The normal version floor and
+future update checks still apply. No download settings, update history,
+browser profile or credentials move with the components. The original
+component cache must remain complete until return. If a check fails, keep
+both profiles and correct the original installation through Bodhi.
+Logging in and configuring your
 provider is a separate step. Launching Bodhi from Finder still selects the
 original profile and cannot display messages added in the preview.
 
@@ -704,7 +735,10 @@ with the exact token from that inspection, after saving drafts and checking
 pending sends. For an imported profile use `inspect-return` and `return`
 instead. Append `accept-partial` only when the preview reports exclusions
 and you have separately confirmed them. A token expires after ten minutes
-and is scoped to the direction, identities, engine and inspected content.
+and is scoped to the direction, identities, verified components and inspected
+content. The preview reports `bytes` for one history copy and `componentBytes`
+for the separate component copy. The latter is zero on import and positive
+on return. Allow extra space for filesystem metadata and database rebuilds.
 
 After confirmation, a new client starts the engine with `serve new` or
 `serve <profileId>`. Creation is exclusive and an existing profile must
@@ -768,9 +802,18 @@ input, dialogs, clean isolation, persistent cookies across an APFS remount,
 extension loading and removal across restarts,
 and the physical close receipt. It never selects files in a personal profile.
 
+The live handoff test needs a pair-enabled preview, its exact public engine
+input and a dedicated public-only `COMPONENTS` fixture directory. Include
+`components-v1.json` with the active release pair, null queued and trial
+values and empty history, the matching `lotus-npm-<sha256>/dist` and
+`browser-<sha256>` slots, and the separate published receipt if reusing an
+earlier runtime. When the engine is already in the fixture under
+`bamboo-<sha256>/bamboo` the directory argument is optional.
+Never point a test at a user profile.
+
 ```sh
 python3 -B -m unittest test_assembly.InputTests test_desktop test_handoff
-python3 -B test_handoff_live.py "$APP" "$ENGINE"
+python3 -B test_handoff_live.py "$APP" "$ENGINE" --components "$COMPONENTS"
 python3 -B browser-tools/tests/test_browser_tools.py
 swiftc -warnings-as-errors -typecheck browser-host/*.swift browser-tools/ExtensionStore.swift browser-tools/Policy.swift
 python3 -B test_managed.py "$APP"

@@ -15,6 +15,7 @@ import time
 import uuid
 
 from desktop import digest
+from handoff_fixture import stage_public_components
 from test_handoff import fixture, install_receipt, write
 from test_managed import ADDRESS, finish, read_ready, require, reserve_port, supervisor
 
@@ -150,19 +151,24 @@ def send(port, sid, turn):
     time.sleep(1)  # allow the final activation receipt to commit before draining
 
 
-def exercise(app, original_binary):
+def exercise(app, original_binary, components=None):
     assets = app.resolve(strict=True) / "Contents/Resources"
     host = assets / "nsh/assets/@bodhi/host"
     receipt = json.loads((assets / "desktop.json").read_bytes())
     version = receipt["engineVersion"]
     checksum = digest(original_binary)
     require(checksum == receipt["engineInputSha256"], "use the exact original engine input")
+    require(receipt.get("handoffPairSha256"), "build a preview with its reviewed handoff pair digest")
+    if components is None and original_binary.parent.name == f"bamboo-{checksum}":
+        components = original_binary.parent.parent
+    require(components, "supply --components with an isolated public component fixture")
     with tempfile.TemporaryDirectory(prefix="handoff-live-") as folder, model_service() as model:
         root = Path(folder).resolve()
         work, env = fixture(root)
         source = root / "home/.bamboo"
         source.mkdir(mode=0o700)
         original = install_receipt(source, version, checksum, original_binary.stat().st_size)
+        stage_public_components(components, source / ".bodhi-kernel")
         shutil.copyfile(original_binary, original)
         original.chmod(0o700)
         native, returned = work / "Bamboo", work / "BodhiReturn"
@@ -187,6 +193,7 @@ def exercise(app, original_binary):
             require(model.turns == 1, "unexpected initial replay")
             handoff("inspect", busy=True)
         inspection = handoff("inspect")
+        require(inspection["componentBytes"] == 0, "Native must not stage public components on import")
         require([inspection[k] for k in ("sessions", "projects", "attachments")] == [1, 1, 1],
                 "preflight did not see the complete synthetic profile")
         imported = handoff("import", inspection["token"], "drafts-saved")
@@ -209,11 +216,14 @@ def exercise(app, original_binary):
                 child.stdin.flush()
                 finish(child, 0, 50)
         latest = handoff("inspect-return")
+        require(latest["componentBytes"] > original.stat().st_size, "missing offline component inventory")
         require(latest["attachments"] == 1, "attachment disappeared after native writes")
         result = handoff("return", latest["token"], "drafts-saved")
         require(result == dict(imported, state="returned"), "return was not committed")
         require(not (returned / "config.json").exists(), "configuration crossed over")
-        with engine_session(original, returned, env) as port:
+        copied = returned / ".bodhi-kernel" / f"bamboo-{checksum}" / "bamboo"
+        require(digest(copied) == checksum and not copied.samefile(original), "invalid independent return executable")
+        with engine_session(copied, returned, env) as port:
             items = history(port, sid)
             require(len(items) == 4 and items[-1] == "reply-2", "latest native reply was lost")
             require(model.turns == 2, "return replayed a delivered turn")
@@ -224,5 +234,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("app", type=Path)
     parser.add_argument("engine", type=Path)
+    parser.add_argument("--components", type=Path, help="Public-only component fixture containing components-v1.json")
     options = parser.parse_args()
-    exercise(options.app, options.engine)
+    exercise(options.app, options.engine, options.components)

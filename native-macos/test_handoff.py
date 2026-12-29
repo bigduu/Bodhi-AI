@@ -11,10 +11,13 @@ import tempfile
 import time
 import unittest
 
+from handoff_fixture import CHROME, LOTUS, OLD_SLOT, SLOT, TOOLS, synthetic_pair
+from handoff_pin import pair_pin
+
 
 SOURCE = Path(__file__).resolve().parent
 VERSION = "2026.12.40"
-ENGINE = b"synthetic engine input"
+ENGINE = b"synthetic engine input" * 4096
 HASH = hashlib.sha256(ENGINE).hexdigest()
 STORE_LOCKS = [".sessions-index-database.lock", ".session-lifecycle.lock",
                ".runtime-task-transactions.lock", ".sessions-index.lock", "projects/.index.lock"]
@@ -93,7 +96,9 @@ class OfflineHandoff(unittest.TestCase):
         packaged = b"signed stripped fixture"
         (binary / "bamboo").write_bytes(packaged)
         pins = binary / "Pinned.swift"
+        pair = pair_pin(synthetic_pair(None, VERSION, ENGINE))
         pins.write_text('enum Sidecar {\n'
+                        f'  static let handoffPair = "{pair}"\n'
                         f'  static let inputSha256 = "{HASH}", version = "{VERSION}"\n'
                         f'  static let sha256 = "{hashlib.sha256(packaged).hexdigest()}"\n'
                         '  static let host = "", tools = "", chromium = ""\n}\n')
@@ -112,6 +117,9 @@ class OfflineHandoff(unittest.TestCase):
         self.native, self.returned = (self.work / name for name in ("Bamboo", "BodhiReturn"))
         self.engine = install_receipt(self.original, VERSION, HASH, len(ENGINE))
         self.engine.write_bytes(ENGINE)
+        self.engine.chmod(0o700)
+        self.kernel = self.original / ".bodhi-kernel"
+        self.active = synthetic_pair(self.kernel, VERSION, ENGINE)
         warmed(self.original)
         write(self.original / "projects/p1/project.json", dict(schema_version=3, id="p1"))
         self.root = session(self.original)
@@ -171,10 +179,11 @@ class OfflineHandoff(unittest.TestCase):
         reply = self.command("inspect")
         self.assertEqual(fingerprint(self.base), before)
         self.assertEqual(set(reply), {"v", "state", "direction", "version", "token", "sessions",
-                         "projects", "attachments", "bytes", "excludedSessions",
+                         "projects", "attachments", "bytes", "componentBytes", "excludedSessions",
                          "excludedProjects", "excludedAttachments"})
         self.assertRegex(reply["token"], "^[a-f0-9]{64}$")
         self.assertEqual(reply["direction"], "import")
+        self.assertEqual(reply["componentBytes"], 0)
         self.assertEqual((reply["sessions"], reply["attachments"], reply["projects"]), (1, 1, 1))
         self.native.mkdir()
         self.command("status", error="unsafe")
@@ -196,6 +205,31 @@ class OfflineHandoff(unittest.TestCase):
         self.assertEqual(first, self.command("status"))
         self.command("inspect", error="conflict")
         self.command("inspect-return", error="conflict")
+
+    def test_unbound_preview_allows_new_and_blocks_before_source_access(self):
+        # Call the admission layer without launching an engine or opening any port.
+        source = self.base / "main.swift"
+        source.write_text('''
+import Foundation
+enum Sidecar {
+  static let inputSha256 = "", version = "", sha256 = "", handoffPair = ""
+}
+let work = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+let handoff = ProfileHandoff(work: work)
+if CommandLine.arguments.last == "inspect" { handoff.command(["inspect"]) }
+let lease = try handoff.admitServe("new")
+handoff.command(["status"])
+''')
+        probe = self.base / "admission"
+        subprocess.run(["swiftc", "-warnings-as-errors", source, *sorted((SOURCE / "handoff").glob("*.swift")),
+                        "-o", probe], check=True, timeout=180)
+        self.original.rename(self.base / "unavailable")
+        result = subprocess.run([probe, "inspect"], cwd=self.work, env=self.env, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 65)
+        self.assertEqual(json.loads(result.stdout), {"v": 1, "error": "version"})
+        reply = subprocess.check_output([probe, "new"], cwd=self.work, env=self.env, timeout=10)
+        self.assertEqual(json.loads(reply)["state"], "local")
+        self.assertFalse(self.original.exists())
 
     def test_round_trip_keeps_latest_and_both_originals(self):
         child = session(self.original, "worker", "one")
@@ -235,8 +269,113 @@ class OfflineHandoff(unittest.TestCase):
                     self.assertNotIn(b"NOT-PORTABLE", path.read_bytes())
         self.assertEqual(json.loads((self.returned / ".bodhi-kernel/state.json").read_text()),
                          dict(started_version=VERSION))
+        self.check_components(plan)
         refused = subprocess.run([self.host, "serve"], cwd=self.work, env=self.env, timeout=5, capture_output=True)
         self.assertEqual(refused.returncode, 65)
+
+    def check_components(self, plan):
+        returned = self.returned / ".bodhi-kernel"
+        self.assertEqual(set(f.name for f in returned.iterdir()),
+                         {SLOT, LOTUS, f"bamboo-{HASH}", "components-v1.json", "state.json", "writer.lock", "handoff-v1"})
+        for name in (LOTUS, SLOT, f"bamboo-{HASH}"):
+            self.assertFalse((self.native / ".bodhi-kernel" / name).exists())
+        record = json.loads((returned / "components-v1.json").read_bytes())
+        active = dict(self.active, accepts=[], changes=dict(bamboo=[], lotus=[]))
+        self.assertEqual(record, dict(active=active, trial=None, queued=None, history=[]))
+        extra = 0
+        for file in returned.rglob("*"):
+            if not file.is_file() or file.is_relative_to(returned / "handoff-v1"):
+                continue
+            relative = file.relative_to(returned)
+            if str(relative) in ("state.json", "writer.lock"):
+                continue
+            extra += file.stat().st_size
+            tool = str(relative) == f"bamboo-{HASH}/bamboo" or str(relative) in {f"{SLOT}/{x}" for x in TOOLS}
+            self.assertEqual(stat.S_IMODE(file.stat().st_mode), 0o700 if tool else 0o600)
+            self.assertEqual(file.stat().st_nlink, 1)
+        self.assertEqual(extra, plan["componentBytes"])
+        self.assertGreater(extra, 0)
+
+    def reuse_runtime(self):
+        source = self.kernel / SLOT
+        data = (source / "receipt.json").read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        published = self.kernel / f"browser-receipt-{digest}.json"
+        published.write_bytes(data)
+        source.rename(self.kernel / OLD_SLOT)
+        write(self.kernel / OLD_SLOT / "receipt.json", dict(json.loads(data), legacy="NOT-PORTABLE"))
+        return published
+
+    def test_reused_browser_is_rehomed_under_the_authenticated_receipt(self):
+        receipt = self.reuse_runtime()
+        self.begin()
+        warmed(self.native)
+        before = fingerprint(self.kernel)
+        plan = self.command("inspect-return")
+        self.command("return", plan["token"], "drafts-saved")
+        self.check_components(plan)
+        self.assertEqual((self.returned / ".bodhi-kernel" / SLOT / "receipt.json").read_bytes(), receipt.read_bytes())
+        after = fingerprint(self.kernel)
+        for data in [before, after]:
+            del data["writer.lock"]
+        self.assertEqual(before, after)
+
+    def test_component_admission_detects_stale_metadata_and_changed_files(self):
+        journal = self.kernel / "components-v1.json"
+        first = json.loads(journal.read_bytes())
+        token = self.command("inspect")["token"]
+        modified = dict(first, active=dict(self.active, sequence=19))
+        write(journal, dict(first, unrecognized="NOT-PORTABLE"))
+        self.command("inspect", error="version")
+        write(journal, modified)
+        self.command("import", token, "drafts-saved", error="conflict")
+        for changes in [dict(extra="secret"), dict(sequence=False), dict(accepts=[{}]),
+                        dict(bamboo=dict(self.active["bamboo"], artifacts=[])),
+                        dict(lotus=dict(self.active["lotus"], sourceRevision="0" * 40))]:
+            with self.subTest(change=changes):
+                write(journal, dict(first, active=dict(self.active, **changes)))
+                self.command("inspect", error="version")
+        write(journal, first)
+        self.begin()
+        warmed(self.native)
+        write(journal, modified)
+        self.command("inspect-return", error="conflict")
+        write(journal, first)
+        latest = self.command("inspect-return")
+        for name in [LOTUS + "/dist/lotus-next-manifest.json", LOTUS + "/dist/assets/main.js",
+                     SLOT + "/node/node", SLOT + "/host.cjs", SLOT + "/receipt.json"]:
+            with self.subTest(name=name):
+                file = self.kernel / name
+                data = file.read_bytes()
+                file.write_bytes(data[::-1])
+                self.command("return", latest["token"], "drafts-saved", error="version")
+                file.write_bytes(data)
+        self.assertFalse(self.returned.exists())
+
+    def test_component_inventory_rejects_extra_entries_or_links(self):
+        for parent in [self.kernel / SLOT, self.kernel / LOTUS / "dist", self.engine.parent]:
+            with self.subTest(slot=parent.name):
+                unexpected = parent / "private"
+                unexpected.write_text("NOT-PORTABLE")
+                self.command("inspect", error="version")
+                unexpected.unlink()
+                unexpected.mkdir()
+                self.command("inspect", error="unsafe")
+                unexpected.rmdir()
+                unexpected.symlink_to(self.attachment)
+                self.command("inspect", error="unsafe")
+                unexpected.unlink()
+                os.link(self.attachment, unexpected)
+                self.command("inspect", error="unsafe")
+                unexpected.unlink()
+        tool = self.kernel / SLOT / CHROME
+        tool.chmod(0o600)
+        self.command("inspect", error="unsafe")
+        tool.chmod(0o700)
+        receipt = self.reuse_runtime()
+        receipt.write_bytes(b"incorrect independent receipt")
+        self.command("inspect", error="version")
+        self.assertFalse(self.native.exists())
 
     def test_lease_and_version_compatibility(self):
         project_locks = ["projects/.registry.lock", "projects/p1/.project.lock"]
