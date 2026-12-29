@@ -626,9 +626,10 @@ usually has different bytes. The preview flag is unavailable to `--release`.
    or **Inspect** before starting the engine. Inspection reads `~/.bamboo`.
    If you use a custom `BAMBOO_DATA_DIR`, keep using Bodhi with that directory.
    Choosing New reserves the preview profile and prevents a later import into it.
-4. Check the engine version and counts for projects, sessions and attachments.
-   The session count includes children. Allow space for **two copies** of
-   the displayed history bytes plus working space for new indexes. Review exclusions
+4. Check the engine version and counts for projects, sessions, attachments
+   and any attached side chats. The session count includes children.
+   Allow space for **two copies** of the displayed history bytes plus working
+   space for new indexes. Review exclusions
    before approving a partial copy. A failed check leaves the original in place.
 5. After transfer sign in again, configure your provider and confirm your
    workspace mappings before sending anything. Review drafts separately.
@@ -651,6 +652,26 @@ files. It also carries supported schema-3
 `projects/<id>/project.json` manifests, including same-Mac workspace paths.
 Bamboo rebuilds the project and session indexes. The workspace files themselves
 stay in their existing folders.
+
+For Bamboo 2026.12.41 the preview also checks each `side-chat.json` on
+import and return. It copies a stopped side chat only with its ordinary
+Root. The Root birth token, conversation revision, Main history-clear marker
+and project must match. Each quote must still point to a unique visible
+user or assistant message. The file preserves the selected text, answers,
+turn IDs, retry receipts and provider/model reference. Reopening it does not
+replay a model request. Configure the original model separately before
+asking a follow-up. Unsent side questions belong to the client and need
+separate handling.
+
+Check the excluded count even if all main sessions can be copied. A stale
+generation, missing quote source, nonempty legacy context, child side chat
+or excluded Root leaves the **entire** affected side chat in the original.
+An active side writer blocks the transfer. A record still marked running
+also blocks transfer unless the host can verify that it belongs to an old
+generation of an ordinary Root and no writer holds a lease. In that case
+the stale record requires explicit exclusion. Unknown engine formats,
+damaged records, oversized files and conflicting source metadata stop
+the transfer. Never edit the source files to make inspection pass.
 
 Legacy, specially managed or elevated sessions and managed projects stay in
 the source. One unsupported member excludes that entire Root tree. An
@@ -715,6 +736,14 @@ instead of starting a second transfer. Preserve incomplete staging and all
 originals if the state is unclear. A changed original or damaged initial
 snapshot blocks return. There is no automatic merge or overwrite.
 
+An earlier preview may have omitted side chats during import. If the
+original contains a side chat that the import receipt did not cover,
+the new verifier stops return with `conflict`. Quit both clients and keep
+the original, preview and snapshot intact. Save any new preview-only work
+separately before using the original profile again. Do not delete the
+side chat or replace a receipt to force a return. Older snapshots without
+side chats in the original retain their existing comparison format.
+
 ##### Offline supervisor commands
 
 The v2 supervisor is `asset:/@bodhi/host`. NSH launches it in
@@ -733,8 +762,13 @@ The first command never opens the original profile. Only inspect an empty
 destination. A manual commit uses `"$host" handoff import "$token" drafts-saved`
 with the exact token from that inspection, after saving drafts and checking
 pending sends. For an imported profile use `inspect-return` and `return`
-instead. Append `accept-partial` only when the preview reports exclusions
-and you have separately confirmed them. A token expires after ten minutes
+instead. When any side records exist, the v1 preview includes both
+`sideChats` and `excludedSideChats`. Each counts whole conversations,
+including at most one side file per session. The copied side files count
+toward `bytes`. Omission of both fields preserves the original response
+for profiles with no side records. Append `accept-partial` only when the
+preview reports exclusions and you have separately confirmed them.
+A token expires after ten minutes
 and is scoped to the direction, identities, verified components and inspected
 content. The preview reports `bytes` for one history copy and `componentBytes`
 for the separate component copy. The latter is zero on import and positive
@@ -807,12 +841,18 @@ input and a dedicated public-only `COMPONENTS` fixture directory. Include
 `components-v1.json` with the active release pair, null queued and trial
 values and empty history, the matching `lotus-npm-<sha256>/dist` and
 `browser-<sha256>` slots, and the separate published receipt if reusing an
-earlier runtime. When the engine is already in the fixture under
-`bamboo-<sha256>/bamboo` the directory argument is optional.
-Never point a test at a user profile.
+earlier runtime. For `test_handoff_live.py` the directory argument is optional
+when the engine is already in the fixture under `bamboo-<sha256>/bamboo`.
+The .41 side-chat test requires the directory, a reviewed pair digest and
+the exact public engine checksum. It compiles just the preview supervisor
+and runs three disposable profiles against a loopback model. It checks
+quoted follow-ups, retry safety and residual history after a clear.
+Never point either test at a user profile.
 
 ```sh
-python3 -B -m unittest test_assembly.InputTests test_desktop test_handoff
+python3 -B -m unittest test_assembly.InputTests test_desktop test_handoff test_side_handoff
+python3 -B test_side_handoff_live.py "$ENGINE" --components "$COMPONENTS" \
+  --engine-sha256 "$EXPECTED_ENGINE_SHA256" --handoff-pair-sha256 "$PAIR"
 python3 -B test_handoff_live.py "$APP" "$ENGINE" --components "$COMPONENTS"
 python3 -B browser-tools/tests/test_browser_tools.py
 swiftc -warnings-as-errors -typecheck browser-host/*.swift browser-tools/ExtensionStore.swift browser-tools/Policy.swift

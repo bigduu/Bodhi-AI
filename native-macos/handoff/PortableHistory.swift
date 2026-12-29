@@ -1,9 +1,9 @@
 import Foundation
 
 extension Dictionary where Key == String, Value == Any {
-  fileprivate func object(_ key: String) -> Object { self[key] as? Object ?? [:] }
-  fileprivate func has(_ key: String) -> Bool { self[key] != nil && !(self[key] is NSNull) }
-  fileprivate func text(_ key: String) -> String? { self[key] as? String }
+  func object(_ key: String) -> Object { self[key] as? Object ?? [:] }
+  func has(_ key: String) -> Bool { self[key] != nil && !(self[key] is NSNull) }
+  func text(_ key: String) -> String? { self[key] as? String }
 
   fileprivate func requireStopped() throws {
     let state = object("agent_runtime_state")
@@ -96,7 +96,19 @@ struct PortableHistory: Encodable {
   private(set) var files: [String: FileStamp] = [:]
   // Keep excluded identities and derived hints in the comparison, never in the transfer.
   private var observations: [String: FileStamp] = [:]
-  var partial: Bool { excludedSessions + excludedProjects + excludedAttachments > 0 }
+  // Derive counts from the same evidence used by the token. Do not change the
+  // encoded history of profiles with no side chats (including older receipts).
+  private static func isSideChat(_ path: String) -> Bool {
+    guard path.hasSuffix("/side-chat.json") else { return false }
+    let parts = path.split(separator: "/")
+    return parts.first == "sessions"
+      && (parts.count == 3 || (parts.count == 5 && parts[2] == "children"))
+  }
+  var sideChats: Int { files.keys.filter(Self.isSideChat).count }
+  var excludedSideChats: Int { observations.keys.filter(Self.isSideChat).count }
+  var partial: Bool {
+    excludedSessions + excludedProjects + excludedAttachments + excludedSideChats > 0
+  }
   var bytes: Int64 { files.values.reduce(0) { $0 + $1.bytes } }
   func fingerprint() throws -> String { ProfileFiles.digest(try ProfileFiles.encode(self)) }
 
@@ -254,6 +266,7 @@ struct PortableHistory: Encodable {
     var kept = try inspectInbox(root, path)
     kept.append("\(path)/session.json")
     let items = try ProfileFiles.entries(root.appendingPathComponent(path))
+    var runtime: Object?
     for name in [
       "runtime.json", "metadata.json", "actor-authority.json", "actor-authority.initialized.json",
       "root-tool-authority.json", ".actor-tree-revision.json",
@@ -281,6 +294,7 @@ struct PortableHistory: Encodable {
           throw HandoffError.conflict
         }
       default:
+        if name == "runtime.json" { runtime = record }
         guard record.text("id") == id, record.text("created_at") == birth else {
           throw HandoffError.conflict
         }
@@ -308,7 +322,20 @@ struct PortableHistory: Encodable {
       observations[file] = try ProfileFiles.stream(root.appendingPathComponent(file))
       kept.append(file)
     }
-    func verifyImages(_ row: Object) throws {
+    let sidePath = "\(path)/side-chat.json"
+    var side: PortableSideChat?
+    if try ProfileFiles.exists(root.appendingPathComponent(sidePath)) {
+      guard items.contains("side-chat.json") else { throw HandoffError.unsafe }
+      guard Sidecar.version == "2026.12.41" else { throw HandoffError.version }
+      let data = try ProfileFiles.read(
+        root.appendingPathComponent(sidePath), maxBytes: 2 * 1024 * 1024)
+      observations[sidePath] = FileStamp(
+        bytes: Int64(data.count), sha256: ProfileFiles.digest(data))
+      side = try PortableSideChat(
+        data, main: main, runtime: runtime, ordinaryRoot: supported && id == rootID)
+    }
+    func verifyMessage(_ row: Object) throws {
+      side?.observe(row)
       let prefix = "bamboo-attachment://\(id)/"
       for item in row["content_parts"] as? [Object] ?? [] {
         guard let url = item.object("image_url").text("url"), url.hasPrefix("bamboo-attachment://")
@@ -323,7 +350,7 @@ struct PortableHistory: Encodable {
     if let uuid = messages.text("_bamboo_jsonl_v1") {
       try Self.component(uuid)
       let file = "\(path)/session.messages-\(uuid).jsonl"
-      let stamp = try ProfileFiles.stream(root.appendingPathComponent(file), message: verifyImages)
+      let stamp = try ProfileFiles.stream(root.appendingPathComponent(file), message: verifyMessage)
       guard stamp.bytes == messages["bytes"] as? Int64, stamp.sha256 == messages.text("sha256")
       else {
         throw HandoffError.conflict
@@ -331,10 +358,11 @@ struct PortableHistory: Encodable {
       observations[file] = stamp
       kept.append(file)
     } else if let inline = main["messages"] as? [Object] {
-      try inline.forEach(verifyImages)
+      try inline.forEach(verifyMessage)
     } else {
       throw HandoffError.unsupported
     }
+    if side?.portable == true { kept.append(sidePath) }
     return (kept, attachments.count, supported)
   }
 
