@@ -4,14 +4,17 @@ import Foundation
 private struct HandoffReceipt: Codable {
   let v: Int
   let direction, version, engine, origin, destination, history, manifest: String
+  let components, releasePin: String?
 }
 
 private struct Inspection {
   let direction, origin, workspace: String
   let history: PortableHistory
+  let components: ReturnComponents
   let fingerprint: String
 
-  init(_ direction: String, _ source: URL, _ work: URL) throws {
+  init(_ direction: String, _ source: URL, _ work: URL, _ components: ReturnComponents) throws {
+    self.components = components
     self.direction = direction
     origin = try ProfileFiles.identity(source)
     workspace = try ProfileFiles.identity(work)
@@ -25,7 +28,7 @@ private struct Inspection {
     let timestamp = String(format: "%016llx", issued)
     let fields = [
       "handoff-v1", timestamp, direction, origin, workspace,
-      Sidecar.version, Sidecar.inputSha256, fingerprint,
+      Sidecar.version, Sidecar.inputSha256, fingerprint, components.fingerprint,
     ]
     return timestamp + ProfileFiles.digest(Data(fields.joined(separator: "\n").utf8)).prefix(48)
   }
@@ -35,6 +38,7 @@ private struct Inspection {
       "v": 1, "state": "preview", "direction": direction, "version": Sidecar.version,
       "sessions": history.sessions, "projects": history.projects,
       "attachments": history.attachments,
+      "componentBytes": direction == "return" ? components.bytes : 0,
       "bytes": history.bytes, "excludedSessions": history.excludedSessions,
       "excludedProjects": history.excludedProjects,
       "excludedAttachments": history.excludedAttachments,
@@ -155,6 +159,9 @@ struct ProfileHandoff {
     guard item.version == Sidecar.version, item.engine == Sidecar.inputSha256 else {
       throw HandoffError.version
     }
+    guard item.releasePin == nil || item.releasePin == Sidecar.handoffPair else {
+      throw HandoffError.version
+    }
     let original = try original()
     guard item.origin == (try ProfileFiles.identity(original)),
       try sameWriter(original, native)
@@ -171,30 +178,6 @@ struct ProfileHandoff {
       == ProfileFiles.identity(b.appendingPathComponent(writer), directory: false)
   }
 
-  private func checkVersion(_ source: URL) throws {
-    let kernel = source.appendingPathComponent(".bodhi-kernel")
-    let state = try ProfileFiles.object(
-      ProfileFiles.read(kernel.appendingPathComponent("state.json")))
-    let journal = try ProfileFiles.object(
-      ProfileFiles.read(kernel.appendingPathComponent("components-v1.json")))
-    guard state["started_version"] as? String == Sidecar.version,
-      state["pending"] == nil || state["pending"] is NSNull,
-      journal["queued"] is NSNull, journal["trial"] is NSNull,
-      let active = journal["active"] as? Object, let engine = active["bamboo"] as? Object,
-      engine["version"] as? String == Sidecar.version,
-      let artifacts = engine["artifacts"] as? [Object]
-    else { throw HandoffError.version }
-    let mac = artifacts.filter { $0["target"] as? String == "aarch64-apple-darwin" }
-    guard mac.count == 1, let bytes = mac[0]["executable"] as? Object,
-      bytes["sha256"] as? String == Sidecar.inputSha256
-    else { throw HandoffError.version }
-    // Compare the same pre-strip, pre-sign bytes as the preview's trusted input.
-    let binary = kernel.appendingPathComponent("bamboo-\(Sidecar.inputSha256)/bamboo")
-    let stamp = try ProfileFiles.stream(binary)
-    guard stamp.sha256 == Sidecar.inputSha256, stamp.bytes == bytes["sizeBytes"] as? Int64
-    else { throw HandoffError.version }
-  }
-
   private func claimStore(_ profile: URL) throws -> [FileHandle] {
     // The database lifetime lease also covers a separately started local Bamboo.
     var paths = [
@@ -206,12 +189,14 @@ struct ProfileHandoff {
     return try paths.map { try ProfileFiles.claim(profile.appendingPathComponent($0)) }
   }
 
-  private func verifyImport(_ original: URL) throws {
+  private func verifyImport(_ original: URL, _ components: ReturnComponents) throws {
     let item = try receipt(native, "import")
     guard item.version == Sidecar.version, item.engine == Sidecar.inputSha256 else {
       throw HandoffError.version
     }
-    let first = try Inspection("import", original, work)
+    guard item.releasePin == Sidecar.handoffPair else { throw HandoffError.version }
+    guard item.components == components.fingerprint else { throw HandoffError.conflict }
+    let first = try Inspection("import", original, work, components)
     let folder = native.appendingPathComponent(record)
     let manifest = try ProfileFiles.read(folder.appendingPathComponent("manifest.json"))
     guard first.origin == item.origin, first.fingerprint == item.history,
@@ -254,7 +239,8 @@ struct ProfileHandoff {
       v: 1, direction: plan.direction, version: Sidecar.version,
       engine: Sidecar.inputSha256, origin: plan.origin,
       destination: try ProfileFiles.identity(stage),
-      history: plan.fingerprint, manifest: ProfileFiles.digest(manifest))
+      history: plan.fingerprint, manifest: ProfileFiles.digest(manifest),
+      components: plan.components.fingerprint, releasePin: Sidecar.handoffPair)
     try ProfileFiles.write(
       manifest, to: folder.appendingPathComponent("manifest.json"), readOnly: true)
     try ProfileFiles.write(
@@ -267,13 +253,12 @@ struct ProfileHandoff {
       #"{"version":5,"updated_at":"1970-01-01T00:00:00Z","sessions":{},"rebuild_in_progress":true}"#
     try ProfileFiles.write(Data(rebuild.utf8), to: stage.appendingPathComponent("sessions.json"))
     if plan.direction == "return" {
-      // Let Bodhi's authenticated catalog select and verify fresh components.
-      // Its normal anti-downgrade check must run before any engine starts.
-      let floor = ["started_version": Sidecar.version]
-      try ProfileFiles.write(
-        ProfileFiles.encode(floor), to: kernel.appendingPathComponent("state.json"))
+      try plan.components.stage(in: kernel)
+      try plan.components.verifyStaged(stage)
+      try verifyImport(original, plan.components)
     }
-    guard try PortableHistory(source).fingerprint() == plan.fingerprint,
+    guard try ReturnComponents(original).fingerprint == plan.components.fingerprint,
+      try PortableHistory(source).fingerprint() == plan.fingerprint,
       try ProfileFiles.identity(source) == plan.origin
     else { throw HandoffError.conflict }
     guard
@@ -297,6 +282,8 @@ struct ProfileHandoff {
     guard try status()["state"] as? String == (back ? "imported" : "empty") else {
       throw HandoffError.conflict
     }
+    // A local-only assembly cannot inspect a user's source profile.
+    guard ComponentRelease.hex(Sidecar.handoffPair) else { throw HandoffError.version }
     let executable = URL(fileURLWithPath: CommandLine.arguments[0])
     let bundled = try physicalDirectory(executable.deletingLastPathComponent().path)
       .appendingPathComponent("bamboo")
@@ -308,14 +295,14 @@ struct ProfileHandoff {
     leases.append(
       try ProfileFiles.claim(original.appendingPathComponent(".bodhi-kernel/update.lock")))
     leases += try claimStore(original)
-    try checkVersion(original)
+    let components = try ReturnComponents(original)
     if back {
       guard try sameWriter(original, native) else { throw HandoffError.conflict }
       leases += try claimStore(native)
-      try verifyImport(original)
+      try verifyImport(original, components)
     }
     let source = back ? native : original
-    let plan = try Inspection(back ? "return" : "import", source, work)
+    let plan = try Inspection(back ? "return" : "import", source, work, components)
     let now = UInt64(Date().timeIntervalSince1970)
     if inspecting { return plan.preview(now: now) }
     try plan.confirm(args, now: now)

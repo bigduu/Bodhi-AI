@@ -16,6 +16,7 @@ import unittest
 from unittest.mock import patch
 
 import desktop
+import handoff_pin
 from test_vault import VaultTests
 from test_vault_channel import VaultChannelTests  # Include the isolated keychain checks in the macOS gate.
 
@@ -154,6 +155,54 @@ class DesktopTests(unittest.TestCase):
                 self.invoke()
             build.assert_not_called()
             notarize.assert_not_called()
+
+    def test_handoff_pin_derives_from_linked_original_publisher_manifests(self):
+        def archive(name, records):
+            path = self.root / name
+            with tarfile.open(path, "w:gz") as package:
+                for filename, data in records:
+                    member = tarfile.TarInfo("package/" + filename)
+                    member.size = len(data)
+                    package.addfile(member, io.BytesIO(data))
+            return path
+
+        revision = "1" * 40
+        target = "aarch64-apple-darwin"
+        binary = dict(target=target, format="raw", assetName=f"bamboo-{target}", **handoff_pin.asset(b"binary"))
+        manifest = json.dumps(dict(schemaVersion=3, version="1.2.3", sourceRevision=revision,
+                                   artifacts=[binary], browserHost=handoff_pin.asset(b"host"))).encode()
+        browser = dict(target=target, assetName="runtime", archive=handoff_pin.asset(b"runtime"),
+                       receiptSha256="d" * 64)
+        runtime = dict(version="1.2.3", sourceRevision=revision, bambooManifestSha256=handoff_pin.digest(manifest),
+                       artifacts=[browser])
+        records = [("bamboo-sidecars-v3.json", manifest),
+                   ("bamboo-desktop-browser-runtimes-v1.json", json.dumps(runtime).encode())]
+        launcher = archive("engine.tgz", records)
+        data = dict(schemaVersion=1, packageName="@bigduu/lotus-next", packageVersion="2.3.4",
+                    entrypoint="index.html", sourceDirty=False, sourceRevision=revision, resourcesSha256="1" * 64)
+        frontend = archive("frontend.tgz", [("dist/lotus-next-manifest.json", json.dumps(data).encode())])
+        pair = handoff_pin.releases(launcher, frontend)
+        self.assertEqual(pair["bamboo"]["manifest"], handoff_pin.asset(manifest))
+        self.assertEqual(pair["lotus"]["tarball"], handoff_pin.asset(frontend.read_bytes()))
+        self.assertEqual(handoff_pin.pair_pin(pair), handoff_pin.pair_pin(dict(pair, changes={})))
+        for broken in [records + [records[0]], [(records[0][0], manifest + b" "), records[1]]]:
+            with self.assertRaises(ValueError):
+                handoff_pin.releases(archive("invalid.tgz", broken), frontend)
+
+    def test_preview_handoff_pin_is_explicit_and_rejected_on_release(self):
+        with patch.object(desktop, "assemble", side_effect=ValueError("reached assembly")) as build:
+            for invalid in ["", "a" * 63, "z" * 64, "A" * 64, '0" + Swift']:
+                with self.subTest(invalid=invalid), self.assertRaises(SystemExit):
+                    self.invoke("--handoff-pair-sha256", invalid)
+            with self.assertRaises(SystemExit):
+                self.invoke("--release", "--handoff-pair-sha256", self.hash)
+            build.assert_not_called()
+            with self.assertRaisesRegex(ValueError, "reached assembly"):
+                self.invoke("--handoff-pair-sha256", self.hash)
+            self.assertEqual(build.call_args.kwargs["handoff_pair"], self.hash)
+            with self.assertRaisesRegex(ValueError, "reached assembly"):
+                self.invoke()
+            self.assertEqual(build.call_args.kwargs["handoff_pair"], "")
 
     def test_a_failed_archive_cannot_publish_an_incomplete_application(self):
         with patch.object(desktop, "assemble") as build, \

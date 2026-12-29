@@ -127,7 +127,7 @@ enum ProfileFiles {
   // working tree nor the snapshot shares a data inode with another profile.
   static func stream(
     _ source: URL, to target: URL? = nil, readOnly: Bool = false,
-    bundled: Bool = false, message: ((Object) throws -> Void)? = nil
+    bundled: Bool = false, executable: Bool = false, message: ((Object) throws -> Void)? = nil
   ) throws -> FileStamp {
     let input = try openOwned(source, bundled: bundled)
     let output = try target.map { try create($0, readOnly: readOnly) }
@@ -151,6 +151,9 @@ enum ProfileFiles {
       }
     }
     if let message, !line.isEmpty { try message(object(line)) }
+    if let output, executable, fchmod(output.fileDescriptor, 0o700) != 0 {
+      throw HandoffError.io
+    }
     try output?.synchronize()
     try output?.close()
     return FileStamp(bytes: size, sha256: hex(hash.finalize()))
@@ -158,7 +161,7 @@ enum ProfileFiles {
 
   static func copy(
     _ files: [String: FileStamp], from source: URL, to target: URL,
-    snapshot: Bool
+    snapshot: Bool, executables: Set<String> = []
   ) throws {
     var directories = Set<String>()
     for relative in files.keys.sorted() {
@@ -170,7 +173,8 @@ enum ProfileFiles {
       }
       let destination = target.appendingPathComponent(relative)
       let copied = try stream(
-        source.appendingPathComponent(relative), to: destination, readOnly: snapshot)
+        source.appendingPathComponent(relative), to: destination, readOnly: snapshot,
+        executable: !snapshot && executables.contains(relative))
       guard copied == files[relative], try stream(destination) == copied else {
         throw HandoffError.conflict
       }
