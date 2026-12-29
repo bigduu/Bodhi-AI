@@ -69,8 +69,16 @@ enum ProfileFiles {
     return String(digest(Data(key.utf8)).prefix(32))
   }
 
-  static func claim(_ url: URL, directory: Bool = false) throws -> FileHandle {
+  static func claim(_ url: URL, directory: Bool = false, singleLink: Bool = false) throws
+    -> FileHandle
+  {
     let file = try openOwned(url, directory: directory, lease: !directory)
+    if singleLink {
+      var info = stat()
+      guard fstat(file.fileDescriptor, &info) == 0, info.st_nlink == 1 else {
+        throw HandoffError.unsafe
+      }
+    }
     guard flock(file.fileDescriptor, LOCK_EX | LOCK_NB) == 0 else { throw HandoffError.busy }
     return file
   }

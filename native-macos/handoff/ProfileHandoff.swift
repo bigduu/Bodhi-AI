@@ -34,7 +34,7 @@ private struct Inspection {
   }
 
   func preview(now: UInt64) -> Object {
-    [
+    var reply: Object = [
       "v": 1, "state": "preview", "direction": direction, "version": Sidecar.version,
       "sessions": history.sessions, "projects": history.projects,
       "attachments": history.attachments,
@@ -44,6 +44,11 @@ private struct Inspection {
       "excludedAttachments": history.excludedAttachments,
       "token": token(now),
     ]
+    if history.sideChats + history.excludedSideChats > 0 {
+      reply["sideChats"] = history.sideChats
+      reply["excludedSideChats"] = history.excludedSideChats
+    }
+    return reply
   }
 
   func confirm(_ args: [String], now: UInt64) throws {
@@ -186,7 +191,16 @@ struct ProfileHandoff {
     ]
     let registry = "projects/.registry.lock"
     if try ProfileFiles.exists(profile.appendingPathComponent(registry)) { paths.append(registry) }
-    return try paths.map { try ProfileFiles.claim(profile.appendingPathComponent($0)) }
+    let leases = try paths.map { try ProfileFiles.claim(profile.appendingPathComponent($0)) }
+    // The database and lifecycle locks above exclude new admissions. A side
+    // turn may still own its separate run lease before its first durable write.
+    // Probe every lease, including leases without a corresponding transcript.
+    let directory = profile.appendingPathComponent("side-chat-locks")
+    for name in try ProfileFiles.entries(directory, optional: true) {
+      guard ComponentRelease.hex(name) else { throw HandoffError.unsafe }
+      _ = try ProfileFiles.claim(directory.appendingPathComponent(name), singleLink: true)
+    }
+    return leases
   }
 
   private func verifyImport(_ original: URL, _ components: ReturnComponents) throws {

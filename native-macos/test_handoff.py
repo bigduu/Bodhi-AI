@@ -85,27 +85,34 @@ def fingerprint(root):
             for p in root.rglob("*")}
 
 
-@unittest.skipUnless(sys.platform == "darwin", "macOS preview")
-class OfflineHandoff(unittest.TestCase):
+def compile_host(binary, version, checksum, packaged_hash, pair):
+    """Build the shipping handoff command inside a disposable test fixture."""
+    host = binary / "host"
+    pins = binary / "Pinned.swift"
+    pins.write_text('enum Sidecar {\n'
+                    f'  static let handoffPair = "{pair}"\n'
+                    f'  static let inputSha256 = "{checksum}", version = "{version}"\n'
+                    f'  static let sha256 = "{packaged_hash}"\n'
+                    '  static let host = "", tools = "", chromium = ""\n}\n')
+    subprocess.run(["swiftc", "-warnings-as-errors", "-D", "BAMBOO_NATIVE",
+                    "main.swift", "VaultChannel.swift", "VaultSecret.swift",
+                    "browser-host/VaultClient.swift", *sorted((SOURCE / "handoff").glob("*.swift")),
+                    pins, "-o", host], cwd=SOURCE, check=True, timeout=180)
+    return host
+
+
+class HandoffFixture:
+    version = VERSION
+
     @classmethod
     def setUpClass(cls):
         cls.tools = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tools.cleanup)
         binary = Path(cls.tools.name).resolve()
-        cls.host = binary / "host"
         packaged = b"signed stripped fixture"
         (binary / "bamboo").write_bytes(packaged)
-        pins = binary / "Pinned.swift"
-        pair = pair_pin(synthetic_pair(None, VERSION, ENGINE))
-        pins.write_text('enum Sidecar {\n'
-                        f'  static let handoffPair = "{pair}"\n'
-                        f'  static let inputSha256 = "{HASH}", version = "{VERSION}"\n'
-                        f'  static let sha256 = "{hashlib.sha256(packaged).hexdigest()}"\n'
-                        '  static let host = "", tools = "", chromium = ""\n}\n')
-        subprocess.run(["swiftc", "-warnings-as-errors", "-D", "BAMBOO_NATIVE",
-                        "main.swift", "VaultChannel.swift", "VaultSecret.swift",
-                        "browser-host/VaultClient.swift", *sorted((SOURCE / "handoff").glob("*.swift")),
-                        pins, "-o", cls.host], cwd=SOURCE, check=True, timeout=180)
+        pair = pair_pin(synthetic_pair(None, cls.version, ENGINE))
+        cls.host = compile_host(binary, cls.version, HASH, hashlib.sha256(packaged).hexdigest(), pair)
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -115,11 +122,11 @@ class OfflineHandoff(unittest.TestCase):
         self.original = self.base / "home/.bamboo"
         self.original.mkdir(mode=0o700)
         self.native, self.returned = (self.work / name for name in ("Bamboo", "BodhiReturn"))
-        self.engine = install_receipt(self.original, VERSION, HASH, len(ENGINE))
+        self.engine = install_receipt(self.original, self.version, HASH, len(ENGINE))
         self.engine.write_bytes(ENGINE)
         self.engine.chmod(0o700)
         self.kernel = self.original / ".bodhi-kernel"
-        self.active = synthetic_pair(self.kernel, VERSION, ENGINE)
+        self.active = synthetic_pair(self.kernel, self.version, ENGINE)
         warmed(self.original)
         write(self.original / "projects/p1/project.json", dict(schema_version=3, id="p1"))
         self.root = session(self.original)
@@ -150,6 +157,14 @@ class OfflineHandoff(unittest.TestCase):
     def begin(self):
         preview = self.command("inspect")
         return self.command("import", preview["token"], "drafts-saved")
+
+
+@unittest.skipUnless(sys.platform == "darwin", "macOS preview")
+class OfflineHandoff(HandoffFixture, unittest.TestCase):
+    def test_preview_without_side_history_support_does_not_drop_a_record(self):
+        write(self.root / "side-chat.json", {"turns": []})
+        self.command("inspect", error="version")
+        self.assertFalse(self.native.exists())
 
     def test_serve_rejects_changed_selection_before_any_engine_or_profile_write(self):
         def denied(selection, code=65):

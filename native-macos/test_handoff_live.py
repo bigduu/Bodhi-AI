@@ -58,8 +58,8 @@ class MockModel(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def model_service():
-    with ThreadingHTTPServer(("127.0.0.1", 0), MockModel) as server:
+def model_service(port=0):
+    with ThreadingHTTPServer(("127.0.0.1", port), MockModel) as server:
         server.turns = 0
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
@@ -111,9 +111,9 @@ def wait_until(probe, seconds):
 
 
 @contextmanager
-def engine_session(binary, profile, env):
+def engine_session(binary, profile, env, port=0):
     with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
+        probe.bind(("127.0.0.1", port))
         port = probe.getsockname()[1]
     with tempfile.TemporaryDirectory(dir=env["TMPDIR"]) as control:
         ctl = Path(control)
