@@ -7,7 +7,7 @@ import sys
 import unittest
 import uuid
 
-from test_handoff import BIRTH, HandoffFixture, RECORD, fingerprint, session, warmed, write
+from test_handoff import BIRTH, HandoffFixture, RECORD, WRITER, fingerprint, session, warmed, write
 
 
 def uid():
@@ -157,6 +157,103 @@ class SideHistory(HandoffFixture, unittest.TestCase):
             self.command("inspect", error="busy")
         self.begin()
         self.assertFalse((self.native / "side-chat-locks").exists())
+
+    def test_check_return_finds_a_run_before_its_first_write_while_serving(self):
+        self.side.unlink()
+        profile = self.begin()["profileId"]
+        warmed(self.native)
+        idle = dict(v=1, state="idle", profileId=profile)
+        leases = self.native / "side-chat-locks"
+        with (self.native / WRITER).open() as writer, (self.native / ".sessions-index-database.lock").open() as db:
+            fcntl.flock(writer, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(db, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            self.command("inspect-return", error="busy")
+            self.assertEqual(self.command("check-return", profile), idle)
+            self.assertFalse(leases.exists())
+            leases.mkdir()
+            (leases / ("0" * 64)).touch()
+            with (leases / hashlib.sha256(b"one").hexdigest()).open("x") as run:
+                fcntl.flock(run, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                before = fingerprint(self.base)
+                self.command("check-return", "e" * 32, error="conflict")
+                self.command("check-return", profile, error="busy")
+            self.assertEqual(self.command("check-return", profile), idle)
+            self.assertEqual(fingerprint(self.base), before)
+            self.command("inspect-return", error="busy")
+        self.assertEqual(self.command("inspect-return")["state"], "preview")
+
+    def test_check_return_does_not_read_history_or_replace_offline_checks(self):
+        profile = self.begin()["profileId"]
+        warmed(self.native)
+        write(self.native / self.relative, record(turns=[turn(status="running", answer="")]))
+        before = fingerprint(self.base)
+        self.assertEqual(self.command("check-return", profile), dict(v=1, state="idle", profileId=profile))
+        self.command("inspect-return", error="pending")
+        self.assertEqual(fingerprint(self.base), before)
+        (self.native / self.relative).unlink()
+        (self.native / self.relative).symlink_to(self.side)
+        self.assertEqual(self.command("check-return", profile)["state"], "idle")
+        self.command("inspect-return", error="unsafe")
+
+    def test_check_return_does_not_probe_the_original_profile(self):
+        profile = self.begin()["profileId"]
+        original = self.original / "side-chat-locks" / hashlib.sha256(b"one").hexdigest()
+        original.parent.mkdir()
+        with original.open("x") as run:
+            fcntl.flock(run, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertEqual(self.command("check-return", profile)["state"], "idle")
+            self.command("inspect-return", error="busy")
+
+    def test_check_return_requires_the_current_imported_profile(self):
+        self.command("check-return", "e" * 32, error="conflict")
+        writer = self.native / WRITER
+        writer.parent.mkdir(parents=True)
+        writer.touch()
+        self.command("check-return", self.command("status")["profileId"], error="conflict")
+        self.native.rename(self.base / "local")
+        profile = self.begin()["profileId"]
+        self.command("check-return", error="unsupported")
+        self.command("check-return", profile, "extra", error="unsupported")
+        self.command("check-return", "../other", error="conflict")
+        self.command("check-return", "e" * 32, error="conflict")
+        warmed(self.native)
+        self.command("return", self.command("inspect-return")["token"], "drafts-saved")
+        self.command("check-return", profile, error="conflict")
+
+    def test_check_return_rejects_replaced_identity_and_changed_release(self):
+        profile = self.begin()["profileId"]
+        path = self.native / RECORD / "receipt.json"
+        data = json.loads(path.read_bytes())
+        path.chmod(0o600)
+        for key in ["version", "engine", "releasePin", "destination"]:
+            with self.subTest(field=key):
+                write(path, dict(data, **{key: "unexpected"}))
+                self.command("check-return", profile, error="conflict" if key == "destination" else "version")
+
+    def test_check_return_refuses_unsafe_native_lease_paths(self):
+        profile = self.begin()["profileId"]
+        leases = self.native / "side-chat-locks"
+        leases.symlink_to(self.base)
+        self.command("check-return", profile, error="unsafe")
+        leases.unlink()
+        leases.mkdir()
+        bad = leases / "not-a-lease"
+        bad.touch()
+        self.command("check-return", profile, error="unsafe")
+        bad.unlink()
+        outside = self.base / "other"
+        outside.touch()
+        path = leases / hashlib.sha256(b"one").hexdigest()
+        for create in [lambda: path.symlink_to(outside), lambda: os.link(outside, path),
+                       lambda: os.mkfifo(path), lambda: path.write_bytes(b"NOT-PORTABLE")]:
+            create()
+            self.command("check-return", profile, error="unsafe")
+            path.unlink()
+        path.touch()
+        path.chmod(0o666)
+        self.command("check-return", profile, error="unsafe")
+        path.chmod(0o600)
+        self.assertEqual(self.command("check-return", profile)["state"], "idle")
 
     def test_only_proven_stale_running_turn_can_be_skipped_after_lease_release(self):
         pending = turn(status="running", answer="")

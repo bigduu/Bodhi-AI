@@ -148,7 +148,7 @@ class HandoffFixture:
         reply = json.loads(result.stdout)
         self.assertEqual(reply["v"], 1)
         if error:
-            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.returncode, 75 if error == "busy" else 65)
             self.assertEqual(reply, {"v": 1, "error": error})
         else:
             self.assertEqual(result.returncode, 0, reply)

@@ -194,21 +194,51 @@ struct ProfileHandoff {
     let leases = try paths.map { try ProfileFiles.claim(profile.appendingPathComponent($0)) }
     // The database and lifecycle locks above exclude new admissions. A side
     // turn may still own its separate run lease before its first durable write.
-    // Probe every lease, including leases without a corresponding transcript.
-    let directory = profile.appendingPathComponent("side-chat-locks")
-    for name in try ProfileFiles.entries(directory, optional: true) {
-      guard ComponentRelease.hex(name) else { throw HandoffError.unsafe }
-      _ = try ProfileFiles.claim(directory.appendingPathComponent(name), singleLink: true)
-    }
+    try checkSideLeases(profile)
     return leases
   }
 
-  private func verifyImport(_ original: URL, _ components: ReturnComponents) throws {
+  // The lease directory is independent of transcripts. Empty files remain
+  // after completion, so test the lock and release it immediately.
+  private func checkSideLeases(_ profile: URL) throws {
+    let directory = profile.appendingPathComponent("side-chat-locks")
+    let names = try ProfileFiles.entries(directory, optional: true)
+    for name in names {
+      guard ComponentRelease.hex(name) else { throw HandoffError.unsafe }
+      _ = try ProfileFiles.claim(directory.appendingPathComponent(name), singleLink: true)
+    }
+    guard try ProfileFiles.entries(directory, optional: true) == names else {
+      throw HandoffError.busy
+    }
+  }
+
+  private func boundImport() throws -> HandoffReceipt {
     let item = try receipt(native, "import")
-    guard item.version == Sidecar.version, item.engine == Sidecar.inputSha256 else {
+    guard item.version == Sidecar.version, item.engine == Sidecar.inputSha256,
+      ComponentRelease.hex(Sidecar.handoffPair), item.releasePin == Sidecar.handoffPair
+    else {
       throw HandoffError.version
     }
-    guard item.releasePin == Sidecar.handoffPair else { throw HandoffError.version }
+    return item
+  }
+
+  // Serialize with profile publication, leaving both the writer and database
+  // leases with the running service. This snapshot cannot bar a later turn.
+  private func checkReturn(_ expected: String) throws -> Object {
+    let admission = try ProfileFiles.claim(work, directory: true)
+    defer { withExtendedLifetime(admission) {} }
+    let current = try status()
+    guard current["state"] as? String == "imported",
+      current["profileId"] as? String == expected,
+      try boundImport().destination == expected
+    else { throw HandoffError.conflict }
+    try checkSideLeases(native)
+    guard try ProfileFiles.identity(native) == expected else { throw HandoffError.conflict }
+    return ["v": 1, "state": "idle", "profileId": expected]
+  }
+
+  private func verifyImport(_ original: URL, _ components: ReturnComponents) throws {
+    let item = try boundImport()
     guard item.components == components.fingerprint else { throw HandoffError.conflict }
     let first = try Inspection("import", original, work, components)
     let folder = native.appendingPathComponent(record)
@@ -285,6 +315,7 @@ struct ProfileHandoff {
 
   private func run(_ args: [String]) throws -> Object {
     if args == ["status"] { return try status() }
+    if args.count == 2, args[0] == "check-return" { return try checkReturn(args[1]) }
     let inspecting = args == ["inspect"] || args == ["inspect-return"]
     let back = args.first == "inspect-return" || args.first == "return"
     guard inspecting || args.first == "import" || args.first == "return" else {
