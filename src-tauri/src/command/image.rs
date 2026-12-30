@@ -107,6 +107,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn desktop_acl_only_allows_chat_images_on_the_managed_window() {
+        use tauri::ipc::Origin;
+        let mut context = crate::desktop_context();
+        let acl = context.runtime_authority_mut();
+        let allowed = |cmd, label, origin| acl.resolve_access(cmd, label, label, &origin).is_some();
+        let remote = |url| Origin::Remote { url: Url::parse(url).unwrap() };
+        for url in ["http://127.0.0.1:9562/", "http://localhost:29562/"] {
+            assert!(allowed("read_local_image", "main", remote(url)));
+            assert!(!allowed("read_local_image", "component-updates", remote(url)));
+            assert!(!allowed("component_snapshot", "main", remote(url)));
+            assert!(!allowed("read_picked_file_preview", "main", remote(url)));
+        }
+        assert!(!allowed("read_local_image", "main", remote("https://example.org/")));
+        assert!(allowed("component_snapshot", "main", Origin::Local));
+        assert!(allowed("component_snapshot", "component-updates", Origin::Local));
+        assert!(allowed("retry_component_startup", "main", Origin::Local));
+    }
+
+    #[test]
     fn accepts_only_the_managed_chat_origin() {
         let url = |value: &str| Url::parse(value).unwrap();
         assert!(trusted_chat_origin(
