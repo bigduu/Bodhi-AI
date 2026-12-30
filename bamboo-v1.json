@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 42,
-  "recommendedVersion": "2026.12.39",
+  "revision": 43,
+  "recommendedVersion": "2026.12.40",
   "releases": [
     {
       "release": {
@@ -5952,6 +5952,168 @@
         "Verify old and split receipts in history and provider requests",
         "Merge pull request #5167 from bigduu/codex/edit-lines",
         "另有 367 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/d1b6af09c28d7504a792e4a75969c3e55656d302...2cdd51bee5b17cda9da126ac9cb6d13a78ed26bb"
+      ]
+    },
+    {
+      "release": {
+        "version": "2026.12.40",
+        "sourceRevision": "b6cfb40dc2265c66abb875e108fee74be845815e",
+        "manifest": {
+          "sha256": "9c2f94b35205a85be3b8c3475878ce8ed98e96d7df7bc95d880ec25842668f1d",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "3b00a6a9519910baa95f13cc2c86e723c415bbd16126bd5fc2e34ce9b8d1a250",
+          "sizeBytes": 57510
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "78acbb377f8029189f2c7335c61694ce1d5071edfa4984d9d99b8fa94807f18e",
+              "sizeBytes": 322479952
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "7bf61523a22589db76032542548755445eb301b84cd238f3114e4ec2688102fc",
+                "sizeBytes": 135222433
+              },
+              "receiptSha256": "dde1ef6b52503f9a1913dca79694d94c2992779848e01046b74af69e3ec0ec39"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "94f51ec91e35e29a2c2e84454d56a5d60e42f0c481d262f25db75a455197130b",
+              "sizeBytes": 199397888
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "42c4166566a7f9eb144fea03d3b238278c751c7a3b3aed8c7aac4bee5c0c3cf0",
+                "sizeBytes": 154104371
+              },
+              "receiptSha256": "a6c53160e91de3df29db07128e0789f0eb2a80c8522293121fcdd1c13a7de375"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "0094be503bbfab47bb1c81269d8cbaaac9d5642301449f56ad62fd18644da6aa",
+              "sizeBytes": 316427328
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "ddbf60a426feff07f648c075e33cc42c0d0df7f30300f18e9525b66434247399",
+                "sizeBytes": 163871019
+              },
+              "receiptSha256": "8749058b9129b2bf6779d362e2fd56ddc80264d6917f4509407bd4c4ae3f97d1"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "1228da698b3b34841b369881631b43745169f8f6030b289723fcbba495d9cdcc",
+              "sizeBytes": 225793024
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "3aace83275226c627ca1d5696bc8992f733bebe950c6f9ec626c43242238aa18",
+                "sizeBytes": 158167543
+              },
+              "receiptSha256": "b26e1d05d39445178e1a12594766dda80782f7a37335ec1a4628f3fbbbe1cf13"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "e6064764902baa8fdfc2f02750e3193e88772e488b41890e05b2a20b618d033d",
+              "sizeBytes": 329099416
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "fe790026ff542f77eb80ff88aee206642d54e51db57b019109a9ac5ef1b3f23f",
+                "sizeBytes": 156688201
+              },
+              "receiptSha256": "72346148dcf5298e6b1554b3ad4a8de30a18e8444b79bc342d6c22ee58c4b359"
+            }
+          }
+        ]
+      },
+      "changes": [
+        "docs(error): describe the native HTTP contract without duplicating the status map (#5235)",
+        "docs(error): drop an inaccurate claim about ambiguous workspace errors (#5235)",
+        "refactor(events): remove the response import after delegating session errors (#5235)",
+        "Merge pull request #5236 from bigduu/bamboo/batch/fb378412a4f27aaa70a537f366f6d729bf8edb3224b49d71501a9c554d7beecd",
+        "Bamboo dev batch v1",
+        "Merge pull request #5239 from bigduu/bamboo/batch/a4db61b3b5890280cdaf71ad41c12136483137bba7515c6a5d55eac727a017f1",
+        "Track project goals, delegate approved Work and report to Personal Bot (#5194)",
+        "Bamboo dev batch v1",
+        "Reserve clock skew margin when issuing remote environment leases (#5244)",
+        "Merge pull request #5243 from bigduu/bamboo/batch/a9105f0d4334bce26a56619a8c2cfaf904cfaa14304fbcd7170fe0d618513333",
+        "Restore healthy MCP apps independently and report failed activation through the shared HTTP error contract",
+        "Bamboo dev batch v1",
+        "Merge branch 'dev' into codex/project-manager-owner-5194",
+        "refactor(models): share model listing metrics across compatibility endpoints (#5248)",
+        "refactor(models): project catalog entries and the vision selection in one pass (#5248)",
+        "refactor(models): serialize static OpenAI list tags without per-model allocations (#5248)",
+        "refactor(models): reuse provider failure text in metrics and HTTP errors (#5248)",
+        "refactor(models): share presence decoding across native requests (#5248)",
+        "refactor(skill): serialize filtered tools from their existing schemas (#5248)",
+        "refactor(task): build both task list views from the owned repository result (#5248)",
+        "refactor(models): use the provider snapshot for Responses token counts (#5248)",
+        "test(models): pin partial updates and cache creation exclusions (#5248)",
+        "refactor(models): construct Responses text parts in one place (#5248)",
+        "refactor(models): build text deltas from the shared item event (#5248)",
+        "refactor(models): share response lifecycle events across both streams (#5248)",
+        "test(models): omit default fields in session index fixtures (#5248)",
+        "test(models): build session serialization fixtures through the index projection (#5248)",
+        "Merge pull request #5246 from bigduu/bamboo/batch/17ac784f89b1940741850de0503dbb7eb4cf3056c86e0c3d2ce1fd6fe189cfa1",
+        "Bamboo dev batch v1",
+        "Merge pull request #5251 from bigduu/bamboo/batch/01299b73f821031dad371ff71faeb74f98a674fee20f8c06eacf84c2139556f8",
+        "Merge branch 'dev' into codex/project-manager-owner-5194",
+        "Bamboo dev batch v1",
+        "Merge pull request #5252 from bigduu/bamboo/batch/4e0f89edadb3d667f9cac662aceb7d0cd946dd87d972b760da69ab69a3cb9eaf",
+        "Merge branch 'dev' into codex/project-manager-owner-5194",
+        "Merge pull request #5241 from bigduu/codex/project-manager-owner-5194",
+        "Refresh linked Skills",
+        "Check stale child status against the durable wait record",
+        "Refresh child membership before accepting a cleared wait",
+        "Merge pull request #5254 from bigduu/codex/skill-refresh",
+        "Reserve scoped workers atomically within their permission limits",
+        "test(team): measure delivered work on multi-turn Python release reviews",
+        "Give each Worker input one owner before reading",
+        "test(team): separate prescribed owner scope from useful delegation and avoid queue shadowing",
+        "Guide Standard Roots to divide costly independent investigations (#5260)",
+        "fix(engine): serialize native Inbox handoff with nested wait completion (#5258)",
+        "Merge pull request #5256 from bigduu/bamboo/swarm-permissions",
+        "Bamboo dev batch v1",
+        "Merge pull request #5265 from bigduu/bamboo/batch/ffa283b6bbe8f9aa59fb2e646f4a1f685570ff1edbeda562c2aba3f93c2f3994",
+        "feat(actors): support bounded large snapshots for host inspectors",
+        "Bamboo dev batch v1",
+        "test(actors): include the inspector profile in Windows acceptance",
+        "Merge pull request #5268 from bigduu/bamboo/batch/a5edbdcae594d096a486d4f2b60462313c75b8e99d05dec44df11aff073bc5ff",
+        "Bamboo dev batch v1",
+        "Merge pull request #5271 from bigduu/bamboo/batch/1b3d39b4376169081f0310225aea452daaa2d1e9ecb4ddd55edccdc961b286a4",
+        "Bamboo dev batch v1",
+        "Merge pull request #5272 from bigduu/bamboo/batch/af47a1456a9a1f067569ad0a66510615de087532659cb02ce75b4468a712fca0",
+        "fix(server): preserve ordinary session creates across disconnects",
+        "Merge pull request #5273 from bigduu/bamboo/fix/5214-session-index-recovery",
+        "Keep Worker responsibilities distinct across delegation levels (#5278)",
+        "test(team): exercise dependent multi-stage release investigations (P119)",
+        "Merge pull request #5280 from bigduu/codex/team-p119",
+        "Bamboo dev batch v1",
+        "Merge pull request #5286 from bigduu/bamboo/batch/e7d3ee95cb0432d86cb24379ce4796733bd925c0834f85b22cf0107790708351",
+        "另有 201 条提交，完整记录 https://github.com/bigduu/Bamboo-agent/compare/2cdd51bee5b17cda9da126ac9cb6d13a78ed26bb...b6cfb40dc2265c66abb875e108fee74be845815e"
       ]
     }
   ]
