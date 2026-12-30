@@ -1,7 +1,7 @@
+use super::picked::{read_granted_file, trusted_scope};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
-use std::io::Read;
 use std::path::Path;
-use tauri::{Url, WebviewWindow};
+use tauri::{fs::Scope, Url, WebviewWindow};
 
 const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
 
@@ -30,76 +30,20 @@ fn raster_mime(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-fn open_image(path: &Path) -> Result<std::fs::File, String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        std::fs::OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
-            .open(path)
-            .map_err(|_| "Image could not be opened".into())
-    }
-    #[cfg(not(unix))]
-    std::fs::File::open(path).map_err(|_| "Image could not be opened".into())
-}
-
-fn read_image_data_url(path: &Path) -> Result<String, String> {
-    if !path.is_absolute() {
-        return Err("Image path must be absolute".into());
-    }
-    // A Markdown path must not cause Windows to authenticate to a remote SMB
-    // share or use a device namespace when the transcript is rendered.
-    #[cfg(windows)]
-    {
-        let raw = path.as_os_str().to_string_lossy();
-        if raw.starts_with(r"\\") || raw.starts_with("//") {
-            return Err("Network and device image paths are unavailable".into());
-        }
-    }
-    let path_metadata =
-        std::fs::symlink_metadata(path).map_err(|_| "Image could not be inspected")?;
-    if !path_metadata.file_type().is_file() {
-        return Err("Image path must point to a regular file".into());
-    }
-    let file = open_image(path)?;
-    let metadata = file
-        .metadata()
-        .map_err(|_| "Image could not be inspected")?;
-    if !metadata.is_file() {
-        return Err("Image path must point to a regular file".into());
-    }
-    if metadata.len() > MAX_IMAGE_BYTES {
-        return Err("Image exceeds the 10 MiB preview limit".into());
-    }
-
-    // Bound the actual read too: a file can grow after the metadata check.
-    let mut bytes = Vec::with_capacity(metadata.len() as usize);
-    file.take(MAX_IMAGE_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| "Image could not be read")?;
-    if bytes.len() as u64 > MAX_IMAGE_BYTES {
-        return Err("Image exceeds the 10 MiB preview limit".into());
-    }
-    let mime = raster_mime(&bytes).ok_or("Unsupported image format")?;
+fn read_image_data_url(scope: &Scope, path: &Path) -> Result<String, &'static str> {
+    let bytes = read_granted_file(scope, path, MAX_IMAGE_BYTES)?;
+    let mime = raster_mime(&bytes).ok_or("preview_unsupported")?;
     Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
 }
 
-/// Resolve a local image only for Bodhi's own chat webview. No general asset
-/// protocol or broad filesystem plugin scope is exposed to Markdown content.
+/// The managed chat uses the same bounded file grant as the native picker.
+/// A path in a message alone never grants access to an image.
 #[tauri::command]
-pub async fn read_local_image(window: WebviewWindow, path: String) -> Result<String, String> {
-    let url = window
-        .url()
-        .map_err(|_| "Image preview origin is unavailable")?;
-    if window.label() != "main"
-        || !trusted_chat_origin(&url, crate::web_service_port(), cfg!(debug_assertions))
-    {
-        return Err("Image preview is unavailable from this window".into());
-    }
-    tokio::task::spawn_blocking(move || read_image_data_url(Path::new(&path)))
+pub async fn read_local_image(window: WebviewWindow, path: String) -> Result<String, &'static str> {
+    let scope = trusted_scope(&window)?;
+    tokio::task::spawn_blocking(move || read_image_data_url(&scope, Path::new(&path)))
         .await
-        .map_err(|_| "Image preview failed")?
+        .map_err(|_| "preview_unavailable")?
 }
 
 #[cfg(test)]
@@ -112,16 +56,30 @@ mod tests {
         let mut context = crate::desktop_context();
         let acl = context.runtime_authority_mut();
         let allowed = |cmd, label, origin| acl.resolve_access(cmd, label, label, &origin).is_some();
-        let remote = |url| Origin::Remote { url: Url::parse(url).unwrap() };
+        let remote = |url| Origin::Remote {
+            url: Url::parse(url).unwrap(),
+        };
         for url in ["http://127.0.0.1:9562/", "http://localhost:29562/"] {
             assert!(allowed("read_local_image", "main", remote(url)));
-            assert!(!allowed("read_local_image", "component-updates", remote(url)));
+            assert!(!allowed(
+                "read_local_image",
+                "component-updates",
+                remote(url)
+            ));
             assert!(!allowed("component_snapshot", "main", remote(url)));
             assert!(!allowed("read_picked_file_preview", "main", remote(url)));
         }
-        assert!(!allowed("read_local_image", "main", remote("https://example.org/")));
+        assert!(!allowed(
+            "read_local_image",
+            "main",
+            remote("https://example.org/")
+        ));
         assert!(allowed("component_snapshot", "main", Origin::Local));
-        assert!(allowed("component_snapshot", "component-updates", Origin::Local));
+        assert!(allowed(
+            "component_snapshot",
+            "component-updates",
+            Origin::Local
+        ));
         assert!(allowed("retry_component_startup", "main", Origin::Local));
     }
 
@@ -160,18 +118,51 @@ mod tests {
         ));
     }
 
+    fn fixture() -> (tempfile::TempDir, Scope, std::path::PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        #[cfg(unix)]
+        let root = dir.path().canonicalize().unwrap();
+        #[cfg(windows)]
+        let root = dir.path().to_owned();
+        let scope = Scope::new(
+            &tauri::test::mock_app(),
+            &tauri::utils::config::FsScope::AllowedPaths(vec![]),
+        )
+        .unwrap();
+        (dir, scope, root.join("界面 [1].png"))
+    }
+
+    #[test]
+    fn requires_an_exact_unrevoked_drop_or_dialog_grant() {
+        let (_dir, scope, path) = fixture();
+        let png = include_bytes!("../../icons/32x32.png");
+        std::fs::write(&path, png).unwrap();
+        let read = || read_image_data_url(&scope, &path);
+        assert_eq!(read(), Err("preview_denied"));
+        scope.allow_directory(path.parent().unwrap(), true).unwrap();
+        assert_eq!(read(), Err("preview_denied"));
+        scope.allow_file(&path).unwrap();
+        assert_eq!(
+            read().unwrap(),
+            format!("data:image/png;base64,{}", STANDARD.encode(png))
+        );
+        scope.forbid_file(&path).unwrap();
+        assert_eq!(read(), Err("preview_denied"));
+    }
+
     #[test]
     fn reads_supported_raster_bytes_as_data_url() {
+        let (_dir, scope, path) = fixture();
         for (bytes, mime) in [
             (b"\x89PNG\r\n\x1a\nimage".as_slice(), "image/png"),
             (b"\xff\xd8\xffimage".as_slice(), "image/jpeg"),
             (b"GIF89aimage".as_slice(), "image/gif"),
             (b"RIFF1234WEBPimage".as_slice(), "image/webp"),
         ] {
-            let file = tempfile::NamedTempFile::new().unwrap();
-            std::fs::write(file.path(), bytes).unwrap();
+            std::fs::write(&path, bytes).unwrap();
+            scope.allow_file(&path).unwrap();
             assert_eq!(
-                read_image_data_url(file.path()).unwrap(),
+                read_image_data_url(&scope, &path).unwrap(),
                 format!("data:{mime};base64,{}", STANDARD.encode(bytes))
             );
         }
@@ -179,12 +170,19 @@ mod tests {
 
     #[test]
     fn rejects_relative_non_image_and_oversized_files() {
-        assert!(read_image_data_url(Path::new("relative.png")).is_err());
-        let file = tempfile::NamedTempFile::new().unwrap();
-        std::fs::write(file.path(), b"<svg onload=alert(1) />").unwrap();
-        assert!(read_image_data_url(file.path()).is_err());
-        file.as_file().set_len(MAX_IMAGE_BYTES + 1).unwrap();
-        assert!(read_image_data_url(file.path()).is_err());
+        let (_dir, scope, path) = fixture();
+        assert!(read_image_data_url(&scope, Path::new("relative.png")).is_err());
+        std::fs::write(&path, b"<svg onload=alert(1) />").unwrap();
+        scope.allow_file(&path).unwrap();
+        assert_eq!(
+            read_image_data_url(&scope, &path),
+            Err("preview_unsupported")
+        );
+        std::fs::File::create(&path)
+            .unwrap()
+            .set_len(MAX_IMAGE_BYTES + 1)
+            .unwrap();
+        assert_eq!(read_image_data_url(&scope, &path), Err("preview_large"));
     }
 
     #[cfg(unix)]
@@ -193,20 +191,25 @@ mod tests {
         use std::ffi::CString;
         use std::os::unix::ffi::OsStrExt;
 
-        let dir = tempfile::tempdir().unwrap();
-        let fifo = dir.path().join("picture.png");
+        let (_dir, scope, fifo) = fixture();
         let c_path = CString::new(fifo.as_os_str().as_bytes()).unwrap();
         assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
-        assert!(read_image_data_url(&fifo).is_err());
+        scope.allow_file(&fifo).unwrap();
+        assert_eq!(read_image_data_url(&scope, &fifo), Err("preview_denied"));
     }
 
     #[cfg(windows)]
     #[test]
     fn rejects_unc_and_device_paths_before_opening_them() {
-        for path in [r"\\server\share\image.png", r"\\?\C:\image.png"] {
+        let (_dir, scope, _) = fixture();
+        for path in [
+            r"\\server\share\image.png",
+            r"\\?\C:\image.png",
+            r"C:\NUL.png",
+        ] {
             assert_eq!(
-                read_image_data_url(Path::new(path)),
-                Err("Network and device image paths are unavailable".into())
+                read_image_data_url(&scope, Path::new(path)),
+                Err("preview_denied")
             );
         }
     }

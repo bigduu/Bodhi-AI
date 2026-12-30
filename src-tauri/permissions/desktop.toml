@@ -1,0 +1,34 @@
+[[permission]]
+identifier = "allow-chat-image"
+description = "Read a bounded raster image under an exact native file grant."
+commands.allow = ["read_local_image"]
+
+# Defining app permissions also enables Tauri's ACL for bundled pages.
+# Keep the shell commands local to the splash and component windows.
+[[permission]]
+identifier = "allow-bundled-shell"
+description = "Existing local shell commands for the packaged application."
+commands.allow = [
+  "copy_to_clipboard",
+  "read_picked_file_preview",
+  "read_picked_zip_text",
+  "set_window_theme",
+  "show_desktop_notification",
+  "is_main_window_focused",
+  "shell_translations",
+  "component_snapshot",
+  "check_components",
+  "download_component_update",
+  "import_local_bamboo_update",
+  "set_component_version_skipped",
+  "apply_component_update",
+  "rollback_lotus_component",
+  "resume_lotus_updates",
+  "retry_component_startup",
+  "open_component_updates",
+  "set_component_download_settings",
+  "set_component_check_interval",
+  "save_github_update_token",
+  "test_github_update_token",
+  "remove_github_update_token",
+]
