@@ -48,6 +48,9 @@ class MockModel(BaseHTTPRequestHandler):
                                             finish_reason="stop")]))
             return
         self.server.turns += 1
+        if not self.server.resume_stream.wait(45):
+            self.send_error(504)
+            return
         text = f"reply-{self.server.turns}"
         events = []
         for delta, reason in [(dict(content=text), None), ({}, "stop")]:
@@ -61,6 +64,8 @@ class MockModel(BaseHTTPRequestHandler):
 def model_service(port=0):
     with ThreadingHTTPServer(("127.0.0.1", port), MockModel) as server:
         server.turns = 0
+        server.resume_stream = threading.Event()
+        server.resume_stream.set()
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
