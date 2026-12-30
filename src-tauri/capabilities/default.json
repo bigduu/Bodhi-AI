@@ -13,6 +13,7 @@
   },
   "permissions": [
     "core:default",
+    "allow-chat-image",
     "bodhi-browser:allow-browser-surface",
     "bodhi-browser:allow-browser-manage",
     "core:webview:deny-internal-toggle-devtools",

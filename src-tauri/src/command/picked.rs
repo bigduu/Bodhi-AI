@@ -52,7 +52,7 @@ pub async fn read_picked_file_preview(
     })
 }
 
-fn trusted_scope(window: &tauri::WebviewWindow) -> Result<Scope, &'static str> {
+pub(super) fn trusted_scope(window: &tauri::WebviewWindow) -> Result<Scope, &'static str> {
     if window.label() != "main"
         || !trusted_chat_origin(
             &window.url().map_err(|_| DENIED)?,
@@ -147,6 +147,15 @@ fn open_error(error: std::io::Error) -> &'static str {
         std::io::ErrorKind::PermissionDenied => DENIED,
         _ => UNAVAILABLE,
     }
+}
+
+pub(super) fn read_granted_file(
+    scope: &Scope,
+    path: &Path,
+    limit: u64,
+) -> Result<Vec<u8>, &'static str> {
+    check_grant(scope, path)?;
+    read_file(scope, path, limit)
 }
 
 fn read_file(scope: &Scope, path: &Path, limit: u64) -> Result<Vec<u8>, &'static str> {

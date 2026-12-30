@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "bundled-shell",
+  "description": "Local startup and component UI only. No loopback or web origins.",
+  "windows": ["main", "component-updates"],
+  "permissions": ["allow-bundled-shell"]
+}
