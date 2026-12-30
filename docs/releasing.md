@@ -552,7 +552,7 @@ The older Bodhi and standalone packages keep their own identities and data.
 ### Local assembly
 
 Use trusted checkouts of Lotus Next and Bamboo-agent with the managed browser
-changes, NSH 0.10.1 with its matching Mac runtime, Rust and the Xcode tools.
+changes, NSH 0.11.1 with its matching Mac runtime, Rust and the Xcode tools.
 The following commands use separate new output paths. Build the local engine
 in its own repository.
 
@@ -580,8 +580,226 @@ python3 desktop.py --client /tmp/BambooClient.app --chromium /tmp/chrome-mac.zip
 
 The preview uses an ad hoc signature and a development snapshot of Chromium.
 Use disposable test accounts. The desktop has its own data under
-`~/Library/Application Support/com.bamboo.desktop`. It does not copy existing
-accounts, conversations or extensions. Keep the previous app and its data.
+`~/Library/Application Support/com.bamboo.desktop`. The command above builds
+an independent preview for a **new profile**. Keep the previous app and data.
+
+### Native profile handoff
+
+The AppKit preview can start empty or take an independent copy of supported
+history from **the default Bodhi profile on this Mac**. The older desktop and
+its updater keep their normal defaults. There is no background migration or
+synchronization. Keep both apps, the original profile and a separate backup.
+
+#### Build a preview for a specific release pair
+
+Use the exact public Bamboo executable and the two independently reviewed
+publisher archives for the active releases. Verify the npm registry
+`dist.integrity` SHA-512 values of the original `@bigduu/bamboo-agent`
+launcher and `@bigduu/lotus-next` tarballs before use. Verify the Apple
+Silicon executable against the published Bamboo sidecar manifest.
+Use the unmodified tarballs as `BAMBOO_TGZ` and `LOTUS_TGZ`. Never derive
+the expected release identity from a profile or a local component journal.
+
+```sh
+PAIR=$(python3 -B handoff_pin.py "$BAMBOO_TGZ" "$LOTUS_TGZ")
+python3 desktop.py --client /tmp/BambooClient.app --chromium /tmp/chrome-mac.zip \
+  --engine "$ENGINE" --engine-sha256 "$EXPECTED_ENGINE_SHA256" \
+  --handoff-pair-sha256 "$PAIR" /tmp/BambooHandoffPreview
+```
+
+The helper reads publisher manifests without extracting or running either
+package. The digest covers both public release objects, including the
+runtime and frontend identities. The host embeds this digest at assembly.
+An absent or different pair stops handoff with `version`. Use a preview
+that supports your installed pair. A source build with the same version
+usually has different bytes. The preview flag is unavailable to `--release`.
+
+#### Before starting the preview
+
+1. Finish pending sends, questions, approvals, delegated work and scheduled
+   runs in Bodhi. Save unsent text and attachments separately. The engine
+   cannot see WebView drafts or pending input stored by the interface.
+2. Quit the desktop clients and any standalone Bamboo process. Let shutdown
+   finish. Never remove a lock, retry a pending send, or force a stopped
+   state to make inspection pass.
+3. At first launch choose **New profile** for an independent empty profile,
+   or **Inspect** before starting the engine. Inspection reads `~/.bamboo`.
+   If you use a custom `BAMBOO_DATA_DIR`, keep using Bodhi with that directory.
+   Choosing New reserves the preview profile and prevents a later import into it.
+4. Check the engine version and counts for projects, sessions, attachments
+   and any attached side chats. The session count includes children.
+   Allow space for **two copies** of the displayed history bytes plus working
+   space for new indexes. Review exclusions
+   before approving a partial copy. A failed check leaves the original in place.
+5. After transfer sign in again, configure your provider and confirm your
+   workspace mappings before sending anything. Review drafts separately.
+   The preview never sends them on import.
+
+Keep the preview app you imported with until the return is complete. The
+preview must use the exact Apple Silicon Bamboo **input** selected by
+the installed Bodhi release. A matching version label alone is insufficient.
+A pending component switch, a different binary or unrecognized profile stops
+the transfer. Finish any approved update in the owning client first.
+
+#### What is carried over
+
+The transfer scans ordinary stopped Session v2 trees. A tree includes the
+Root and all children in `sessions/<root>/children`. It retains the current
+transcript and its validated JSONL reference, runtime and metadata sidecars,
+ordinary actor records, final inbox receipts and watermarks, and regular files
+in each Session's `attachments` directory, including older and unreferenced
+files. It also carries supported schema-3
+`projects/<id>/project.json` manifests, including same-Mac workspace paths.
+Bamboo rebuilds the project and session indexes. The workspace files themselves
+stay in their existing folders.
+
+For Bamboo 2026.12.41 the preview also checks each `side-chat.json` on
+import and return. It copies a stopped side chat only with its ordinary
+Root. The Root birth token, conversation revision, Main history-clear marker
+and project must match. Each quote must still point to a unique visible
+user or assistant message. The file preserves the selected text, answers,
+turn IDs, retry receipts and provider/model reference. Reopening it does not
+replay a model request. Configure the original model separately before
+asking a follow-up. Unsent side questions belong to the client and need
+separate handling.
+
+Check the excluded count even if all main sessions can be copied. A stale
+generation, missing quote source, nonempty legacy context, child side chat
+or excluded Root leaves the **entire** affected side chat in the original.
+An active side writer blocks the transfer. A record still marked running
+also blocks transfer unless the host can verify that it belongs to an old
+generation of an ordinary Root and no writer holds a lease. In that case
+the stale record requires explicit exclusion. Unknown engine formats,
+damaged records, oversized files and conflicting source metadata stop
+the transfer. Never edit the source files to make inspection pass.
+
+Legacy, specially managed or elevated sessions and managed projects stay in
+the source. One unsupported member excludes that entire Root tree. An
+unresolved inbox, active execution, pending confirmation, relevant recovery
+journal or damaged input blocks the operation, including on excluded trees.
+
+Account settings, authentication material, keychain items, browser data,
+application preferences, local composer state, project resources, skills,
+user-installed executables, schedules, jobs and Work queues stay outside
+the portable history. Check them
+in the original client. Messages, model context and attachments can themselves
+contain private data. Treat the new copies as sensitive local files.
+
+#### Return with the newest messages
+
+1. Save new drafts and resolve outstanding actions. Wait for side chats to
+   finish, including those in closed panels. If you stop a side chat, wait
+   for cancellation to finish and retry the check before stopping the service.
+   After shutdown, inspect the return. The host rechecks both profiles, the
+   initial snapshot and the original active pair and files. If the original
+   changed, return stops.
+   Reserve space for **two copies** of the displayed history plus **one**
+   copy of the displayed public components and space for indexes.
+   Save excluded items separately before approving a partial return.
+2. Confirm the return of the **latest** preview history. This creates a new,
+   private `BodhiReturn` profile. Neither `~/.bamboo` nor the preview profile
+   is replaced. The preview cannot start another writer after return.
+3. Quit both clients. To use the returned profile, launch the installed
+   Bodhi binary with its explicit data directory **each time**. For the
+   standard installation, run the following in Terminal.
+
+```sh
+BAMBOO_DATA_DIR="$HOME/Library/Application Support/com.bamboo.desktop/BodhiReturn" \
+  "/Applications/Bodhi AI.app/Contents/MacOS/bodhi"
+```
+
+The returned profile records the same minimum Bamboo version and starts
+with the verified active Bamboo and Lotus releases. It contains the original
+Apple Silicon executable, the manifest and exact Lotus distribution, and the
+verified browser runtime with its current publisher receipt. Bodhi can
+revalidate this pair offline on first launch. The normal version floor and
+future update checks still apply. No download settings, update history,
+browser profile or credentials move with the components. The original
+component cache must remain complete until return. If a check fails, keep
+both profiles and correct the original installation through Bodhi.
+Logging in and configuring your
+provider is a separate step. Launching Bodhi from Finder still selects the
+original profile and cannot display messages added in the preview.
+
+#### Recovery and verification
+
+Each transfer builds a private staging tree and a read-only snapshot under
+`.bodhi-kernel/handoff-v1/snapshot`. The adjacent `manifest.json` lists each
+portable file's size and SHA-256. The receipt binds it to the engine and
+profiles. The host verifies copied bytes before publishing the entire tree
+in one exclusive rename. The only linked file is the empty desktop writer
+lock. Holding it in either desktop excludes the other, including during
+drain. Messages, attachments and configuration files never share inodes.
+Use one local filesystem with hard-link and exclusive-rename support.
+
+If interrupted, reopen the preview and check status first. An unpublished
+`.handoff-…` directory is never used as a profile. If the destination is
+absent, inspect again. If publication succeeded, open the completed profile
+instead of starting a second transfer. Preserve incomplete staging and all
+originals if the state is unclear. A changed original or damaged initial
+snapshot blocks return. There is no automatic merge or overwrite.
+
+An earlier preview may have omitted side chats during import. If the
+original contains a side chat that the import receipt did not cover,
+the new verifier stops return with `conflict`. Quit both clients and keep
+the original, preview and snapshot intact. Save any new preview-only work
+separately before using the original profile again. Do not delete the
+side chat or replace a receipt to force a return. Older snapshots without
+side chats in the original retain their existing comparison format.
+
+##### Checking before shutdown
+
+The v2 supervisor is `asset:/@bodhi/host`. NSH launches it in
+`~/Library/Application Support/com.bamboo.desktop`. The host accepts no
+caller-supplied paths. Use the actual installed preview location.
+
+```sh
+cd "$HOME/Library/Application Support/com.bamboo.desktop"
+host="/Applications/Bamboo.app/Contents/Resources/nsh/assets/@bodhi/host"
+"$host" handoff status
+```
+
+For an `imported` profile, use the exact `profileId` from status to run
+`"$host" handoff check-return "$profileId"` **before stopping the preview**.
+The host verifies the imported profile and release identity and probes
+all its side chat leases, including runs without a transcript. Both status
+and this check leave the original profile alone. The check reads no messages,
+creates no files and leaves the service running. A held lease returns
+`busy` (exit 75). Keep the service running on any error or unknown response.
+Only `{"v":1,"state":"idle","profileId":"<same ID>"}` indicates an idle
+check. This is a snapshot. A new turn can start after the check, and a
+released lease cannot prove the final answer was saved.
+
+##### Offline supervisor commands
+
+**After quitting both clients**, run `"$host" handoff inspect` only for
+an empty destination. A manual commit uses
+`"$host" handoff import "$token" drafts-saved`
+with the exact token from that inspection, after saving drafts and checking
+pending sends. For an imported profile use `inspect-return` and `return`
+instead. When any side records exist, the v1 preview includes both
+`sideChats` and `excludedSideChats`. Each counts whole conversations,
+including at most one side file per session. The copied side files count
+toward `bytes`. Omission of both fields preserves the original response
+for profiles with no side records. Append `accept-partial` only when the
+preview reports exclusions and you have separately confirmed them.
+A token expires after ten minutes
+and is scoped to the direction, identities, verified components and inspected
+content. The preview reports `bytes` for one history copy and `componentBytes`
+for the separate component copy. The latter is zero on import and positive
+on return. Allow extra space for filesystem metadata and database rebuilds.
+
+After confirmation, a new client starts the engine with `serve new` or
+`serve <profileId>`. Creation is exclusive and an existing profile must
+match the ID reported by status. The original `serve` remains available
+for older clients. Starting an engine never copies a profile.
+
+Every supported handoff command prints one version-1 JSON record and exits.
+A busy profile returns exit 75. Other denied operations return exit 65 and
+a reason from `version`, `pending`, `conflict`, `unsafe`, `unsupported` and
+`io`. Reinspect after any failure. Older supervisors reject these commands
+with exit 64 and no record. Do not interpret an unknown response as an empty
+profile.
 
 ### Profile and controls
 
@@ -633,8 +851,24 @@ input, dialogs, clean isolation, persistent cookies across an APFS remount,
 extension loading and removal across restarts,
 and the physical close receipt. It never selects files in a personal profile.
 
+The live handoff test needs a pair-enabled preview, its exact public engine
+input and a dedicated public-only `COMPONENTS` fixture directory. Include
+`components-v1.json` with the active release pair, null queued and trial
+values and empty history, the matching `lotus-npm-<sha256>/dist` and
+`browser-<sha256>` slots, and the separate published receipt if reusing an
+earlier runtime. For `test_handoff_live.py` the directory argument is optional
+when the engine is already in the fixture under `bamboo-<sha256>/bamboo`.
+The .41 side-chat test requires the directory, a reviewed pair digest and
+the exact public engine checksum. It compiles just the preview supervisor
+and runs three disposable profiles against a loopback model. It checks
+quoted follow-ups, retry safety and residual history after a clear.
+Never point either test at a user profile.
+
 ```sh
-python3 -B -m unittest test_assembly.InputTests test_desktop
+python3 -B -m unittest test_assembly.InputTests test_desktop test_handoff test_side_handoff
+python3 -B test_side_handoff_live.py "$ENGINE" --components "$COMPONENTS" \
+  --engine-sha256 "$EXPECTED_ENGINE_SHA256" --handoff-pair-sha256 "$PAIR"
+python3 -B test_handoff_live.py "$APP" "$ENGINE" --components "$COMPONENTS"
 python3 -B browser-tools/tests/test_browser_tools.py
 swiftc -warnings-as-errors -typecheck browser-host/*.swift browser-tools/ExtensionStore.swift browser-tools/Policy.swift
 python3 -B test_managed.py "$APP"

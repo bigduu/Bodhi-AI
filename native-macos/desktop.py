@@ -121,7 +121,9 @@ def compile_swift(output, sources, identity, *opts):
     verify(output)
 
 
-def assemble(client, engine, source_hash, zipped, output, identity="-"):
+def assemble(client, engine, source_hash, zipped, output, identity="-", *, handoff_pair=""):
+    if handoff_pair and (identity != "-" or not re.fullmatch("[0-9a-f]{64}", handoff_pair)):
+        raise ValueError("Expected an independently verified preview release pair digest")
     verify(client)
     info = bundle_info(client)
     if identity != "-":
@@ -155,12 +157,15 @@ def assemble(client, engine, source_hash, zipped, output, identity="-"):
                       tools=digest(tools/"browser-tools"),chromium=digest(chromium))
         pins = tmp/"Pinned.swift"
         pins.write_text("enum Sidecar {\n"+"".join(f'static let {k} = "{v}"\n'
-                        for k,v in dict(hashes,version=version).items())+"}\n")
+                        for k,v in dict(hashes,version=version,inputSha256=source_hash,
+                                        handoffPair=handoff_pair).items())+"}\n")
         supervisor = [root/"main.swift",root/"VaultChannel.swift",root/"VaultSecret.swift",
-                      root/"browser-host/VaultClient.swift",pins]
+                      root/"browser-host/VaultClient.swift",*sorted((root/"handoff").glob("*.swift")),pins]
         compile_swift(tools/"host",supervisor,identity,"-D","BAMBOO_NATIVE")
         receipt = dict(client=info,engineVersion=version,engineInputSha256=source_hash,
                        engineArtifacts=hashes,chromiumSource=CHROMIUM,chromiumArchiveSha256=CHROMIUM_SHA)
+        if handoff_pair:
+            receipt["handoffPairSha256"] = handoff_pair
         (app/"Contents/Resources/desktop.json").write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")
         sign(app,identity)
         verify(app)
@@ -242,6 +247,7 @@ def main():
     p.add_argument("--engine",type=Path,required=True)
     p.add_argument("--engine-sha256",required=True)
     p.add_argument("--engine-manifest",type=Path)
+    p.add_argument("--handoff-pair-sha256", help="Preview-only digest from reviewed Bamboo and Lotus releases")
     p.add_argument("--chromium",type=Path,required=True,help=CHROMIUM)
     p.add_argument("--nsh",default="nsh")
     p.add_argument("--release",action="store_true")
@@ -254,6 +260,9 @@ def main():
         p.error("Build on an Apple Silicon Mac")
     if opts.output.is_symlink() or opts.output.exists():
         p.error("Choose a new output directory")
+    if opts.handoff_pair_sha256 is not None and (
+            opts.release or not re.fullmatch("[0-9a-f]{64}", opts.handoff_pair_sha256)):
+        p.error("The preview handoff pair requires a lowercase SHA-256 and cannot be used for publication")
     if opts.release:
         if not all([opts.identity,opts.notary_profile,opts.key,opts.base_url]):
             p.error("Production requires Developer ID, notary profile, signed feed key and immutable asset URL")
@@ -269,7 +278,7 @@ def main():
         stage.mkdir()
         app = stage/"Bamboo.app"
         assemble(opts.client.resolve(),opts.engine.absolute(),opts.engine_sha256,
-                 opts.chromium.absolute(),app,opts.identity or "-")
+                 opts.chromium.absolute(),app,opts.identity or "-",handoff_pair=opts.handoff_pair_sha256 or "")
         if opts.release:
             notarize(app,opts.notary_profile,Path(tmp))
         archive(app,stage,opts.key,opts.base_url,opts.nsh)

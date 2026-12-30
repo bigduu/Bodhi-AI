@@ -41,10 +41,28 @@ var stopping: sig_atomic_t = 0
 func start() throws {
   let client = getppid()
   guard client > 1 else { fail(74) }
+  let work = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+  #if BAMBOO_NATIVE
+    let handoff = ProfileHandoff(work: work)
+    if CommandLine.arguments.dropFirst().first == "handoff" {
+      handoff.command(Array(CommandLine.arguments.dropFirst(2)))
+    }
+  #endif
   signal(SIGTERM) { _ in stopping = 1 }
   signal(SIGINT) { _ in stopping = 1 }
   signal(SIGPIPE, SIG_IGN)
-  guard CommandLine.arguments == [CommandLine.arguments[0], "serve"] else { fail(64) }
+  #if BAMBOO_NATIVE
+    let args = CommandLine.arguments
+    guard (2...3).contains(args.count), args[1] == "serve" else { fail(64) }
+    let selection = args.count == 3 ? args[2] : nil
+    if let value = selection, value != "new" {
+      guard value.utf8.count == 32,
+        value.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+      else { fail(64) }
+    }
+  #else
+    guard CommandLine.arguments == [CommandLine.arguments[0], "serve"] else { fail(64) }
+  #endif
   let executable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
   let engine = executable.deletingLastPathComponent().appendingPathComponent("bamboo")
   let meta = try engine.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
@@ -53,22 +71,30 @@ func start() throws {
   guard digest.map({ String(format: "%02x", $0) }).joined() == Sidecar.sha256 else { fail(65) }
 
   // This directory is relative to NSH's private application data directory.
-  // Never adopt another process's listening port or migrate an existing Bodhi profile.
-  let work = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+  // A normal launch never imports data.
   let profile = work.appendingPathComponent("Bamboo", isDirectory: true)
   let kernel = profile.appendingPathComponent(".bodhi-kernel", isDirectory: true)
-  for folder in [profile, kernel] {
-    if mkdir(folder.path, 0o700) == -1 && errno != EEXIST { fail(73) }
-    var info = stat()
-    guard lstat(folder.path, &info) == 0, info.st_uid == getuid(),
-      (info.st_mode & S_IFMT) == S_IFDIR, (info.st_mode & 0o022) == 0
-    else { fail(73) }
-  }
-  let lock = open(
-    kernel.appendingPathComponent("writer.lock").path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC,
-    0o600)
-  guard lock >= 0 && flock(lock, LOCK_EX | LOCK_NB) == 0 else { fail(75) }
-  defer { close(lock) }
+  #if BAMBOO_NATIVE
+    let lease: ProfileHandoff.Writer
+    do { lease = try handoff.admitServe(selection) } catch HandoffError.busy { fail(75) } catch {
+      fail(65)
+    }
+    let lock = lease.desktop.fileDescriptor
+    defer { withExtendedLifetime(lease) {} }
+  #else
+    for folder in [profile, kernel] {
+      if mkdir(folder.path, 0o700) == -1 && errno != EEXIST { fail(73) }
+      var info = stat()
+      guard lstat(folder.path, &info) == 0, info.st_uid == getuid(),
+        (info.st_mode & S_IFMT) == S_IFDIR, (info.st_mode & 0o022) == 0
+      else { fail(73) }
+    }
+    let lock = open(
+      kernel.appendingPathComponent("writer.lock").path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC,
+      0o600)
+    guard lock >= 0 && flock(lock, LOCK_EX | LOCK_NB) == 0 else { fail(75) }
+    defer { close(lock) }
+  #endif
   let port = "49562"
   let listener = socket(AF_INET, SOCK_STREAM, 0)
   var reuse: Int32 = 1
