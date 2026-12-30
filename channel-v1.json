@@ -8577,6 +8577,184 @@
       "sequence": 53,
       "bootstrap": true,
       "accepts": []
+    },
+    {
+      "bamboo": {
+        "version": "2026.12.39",
+        "sourceRevision": "2cdd51bee5b17cda9da126ac9cb6d13a78ed26bb",
+        "manifest": {
+          "sha256": "bad042dd8fee68c741b524fd37ac4b2e35ebad3a925dde19b48ffb61a56e7c01",
+          "sizeBytes": 2415
+        },
+        "browserHost": {
+          "sha256": "3b00a6a9519910baa95f13cc2c86e723c415bbd16126bd5fc2e34ce9b8d1a250",
+          "sizeBytes": 57510
+        },
+        "artifacts": [
+          {
+            "target": "aarch64-apple-darwin",
+            "assetName": "bamboo-aarch64-apple-darwin",
+            "executable": {
+              "sha256": "012fc50bedf4ed569fb26336efe5750e96610c193878f30865bae9b2600b7d5f",
+              "sizeBytes": 319760352
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-apple-darwin.tar.gz",
+              "archive": {
+                "sha256": "398ba659431f7a01ed28c739d642e75312c6253329d188bb9c661abc91a74664",
+                "sizeBytes": 135222465
+              },
+              "receiptSha256": "d31068001f4b02d105c2e54f3b4b852d0185f4fb6046086e933597305ef6d815"
+            }
+          },
+          {
+            "target": "aarch64-pc-windows-msvc",
+            "assetName": "bamboo-aarch64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "0d03f5b561c632ed34cbca838389f92119f227dfdfd7566607eb5c85a1a08d5c",
+              "sizeBytes": 197836288
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "2135f960a8e2a8177cc133ed671cf2c0058598e3eaba5d16468f6bc8f1157468",
+                "sizeBytes": 154104364
+              },
+              "receiptSha256": "cdc93630af78f4a11dffd2fd2b9cc8691043bd80ea4be00c9dbc54b7eb0592ee"
+            }
+          },
+          {
+            "target": "aarch64-unknown-linux-gnu",
+            "assetName": "bamboo-aarch64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "32684c231984dbeb8db10e786cc833bddaac868146490212f19875bf65747aa9",
+              "sizeBytes": 313939064
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-aarch64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "e726244353180ec91e19538b64273f1e5acd95ef3d88d3efdf5be2d1a08f7880",
+                "sizeBytes": 163871795
+              },
+              "receiptSha256": "c50234b9e6bc8ab6d2cd6b14f96b09a65363f0f6a7a2dd9ae2d093abe3271bbb"
+            }
+          },
+          {
+            "target": "x86_64-pc-windows-msvc",
+            "assetName": "bamboo-x86_64-pc-windows-msvc.exe",
+            "executable": {
+              "sha256": "75cba3cdfbc42d6e8e05fc0900ebb2d12aff7492914f5538366c508fe4be53fa",
+              "sizeBytes": 224101376
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-pc-windows-msvc.tar.gz",
+              "archive": {
+                "sha256": "5a18ac96ca8d20d204b7e7cd76c06b8089af1efdb3cae6e9ef26b44c000acc3d",
+                "sizeBytes": 158167573
+              },
+              "receiptSha256": "0b86c77b675936878aaa12e6c47de50c63d9815dc6a2402a6242a4947a39934c"
+            }
+          },
+          {
+            "target": "x86_64-unknown-linux-gnu",
+            "assetName": "bamboo-x86_64-unknown-linux-gnu",
+            "executable": {
+              "sha256": "fbdc4dea028a51a2955f05be63dbed1b5eb4b80ae5a3affd56f055ae40b86da8",
+              "sizeBytes": 326836904
+            },
+            "browserRuntime": {
+              "assetName": "bamboo-browser-runtime-v1-x86_64-unknown-linux-gnu.tar.gz",
+              "archive": {
+                "sha256": "ddbfd3884032b792661b35be02216399d0fe54e18fb4020e8fe6644ea273d2a6",
+                "sizeBytes": 156688765
+              },
+              "receiptSha256": "2d71c9bdf7bfcb85d846e4dd0d36cdbe8ae15d344d154e67a30bc0742198f7d1"
+            }
+          }
+        ]
+      },
+      "lotus": {
+        "version": "2026.12.41",
+        "sourceRevision": "a982298c3b547027a2ee5a05d6ffd250a3c5aa2a",
+        "manifestSha256": "a3141673739f8544e674ee26f5c9ecb64cb6408a97b52978050a7d294eac7a4e",
+        "resourcesSha256": "e7fbfa4e22efe69690727ef76a2b0ff39fe1e7f7cfc9e2940d423a871a3d179c",
+        "tarball": {
+          "sha256": "249838e6cb3e2bce2a8ec963ff69569f2d69aee8e00abc937734544566aa085f",
+          "sizeBytes": 5850970
+        }
+      },
+      "changes": {
+        "bamboo": [],
+        "lotus": [
+          "Merge remote-tracking branch 'origin/dev' into codex/native-setup-confirm-1229",
+          "fix(native): show short streamed replies immediately",
+          "Merge pull request #1699 from bigduu/codex/native-setup-confirm-1229",
+          "Merge commit 'd60444eaf9b6aea96122ef7dc900cb4cd939ddad' into codex/native-profile-handoff-1229",
+          "feat: review the manager plan and open the approved project tickets (#1694)",
+          "fix: distinguish a plan awaiting review from a paused goal (#1694)",
+          "feat: confirm coding access for one ticket run and review its handoff (#1695)",
+          "fix: reset stale project consent and distinguish denied coding requests (#1695)",
+          "chore: sync dev for the reviewed Lotus changes",
+          "Reconcile an unanswered side send before accepting the next question",
+          "Block native profile return for detached drafts and unsent side quotes (#1674)",
+          "Protect unsent side questions during a profile return even after editing (#1674)",
+          "Preserve both drafts when /side targets an unresolved question (#1674)",
+          "Ask the live preview host about side chat writers before stopping the engine (#1674)",
+          "Keep replaced native chat and pending side drafts separate for review (#1674)",
+          "Keep text recovery bound to the approved profile and session creation time (#1674)",
+          "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/1694-review-plan",
+          "test: include desktop and phone plan review screenshots (#1694)",
+          "Suspend the editor on host revocation and limit ticket clearing to its lifetime (#1674)",
+          "test: include desktop and phone coding consent screenshots (#1695)",
+          "Require the observed lifetime before editing a pinned chat or model (#1674)",
+          "Test editor replacement before and after the save timer without relying on driver speed (#1674)",
+          "Merge pull request #1728 from bigduu/lotus-next/fix/1721-native-short-stream",
+          "Merge remote-tracking branch 'origin/dev' into codex/native-profile-handoff-1229",
+          "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/1694-review-plan",
+          "Merge pull request #1731 from bigduu/lotus-next/feat/1694-review-plan",
+          "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/1695-coding-consent",
+          "Merge remote-tracking branch 'origin/dev' into codex/native-profile-handoff-1229",
+          "Hold the room history response until withheld text has been checked (#1720)",
+          "Merge pull request #1733 from bigduu/lotus-next/feat/1695-coding-consent",
+          "Merge remote-tracking branch 'origin/dev' into codex/native-profile-handoff-1229",
+          "Merge pull request #1729 from bigduu/codex/native-profile-handoff-1229",
+          "Anchor the active transcript and keep manual scrolling separate from follow mode (#1668)",
+          "Retire distant plain answers while preserving their measured height (#1703)",
+          "Keep a live reply’s reading position when committed text reflows (#1668)",
+          "fix(chat): attach dropped images and keep composer and session actions readable",
+          "fix(ui): keep drag and delete focus indicators within their controls",
+          "Scope reading positions to the session and remeasure committed replies (#1668)",
+          "Merge pull request #1742 from bigduu/codex/composer-image-drop-ui-1230",
+          "Merge remote-tracking branch 'origin/dev' into codex/native-scroll-1229",
+          "feat: show Project changes and Ticket delivery order (#1690)",
+          "fix: retain verified delivery evidence across restarts and partial reads (#1690)",
+          "Merge pull request #1740 from bigduu/codex/native-scroll-1229",
+          "Merge remote-tracking branch 'origin/dev' into lotus-next/feat/1690-project-delivery",
+          "Review ordinary attachments and individual archive members before sending (#1670)",
+          "Keep drafts scoped to the originating session across withdrawal and recovery (#1671)",
+          "Preserve uncertain first split deliveries across verified host restarts (#1671)",
+          "Keep a confirmed queue withdrawal with the original split conversation",
+          "fix(chat): read dropped images with the Bodhi filesystem grant",
+          "Require an observed session actor and an exact local copy on withdrawal",
+          "Retain a withdrawal through a temporary detail outage and require a live actor to restore it",
+          "Scope queue acknowledgements to the split visit and let read-only users discard hidden copies",
+          "fix(chat): keep bounded native reads and explain image drop failures",
+          "Recheck both queue lifetime fields including absence before guidance",
+          "Merge pull request #1744 from bigduu/lotus-next/feat/1690-project-delivery",
+          "Merge remote-tracking branch 'origin/dev' into codex/native-files-1229",
+          "Merge remote-tracking branch 'origin/dev' into codex/bodhi-png-native-drop-1230",
+          "Merge pull request #1748 from bigduu/codex/native-files-1229",
+          "Keep the latest reply visible as a cancelled search loads earlier rows (#1750)",
+          "Merge remote-tracking branch 'origin/dev' into codex/bodhi-png-native-drop-1230",
+          "Merge pull request #1751 from bigduu/codex/native-anchor-1229",
+          "Merge remote-tracking branch 'origin/dev' into codex/bodhi-png-native-drop-1230",
+          "Merge pull request #1747 from bigduu/codex/bodhi-png-native-drop-1230",
+          "另有 175 条提交，完整记录 https://github.com/bigduu/lotus-next/compare/bc91ee7e395f220edf1986b923d505fa1b96eb2d...a982298c3b547027a2ee5a05d6ffd250a3c5aa2a"
+        ]
+      },
+      "sequence": 54,
+      "bootstrap": true,
+      "accepts": []
     }
   ]
 }
