@@ -32,7 +32,7 @@ def free_port():
     raise RuntimeError("Unable to reserve a loopback port")
 
 
-def ask(port, path, previous, mid, expected):
+def ask(port, path, previous, mid, expected, accepted=None):
     tip = previous["side_chat"]
     if mid:
         items = request(port, path.removesuffix("/side-chat") + "/history?projection=messages")["messages"]
@@ -44,6 +44,8 @@ def ask(port, path, previous, mid, expected):
                 expected_chat_id=tip["id"] if tip else None,
                 previous_turn_id=tip["turns"][-1]["id"] if tip else None)
     request(port, path + "/turns", body)
+    if accepted:
+        accepted(body["id"])
 
     def complete():
         current = request(port, path)["side_chat"]
@@ -132,7 +134,8 @@ def exercise(engine, components, checksum, pair):
         require(inspection["sideChats"] == 1 and inspection["excludedSideChats"] == 1
                 and inspection["excludedSessions"] == 0, "did not distinguish a cleared side conversation")
         handoff("import", inspection["token"], "drafts-saved", error="conflict")
-        handoff("import", inspection["token"], "drafts-saved", "accept-partial")
+        imported = handoff("import", inspection["token"], "drafts-saved", "accept-partial")
+        profile_id = imported["profileId"]
         require((native / relative).read_bytes() == initial, "import rewrote side history")
         require(not (native / residue).exists(), "copied a cleared side conversation")
         configure(native, model)
@@ -141,7 +144,23 @@ def exercise(engine, components, checksum, pair):
             require(request(port, other_path) == cleared, "the cleared side conversation became visible")
             request(port, path + "/turns", first_request)
             require(request(port, path) == first and model.turns == 3, "lost first replay receipt")
-            second, second_request = ask(port, path, first, user, "reply-4")
+            # A POST receipt can precede the answer. Hold the model while
+            # the service has a real turn in progress, without a timing race.
+            def check_active(turn_id):
+                turn = request(port, path)["side_chat"]["turns"][-1]
+                require(turn["id"] == turn_id and turn["status"] == "running", "missing live side turn")
+                handoff("check-return", profile_id, error="busy")
+                require(request(port, path)["side_chat"]["turns"][-1] == turn, "check changed the turn")
+                require(not returned.exists(), "live check created a copy")
+                model.resume_stream.set()
+
+            model.resume_stream.clear()
+            try:
+                second, second_request = ask(port, path, first, user, "reply-4", check_active)
+            finally:
+                model.resume_stream.set()
+            require(handoff("check-return", profile_id) == dict(v=1, state="idle", profileId=profile_id),
+                    "finished side turn still blocked return")
             handoff("inspect-return", error="busy")
         plan = handoff("inspect-return")
         require(plan["sideChats"] == 1 and plan["excludedSideChats"] == 0, "missing latest side turn")
@@ -160,7 +179,7 @@ def exercise(engine, components, checksum, pair):
             require(history(port, sid) == ["turn-1", "reply-1"], "side turns changed the main history")
             require(request(port, other_path) == cleared, "return revived old history")
         require(model.turns == 4, "the real engine replayed a delivered message")
-        print("PASS Bamboo .41 · quoted side chat, cleared side history, two replay receipts, four model turns")
+        print("PASS Bamboo .41 · live side return guard, quoted side chat, cleared side history, two replay receipts, four model turns")
 
 
 if __name__ == "__main__":

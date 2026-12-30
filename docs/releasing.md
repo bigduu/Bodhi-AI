@@ -687,9 +687,12 @@ contain private data. Treat the new copies as sensitive local files.
 
 #### Return with the newest messages
 
-1. Save new drafts, resolve outstanding actions and stop the preview service.
-   Inspect the return. The host rechecks both profiles, the initial snapshot
-   and the original active pair and files. If the original changed, return stops.
+1. Save new drafts and resolve outstanding actions. Wait for side chats to
+   finish, including those in closed panels. If you stop a side chat, wait
+   for cancellation to finish and retry the check before stopping the service.
+   After shutdown, inspect the return. The host rechecks both profiles, the
+   initial snapshot and the original active pair and files. If the original
+   changed, return stops.
    Reserve space for **two copies** of the displayed history plus **one**
    copy of the displayed public components and space for indexes.
    Save excluded items separately before approving a partial return.
@@ -744,22 +747,34 @@ separately before using the original profile again. Do not delete the
 side chat or replace a receipt to force a return. Older snapshots without
 side chats in the original retain their existing comparison format.
 
-##### Offline supervisor commands
+##### Checking before shutdown
 
 The v2 supervisor is `asset:/@bodhi/host`. NSH launches it in
 `~/Library/Application Support/com.bamboo.desktop`. The host accepts no
-caller-supplied paths. To inspect manually **after quitting both clients**,
-use the following commands with the actual installed preview location.
+caller-supplied paths. Use the actual installed preview location.
 
 ```sh
 cd "$HOME/Library/Application Support/com.bamboo.desktop"
 host="/Applications/Bamboo.app/Contents/Resources/nsh/assets/@bodhi/host"
 "$host" handoff status
-"$host" handoff inspect
 ```
 
-The first command never opens the original profile. Only inspect an empty
-destination. A manual commit uses `"$host" handoff import "$token" drafts-saved`
+For an `imported` profile, use the exact `profileId` from status to run
+`"$host" handoff check-return "$profileId"` **before stopping the preview**.
+The host verifies the imported profile and release identity and probes
+all its side chat leases, including runs without a transcript. Both status
+and this check leave the original profile alone. The check reads no messages,
+creates no files and leaves the service running. A held lease returns
+`busy` (exit 75). Keep the service running on any error or unknown response.
+Only `{"v":1,"state":"idle","profileId":"<same ID>"}` indicates an idle
+check. This is a snapshot. A new turn can start after the check, and a
+released lease cannot prove the final answer was saved.
+
+##### Offline supervisor commands
+
+**After quitting both clients**, run `"$host" handoff inspect` only for
+an empty destination. A manual commit uses
+`"$host" handoff import "$token" drafts-saved`
 with the exact token from that inspection, after saving drafts and checking
 pending sends. For an imported profile use `inspect-return` and `return`
 instead. When any side records exist, the v1 preview includes both
