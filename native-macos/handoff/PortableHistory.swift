@@ -326,7 +326,9 @@ struct PortableHistory: Encodable {
     var side: PortableSideChat?
     if try ProfileFiles.exists(root.appendingPathComponent(sidePath)) {
       guard items.contains("side-chat.json") else { throw HandoffError.unsafe }
-      guard Sidecar.version == "2026.12.41" else { throw HandoffError.version }
+      guard PortableSideChat.reviewedWriters.contains(Sidecar.version) else {
+        throw HandoffError.version
+      }
       let data = try ProfileFiles.read(
         root.appendingPathComponent(sidePath), maxBytes: 2 * 1024 * 1024)
       observations[sidePath] = FileStamp(

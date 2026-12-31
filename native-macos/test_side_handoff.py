@@ -72,6 +72,7 @@ class SideHistory(HandoffFixture, unittest.TestCase):
 
     def preview(self, included, excluded, back=False):
         response = self.command("inspect-return" if back else "inspect")
+        self.assertEqual(response["version"], self.version)
         self.assertEqual((response.get("sideChats"), response.get("excludedSideChats")), (included, excluded))
         self.assertLessEqual(included, response["sessions"])
         self.assertLessEqual(included + excluded, response["sessions"] + response["excludedSessions"])
@@ -430,4 +431,38 @@ class SideHistory(HandoffFixture, unittest.TestCase):
         warmed(self.native)
         self.side.write_bytes(original)
         self.command("inspect-return", error="conflict")
+        self.assertFalse(self.returned.exists())
+
+
+class SideHistory42(SideHistory):
+    """Apply every admission, lease and return invariant to the second reviewed writer."""
+    version = "2026.12.42"
+
+    def test_another_reviewed_version_is_still_a_different_engine(self):
+        write(self.kernel / "state.json", dict(started_version=SideHistory.version, selection=None))
+        self.command("inspect", error="version")
+        self.assertFalse(self.native.exists())
+
+
+@unittest.skipUnless(sys.platform == "darwin", "macOS preview")
+class UnreviewedSideHistory(HandoffFixture, unittest.TestCase):
+    version = "2026.12.43"
+
+    def test_matching_pair_and_familiar_record_do_not_authorize_a_future_writer(self):
+        side = self.root / "side-chat.json"
+        write(side, record(source_project=None, turns=[turn(quote=None)]))
+        before = fingerprint(self.original)
+        self.command("inspect", error="version")
+        self.assertEqual(fingerprint(self.original), before)
+        self.assertFalse(self.native.exists())
+
+        # A side chat can also be created after an import of Main history alone.
+        data = side.read_bytes()
+        side.unlink()
+        self.begin()
+        warmed(self.native)
+        (self.native / side.relative_to(self.original)).write_bytes(data)
+        before = fingerprint(self.native)
+        self.command("inspect-return", error="version")
+        self.assertEqual(fingerprint(self.native), before)
         self.assertFalse(self.returned.exists())

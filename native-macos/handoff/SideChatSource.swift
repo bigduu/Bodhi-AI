@@ -19,7 +19,7 @@ extension Dictionary where Key == String, Value == Any {
   }
 }
 
-// Bamboo 2026.12.41, SideChat::belongs_to. A title, metadata_version or
+// Mirrors Bamboo SideChat::belongs_to. A title, metadata_version or
 // root-mode epoch is not a conversation revision. Never transplant a generation
 // from the attached file into Main or try to repair a stale side record.
 struct SideChatSource {

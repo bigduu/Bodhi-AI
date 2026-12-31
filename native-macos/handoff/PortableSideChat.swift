@@ -1,9 +1,13 @@
 import Foundation
 
-// Only checked, terminal .41 records may enter a snapshot. The file is copied
+// Only checked, terminal records may enter a snapshot. The file is copied
 // byte-for-byte, including replay identities. Never carry a cached model context,
 // a progress preview, transport configuration or a side-chat writer lease.
 struct PortableSideChat {
+  // SideChat has no on-disk schema version. Admit only writers checked against
+  // this decoder, in addition to the exact engine and component pair pins.
+  static let reviewedWriters: Set<String> = ["2026.12.41", "2026.12.42"]
+
   private var allowed: Bool
   private var references = Set<Data>()
   private var seen = Set<Data>()
@@ -74,7 +78,7 @@ struct PortableSideChat {
       return
     }
     let source = try SideChatSource(main, runtime)
-    // .41 stops publishing to a replaced source. The old last turn can remain
+    // Bamboo stops publishing to a replaced source. The old last turn can remain
     // "running" on disk even after its independent lease was released. Only a
     // proven generation mismatch can exclude that record instead of blocking.
     guard lifetime == source.birth, revision == source.revision,
@@ -119,7 +123,7 @@ struct PortableSideChat {
     return fields == expected && !quoted
   }
 
-  // .41 checked_quote accepts a user's selection, not necessarily the raw
+  // checked_quote accepts a user's selection, not necessarily the raw
   // Markdown bytes. The exact message ID must still name one visible row.
   mutating func observe(_ row: Object) {
     guard allowed, !references.isEmpty, let id = row.text("id") else { return }
