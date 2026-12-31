@@ -653,8 +653,11 @@ files. It also carries supported schema-3
 Bamboo rebuilds the project and session indexes. The workspace files themselves
 stay in their existing folders.
 
-For Bamboo 2026.12.41 the preview also checks each `side-chat.json` on
-import and return. It copies a stopped side chat only with its ordinary
+For Bamboo 2026.12.41 and 2026.12.42 the preview checks each `side-chat.json`
+on import and return. These are the only reviewed versions of this unversioned
+record format. If a side file is present, any other engine version blocks
+the transfer. Both directions still require the exact same engine input and
+component pair. The preview copies a stopped side chat only with its ordinary
 Root. The Root birth token, conversation revision, Main history-clear marker
 and project must match. Each quote must still point to a unique visible
 user or assistant message. The file preserves the selected text, answers,
@@ -858,16 +861,20 @@ values and empty history, the matching `lotus-npm-<sha256>/dist` and
 `browser-<sha256>` slots, and the separate published receipt if reusing an
 earlier runtime. For `test_handoff_live.py` the directory argument is optional
 when the engine is already in the fixture under `bamboo-<sha256>/bamboo`.
-The .41 side-chat test requires the directory, a reviewed pair digest and
-the exact public engine checksum. It compiles just the preview supervisor
-and runs three disposable profiles against a loopback model. It checks
-quoted follow-ups, retry safety and residual history after a clear.
+Run the side-chat test once per reviewed Bamboo version. Set `ENGINE_VERSION`
+to `2026.12.41` or `2026.12.42` and supply that version's executable, public
+fixture directory, reviewed pair digest and exact public engine checksum.
+Omitting the version flag keeps the original `2026.12.41` expectation.
+The test compiles just the preview supervisor and runs three disposable
+profiles against a loopback model. It checks the engine version, quoted
+follow-ups, retry safety and residual history after a clear.
 Never point either test at a user profile.
 
 ```sh
 python3 -B -m unittest test_assembly.InputTests test_desktop test_handoff test_side_handoff
 python3 -B test_side_handoff_live.py "$ENGINE" --components "$COMPONENTS" \
-  --engine-sha256 "$EXPECTED_ENGINE_SHA256" --handoff-pair-sha256 "$PAIR"
+  --engine-version "$ENGINE_VERSION" --engine-sha256 "$EXPECTED_ENGINE_SHA256" \
+  --handoff-pair-sha256 "$PAIR"
 python3 -B test_handoff_live.py "$APP" "$ENGINE" --components "$COMPONENTS"
 python3 -B browser-tools/tests/test_browser_tools.py
 swiftc -warnings-as-errors -typecheck browser-host/*.swift browser-tools/ExtensionStore.swift browser-tools/Policy.swift

@@ -1,4 +1,4 @@
-"""Bamboo .41 round trip using the native handoff command and isolated loopback services."""
+"""Round-trip one reviewed Bamboo engine using the native handoff command and isolated loopback services."""
 import argparse
 import json
 from pathlib import Path
@@ -17,7 +17,8 @@ from test_handoff_live import (MODEL, configure, engine_session, history, model_
                                require, send, wait_until)
 
 
-VERSION = "2026.12.41"
+DEFAULT_VERSION = "2026.12.41"
+REVIEWED_VERSIONS = (DEFAULT_VERSION, "2026.12.42")
 
 
 def free_port():
@@ -64,7 +65,8 @@ def ask(port, path, previous, mid, expected, accepted=None):
     return result, body
 
 
-def exercise(engine, components, checksum, pair):
+def exercise(engine, components, checksum, pair, version=DEFAULT_VERSION):
+    require(version in REVIEWED_VERSIONS, "unreviewed Bamboo version")
     require(re.fullmatch("[a-f0-9]{64}", pair), "supply the reviewed pair pin")
     require(digest(engine) == checksum, "wrong engine input")
     with tempfile.TemporaryDirectory(prefix="side-handoff-") as temp, model_service(free_port()) as model:
@@ -72,7 +74,7 @@ def exercise(engine, components, checksum, pair):
         work, env = fixture(root)
         source = root / "home/.bamboo"
         source.mkdir(mode=0o700)
-        original = install_receipt(source, VERSION, checksum, engine.stat().st_size)
+        original = install_receipt(source, version, checksum, engine.stat().st_size)
         stage_public_components(components, source / ".bodhi-kernel")
         shutil.copyfile(engine, original)
         original.chmod(0o700)
@@ -81,7 +83,7 @@ def exercise(engine, components, checksum, pair):
         package = root / "test-host"
         package.mkdir()
         shutil.copyfile(original, package / "bamboo")
-        host = compile_host(package, VERSION, checksum, checksum, pair)
+        host = compile_host(package, version, checksum, checksum, pair)
         native, returned = work / "Bamboo", work / "BodhiReturn"
 
         def handoff(*args, error=None):
@@ -99,7 +101,7 @@ def exercise(engine, components, checksum, pair):
         workspace.mkdir()
         configure(source, model)
         with engine_session(original, source, env, free_port()) as port:
-            require(request(port, "/api/v1/bootstrap")["server"]["version"] == VERSION, "expected .41")
+            require(request(port, "/api/v1/bootstrap")["server"]["version"] == version, f"expected Bamboo {version}")
             project = request(port, "/api/v1/projects", dict(name="Example", project_path=str(workspace)))
             sid = request(port, "/api/v1/sessions", dict(title="Original", workspace_path=str(workspace),
                           project_id=project["id"], model_ref=MODEL))["session"]["id"]
@@ -110,7 +112,7 @@ def exercise(engine, components, checksum, pair):
             mid = messages[-1]["id"]
             user = next(row["id"] for row in messages if row["role"] == "user")
             first, first_request = ask(port, path, request(port, path), mid, "reply-2")
-            # The .41 clear endpoint is available before Main's first activation.
+            # The clear endpoint is available before Main's first activation.
             # A side question alone does not activate the attached Main actor.
             other = request(port, "/api/v1/sessions", dict(title="Clearable", workspace_path=str(workspace),
                             project_id=project["id"], model_ref=MODEL))["session"]["id"]
@@ -131,6 +133,7 @@ def exercise(engine, components, checksum, pair):
         (source / residue).write_bytes(old_bytes)
         require(model.turns == 3, "unexpected initial model turns")
         inspection = handoff("inspect")
+        require(inspection["version"] == version, "wrong import engine version")
         require(inspection["sideChats"] == 1 and inspection["excludedSideChats"] == 1
                 and inspection["excludedSessions"] == 0, "did not distinguish a cleared side conversation")
         handoff("import", inspection["token"], "drafts-saved", error="conflict")
@@ -163,6 +166,7 @@ def exercise(engine, components, checksum, pair):
                     "finished side turn still blocked return")
             handoff("inspect-return", error="busy")
         plan = handoff("inspect-return")
+        require(plan["version"] == version, "wrong return engine version")
         require(plan["sideChats"] == 1 and plan["excludedSideChats"] == 0, "missing latest side turn")
         handoff("return", plan["token"], "drafts-saved")
         require((native / relative).read_bytes() == (returned / relative).read_bytes(), "wrong return bytes")
@@ -179,14 +183,18 @@ def exercise(engine, components, checksum, pair):
             require(history(port, sid) == ["turn-1", "reply-1"], "side turns changed the main history")
             require(request(port, other_path) == cleared, "return revived old history")
         require(model.turns == 4, "the real engine replayed a delivered message")
-        print("PASS Bamboo .41 · live side return guard, quoted side chat, cleared side history, two replay receipts, four model turns")
+        print(f"PASS Bamboo {version} · live side return guard, quoted side chat, "
+              "cleared side history, two replay receipts, four model turns")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", type=Path)
     parser.add_argument("--components", required=True, type=Path)
+    parser.add_argument("--engine-version", choices=REVIEWED_VERSIONS, default=DEFAULT_VERSION,
+                        help="Expected Bamboo version (default: %(default)s)")
     parser.add_argument("--engine-sha256", required=True)
     parser.add_argument("--handoff-pair-sha256", required=True)
     options = parser.parse_args()
-    exercise(options.engine.resolve(strict=True), options.components, options.engine_sha256, options.handoff_pair_sha256)
+    exercise(options.engine.resolve(strict=True), options.components, options.engine_sha256,
+             options.handoff_pair_sha256, options.engine_version)
